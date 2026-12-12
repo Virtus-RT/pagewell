@@ -10,7 +10,7 @@ import type {
   TeamInvitePreviewDto,
   TeamJoinResponse,
   TeamMemberDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 process.env.NODE_ENV = "test";
@@ -20,7 +20,7 @@ const authState = vi.hoisted(() => ({ userId: "user_a" as string | null }));
 const sent = vi.hoisted(() => [] as Array<Record<string, unknown>>);
 
 const NAMES: Record<string, string> = {
-  user_a: "Ryan",
+  user_a: "Riley",
   user_b: "Bea",
   user_c: "Cam",
   user_d: "Dee",
@@ -64,8 +64,8 @@ let app: typeof import("../app")["app"];
 let db: typeof import("../db")["db"];
 let schema: typeof import("../db/schema");
 
-const TEAMS_TOKEN = `hark_${"t".repeat(43)}`;
-const NO_TEAMS_TOKEN = `hark_${"u".repeat(43)}`;
+const TEAMS_TOKEN = `pagewell_${"t".repeat(43)}`;
+const NO_TEAMS_TOKEN = `pagewell_${"u".repeat(43)}`;
 
 function as(userId: string | null) {
   authState.userId = userId;
@@ -128,7 +128,7 @@ beforeAll(async () => {
       userId: "user_a",
       name: "Team bot",
       tokenHash: hashApiToken(TEAMS_TOKEN),
-      prefix: "hark_ttttttt",
+      prefix: "pagewell_ttttttt",
       scopes: ["teams:read", "teams:write", "apps:read", "apps:write"],
       createdAt: now,
     },
@@ -137,7 +137,7 @@ beforeAll(async () => {
       userId: "user_a",
       name: "Narrow bot",
       tokenHash: hashApiToken(NO_TEAMS_TOKEN),
-      prefix: "hark_uuuuuuu",
+      prefix: "pagewell_uuuuuuu",
       scopes: ["apps:read"],
       createdAt: now,
     },
@@ -171,14 +171,14 @@ describe("teams and invites", () => {
 
     const created = await invite(team.id);
     expect(created.url).toBe(`http://localhost:5173/join/${created.code}`);
-    expect(created.invite).toMatchObject({ role: "member", invitedBy: "Ryan", acceptedAt: null });
+    expect(created.invite).toMatchObject({ role: "member", invitedBy: "Riley", acceptedAt: null });
 
     as(null);
     const preview = await call("GET", `/api/team-invites/${created.code}`);
     expect(preview.status).toBe(200);
     expect((await preview.json()) as TeamInvitePreviewDto).toMatchObject({
       teamName: "Acme",
-      invitedBy: "Ryan",
+      invitedBy: "Riley",
       role: "member",
       memberCount: 1,
     });
@@ -225,17 +225,17 @@ describe("teams and invites", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
       to: "ExponentPushToken[user_c]",
-      title: "Ryan invited you to Pushed",
-      data: { url: `hark://join/${created.code}` },
+      title: "Riley invited you to Pushed",
+      data: { url: `pagewell://join/${created.code}` },
     });
     as("user_c");
     const inbox = (await (
       await call("GET", "/api/inbox/notifications")
     ).json()) as InboxNotificationPageDto;
     expect(inbox.items[0]).toMatchObject({
-      title: "Ryan invited you to Pushed",
-      sourceName: "Sidetone Teams",
-      url: `hark://join/${created.code}`,
+      title: "Riley invited you to Pushed",
+      sourceName: "Pagewell Teams",
+      url: `pagewell://join/${created.code}`,
     });
   });
 
@@ -296,8 +296,8 @@ describe("teams and invites", () => {
 describe("invite abuse and membership changes", () => {
   it("keeps one open invite and one notice per invitee, and caps invites per hour", async () => {
     as("user_d");
-    const team = await createTeam("URGENT:\u202e Hark\u200b alert");
-    expect(team.name).toBe("URGENT: Hark alert");
+    const team = await createTeam("URGENT:\u202e Pagewell\u200b alert");
+    expect(team.name).toBe("URGENT: Pagewell alert");
     const statuses: number[] = [];
     const bodies: TeamInviteCreateResponse[] = [];
     for (let index = 0; index < 30; index += 1) {
@@ -313,7 +313,7 @@ describe("invite abuse and membership changes", () => {
     expect(statuses.slice(20).every((status) => status === 429)).toBe(true);
     expect(new Set(bodies.map((body) => body.invite.id)).size).toBe(1);
     expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({ title: "Dee invited you to URGENT: Hark alert" });
+    expect(sent[0]).toMatchObject({ title: "Dee invited you to URGENT: Pagewell alert" });
     // Only the latest code works.
     as(null);
     expect((await call("GET", `/api/team-invites/${bodies[0]?.code}`)).status).toBe(404);
@@ -402,14 +402,14 @@ describe("team apps", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
       to: "ExponentPushToken[user_b]",
-      title: "Ryan added Ops to Apps",
+      title: "Riley added Ops to Apps",
       data: { appId: "app_shared_0001" },
     });
 
     as("user_b");
     const apps = ((await (await call("GET", "/api/apps")).json()) as { apps: AppDto[] }).apps;
     expect(apps.map((entry) => [entry.id, entry.addedBy, entry.consentedAt])).toEqual([
-      ["app_shared_0001", "Ryan", null],
+      ["app_shared_0001", "Riley", null],
     ]);
     const blocked = await call("POST", "/api/apps/app_shared_0001/pass", {});
     expect(blocked.status).toBe(409);
@@ -622,7 +622,7 @@ describe("invite preview for the viewer", () => {
     const openPreview = (await (
       await call("GET", `/api/team-invites/${unbound.code}`)
     ).json()) as TeamInvitePreviewDto;
-    expect(openPreview).toMatchObject({ teamName: "Preview", invitedBy: "Ryan", role: "member" });
+    expect(openPreview).toMatchObject({ teamName: "Preview", invitedBy: "Riley", role: "member" });
     expect(openPreview.viewer).toBeUndefined();
     expect(openPreview.emailHint).toBeUndefined();
 
@@ -846,7 +846,7 @@ describe("on-call notices", () => {
       .from(schema.agentNotification)
       .where(and(eq(schema.agentNotification.title, "You're on the Weekend rotation")));
     expect(notifications.map((row) => [row.userId, row.url])).toEqual([
-      ["user_b", "hark://oncall?setup=1"],
+      ["user_b", "pagewell://oncall?setup=1"],
     ]);
   });
 });

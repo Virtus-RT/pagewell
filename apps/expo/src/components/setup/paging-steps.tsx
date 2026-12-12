@@ -1,4 +1,4 @@
-import type { CriticalAlertState } from "@hark/contracts";
+import type { CriticalAlertState } from "@pagewell/contracts";
 import { useState } from "react";
 import { Linking } from "react-native";
 import { requestCriticalAlerts } from "../../lib/critical-alerts";

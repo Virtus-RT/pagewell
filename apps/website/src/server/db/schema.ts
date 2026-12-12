@@ -1,4 +1,4 @@
-import type { AskAnswer, AskContext, AskLink, AskOption } from "@hark/contracts";
+import type { AskAnswer, AskContext, AskLink, AskOption } from "@pagewell/contracts";
 import { sql } from "drizzle-orm";
 import {
   type AnySQLiteColumn,
@@ -111,7 +111,7 @@ export const appleNativeGrant = sqliteTable(
 );
 
 // ---------------------------------------------------------------------------
-// Hark domain tables
+// Pagewell domain tables
 // ---------------------------------------------------------------------------
 
 export const service = sqliteTable(
@@ -228,7 +228,7 @@ export const event = sqliteTable(
     summary: text("summary"),
     /** Optional web app opened on tap; delivery survives app deletion. */
     appId: text("app_id").references((): AnySQLiteColumn => app.id, { onDelete: "set null" }),
-    /** Recognised sender format when the request was not Hark's own JSON; null means `hark`. */
+    /** Recognised sender format when the request was not Pagewell's own JSON; null means `pagewell`. */
     format: text("format"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
@@ -280,7 +280,7 @@ export const agentNotification = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** Null for Hark's own notices (team invites, shared apps), which have no token. */
+    /** Null for Pagewell's own notices (team invites, shared apps), which have no token. */
     requesterTokenId: text("requester_token_id").references(() => apiToken.id, {
       onDelete: "cascade",
     }),
@@ -320,7 +320,7 @@ export const agentNotification = sqliteTable(
 );
 
 /**
- * Owner-registered web app opened full-screen in the Hark iPhone app. Sign-in
+ * Owner-registered web app opened full-screen in the Pagewell iPhone app. Sign-in
  * passes are issued only after the owner consents, and are bound to `origin`.
  */
 export const app = sqliteTable(
@@ -333,7 +333,7 @@ export const app = sqliteTable(
     name: text("name").notNull(),
     /** Launch URL loaded by the in-app web view. */
     url: text("url").notNull(),
-    /** Canonical origin of `url`; the Hark pass audience. */
+    /** Canonical origin of `url`; the Pagewell pass audience. */
     origin: text("origin").notNull(),
     iconUrl: text("icon_url"),
     projectId: text("project_id").references(() => project.id, { onDelete: "set null" }),
@@ -666,7 +666,7 @@ export const serviceAlert = sqliteTable(
   (table) => [index("service_alert_service_created_idx").on(table.serviceId, table.createdAt)],
 );
 
-/** ES256 keys that sign Hark passes. Private keys are stored encrypted. */
+/** ES256 keys that sign Pagewell passes. Private keys are stored encrypted. */
 export const appSigningKey = sqliteTable("app_signing_key", {
   /** JWK `kid`. */
   id: text("id").primaryKey(),
@@ -1254,7 +1254,7 @@ export const oauthConsent = sqliteTable(
   ],
 );
 
-/** Bug reports and requests sent to the Hark team with an agent token (POST /api/agent/feedback). */
+/** Bug reports and requests sent to the Pagewell team with an agent token (POST /api/agent/feedback). */
 export const feedback = sqliteTable(
   "feedback",
   {
@@ -1264,7 +1264,7 @@ export const feedback = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     /** The token that sent it; kept as plain text so revoking the token keeps the report. */
     tokenId: text("token_id"),
-    /** The sending token's name or OAuth client, e.g. `harkctl` or `Claude Code`. */
+    /** The sending token's name or OAuth client, e.g. `pagewellctl` or `Claude Code`. */
     client: text("client"),
     kind: text("kind").notNull(),
     message: text("message").notNull(),

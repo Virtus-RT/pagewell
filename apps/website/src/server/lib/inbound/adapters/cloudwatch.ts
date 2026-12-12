@@ -119,7 +119,7 @@ function notification(envelope: Record<string, unknown>): InboundResult {
   };
 }
 
-/** Amazon SNS HTTPS deliveries, which is how CloudWatch alarms reach Hark. */
+/** Amazon SNS HTTPS deliveries, which is how CloudWatch alarms reach Pagewell. */
 export const cloudwatch: InboundAdapter = {
   format: "cloudwatch",
 
@@ -151,7 +151,7 @@ export const cloudwatch: InboundAdapter = {
       case "UnsubscribeConfirmation":
         return {
           kind: "ignored",
-          reason: "Sidetone does not act on SNS unsubscribe confirmations.",
+          reason: "Pagewell does not act on SNS unsubscribe confirmations.",
         };
       case "Notification":
         return notification(envelope);

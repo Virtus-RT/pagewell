@@ -1,4 +1,4 @@
-import { MAX_PROJECTS_PER_ACCOUNT } from "@hark/contracts";
+import { MAX_PROJECTS_PER_ACCOUNT } from "@pagewell/contracts";
 import { count, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 

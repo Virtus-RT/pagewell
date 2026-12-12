@@ -13,10 +13,9 @@ import type {
   TeamInviteDto,
   TeamInvitePreviewDto,
   TeamMemberDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 
-export const PREVIEW_AVATAR_URL =
-  "https://pbs.twimg.com/profile_images/2070959207273082880/HZoVBuA2_400x400.jpg";
+export const PREVIEW_AVATAR_URL = "https://pagewell.xyz/icon-512.png";
 
 const now = Date.now();
 
@@ -200,7 +199,7 @@ function previewApp(
     shareEmail: false,
     consentedAt: consented ? createdAt : null,
     lastOpenedAt: minutesAgo === null ? null : new Date(now - minutesAgo * 60_000).toISOString(),
-    createdBy: "sidetone on Ryan’s MacBook Pro",
+    createdBy: "pagewell on Riley’s MacBook Pro",
     createdAt,
     updatedAt: createdAt,
   };
@@ -210,7 +209,7 @@ export const PREVIEW_TEAM_ID = "team_previewacme01";
 const previewTeamSummary = { id: PREVIEW_TEAM_ID, name: "Acme" };
 
 /** The simulator's signed-in person, used to mark "you" in team previews. */
-export const previewViewer = { userId: "user_preview_ryan", name: "Ryan Vogel" };
+export const previewViewer = { userId: "user_preview_riley", name: "Pagewell" };
 
 function previewTeamApp(
   id: string,
@@ -234,7 +233,7 @@ export const previewApps: AppDto[] = [
   previewApp("app_previewpantry", "Pantry", "https://example.org/", 60 * 24 * 7),
   previewApp("app_previewopslog", "Ops Log", "https://example.net/", 60 * 24 * 23),
   previewApp("app_previewinvoices", "Invoices", "https://example.edu/", null),
-  previewTeamApp("app_previewstatus", "Status", "https://status.example.com/", "Ryan Vogel", true),
+  previewTeamApp("app_previewstatus", "Status", "https://status.example.com/", "Pagewell", true),
   previewTeamApp(
     "app_previewbilling",
     "Billing",
@@ -259,13 +258,13 @@ export const previewTeams: TeamDto[] = [
 ];
 
 const person = (userId: string, name: string) => ({ userId, name, image: null });
-const ryan = person(previewViewer.userId, previewViewer.name);
+const riley = person(previewViewer.userId, previewViewer.name);
 const maya = person("user_preview_maya", "Maya Chen");
 const sam = person("user_preview_sam", "Sam Ortiz");
 const priya = person("user_preview_priya", "Priya Nair");
 
 export const previewTeamMembers: TeamMemberDto[] = [
-  { ...ryan, email: "ryan@acme.dev", role: "owner", joinedAt: previewTeams[0]?.createdAt ?? "" },
+  { ...riley, email: "riley@acme.dev", role: "owner", joinedAt: previewTeams[0]?.createdAt ?? "" },
   {
     ...maya,
     email: "maya@acme.dev",
@@ -292,7 +291,7 @@ export const previewTeamInvites: TeamInviteDto[] = [
     teamId: PREVIEW_TEAM_ID,
     email: "jordan@acme.dev",
     role: "member",
-    invitedBy: "Ryan Vogel",
+    invitedBy: "Pagewell",
     expiresAt: new Date(now + 6 * 86_400_000).toISOString(),
     acceptedAt: null,
     revokedAt: null,
@@ -324,7 +323,7 @@ function handoffAt(weeks: number): number {
   date.setDate(date.getDate() + weeks * 7);
   return date.getTime();
 }
-const shift = (who: typeof ryan, startsAt: number, endsAt: number) => ({
+const shift = (who: typeof riley, startsAt: number, endsAt: number) => ({
   person: who,
   startsAt: new Date(startsAt).toISOString(),
   endsAt: new Date(endsAt).toISOString(),
@@ -337,7 +336,7 @@ export const previewOncallGroups: OncallGroupDto[] = [
     teamId: PREVIEW_TEAM_ID,
     name: "Platform",
     rotation: {
-      members: [ryan, maya, sam],
+      members: [riley, maya, sam],
       period: "weekly",
       handoffAt: "09:00",
       timezone: "America/New_York",
@@ -352,12 +351,12 @@ export const previewOncallGroups: OncallGroupDto[] = [
     escalationMode: "fan_out",
     escalationLoops: 1,
     escalationFinal: "team",
-    current: shift(ryan, handoffAt(-1), handoffAt(0)),
+    current: shift(riley, handoffAt(-1), handoffAt(0)),
     upcoming: [
-      shift(ryan, handoffAt(-1), handoffAt(0)),
+      shift(riley, handoffAt(-1), handoffAt(0)),
       shift(maya, handoffAt(0), handoffAt(1)),
       shift(sam, handoffAt(1), handoffAt(2)),
-      shift(ryan, handoffAt(2), handoffAt(3)),
+      shift(riley, handoffAt(2), handoffAt(3)),
     ],
     openPageCount: 2,
     createdAt: new Date(now - 30 * 86_400_000).toISOString(),
@@ -384,7 +383,7 @@ function previewPage(
     status: "triggered",
     dedupKey: null,
     repeatCount: 0,
-    notified: [ryan],
+    notified: [riley],
     escalationStep: 0,
     nextEscalationAt: new Date(now + 4 * 60_000).toISOString(),
     acknowledgedBy: null,
@@ -413,10 +412,10 @@ export const previewPages: OncallPageDto[] = [
       url: "https://status.example.com/incidents/412",
       repeatCount: 2,
       dedupKey: "api-5xx",
-      notified: [ryan, maya],
+      notified: [riley, maya],
       escalationStep: 1,
       ringing: [
-        { person: ryan, ringCount: 4, nextRingAt: new Date(now + 30_000).toISOString() },
+        { person: riley, ringCount: 4, nextRingAt: new Date(now + 30_000).toISOString() },
         { person: maya, ringCount: 0, nextRingAt: new Date(now + 45_000).toISOString() },
       ],
       timeline: [
@@ -425,7 +424,7 @@ export const previewPages: OncallPageDto[] = [
           kind: "paged",
           level: 0,
           loop: 0,
-          people: [ryan],
+          people: [riley],
           escalatedBy: null,
         },
         {
@@ -446,10 +445,10 @@ export const previewPages: OncallPageDto[] = [
     22,
     {
       status: "acknowledged",
-      notified: [ryan, maya],
+      notified: [riley, maya],
       escalationStep: 1,
       nextEscalationAt: null,
-      acknowledgedBy: ryan,
+      acknowledgedBy: riley,
       acknowledgedAt: new Date(now - 15 * 60_000).toISOString(),
       source: "Worker health",
       timeline: [
@@ -466,7 +465,7 @@ export const previewPages: OncallPageDto[] = [
           kind: "paged",
           level: 1,
           loop: 0,
-          people: [ryan],
+          people: [riley],
           escalatedBy: null,
         },
         {
@@ -474,7 +473,7 @@ export const previewPages: OncallPageDto[] = [
           kind: "acknowledged",
           level: null,
           loop: null,
-          people: [ryan],
+          people: [riley],
           escalatedBy: null,
         },
       ],
@@ -484,8 +483,8 @@ export const previewPages: OncallPageDto[] = [
 
 export const previewOncallMe = {
   shifts: [
-    { ...shift(ryan, handoffAt(-1), handoffAt(0)) },
-    { ...shift(ryan, handoffAt(2), handoffAt(3)) },
+    { ...shift(riley, handoffAt(-1), handoffAt(0)) },
+    { ...shift(riley, handoffAt(2), handoffAt(3)) },
   ].map((item) => ({
     ...item,
     groupId: "ocg_previewplatform",

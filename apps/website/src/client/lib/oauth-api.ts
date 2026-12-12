@@ -1,5 +1,5 @@
 import { oauthProviderClient } from "@better-auth/oauth-provider/client";
-import type { OAuthClientGrantListResponse } from "@hark/contracts";
+import type { OAuthClientGrantListResponse } from "@pagewell/contracts";
 import { createAuthClient } from "better-auth/react";
 import { markAuthPending, trackWebEvent } from "./analytics";
 

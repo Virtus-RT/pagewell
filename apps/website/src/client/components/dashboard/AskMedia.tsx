@@ -1,4 +1,4 @@
-import type { AskAttachmentDto } from "@hark/contracts";
+import type { AskAttachmentDto } from "@pagewell/contracts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRightIcon,

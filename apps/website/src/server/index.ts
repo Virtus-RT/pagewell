@@ -32,8 +32,8 @@ import { startInteractionCallbackWorker } from "./lib/interaction-callbacks";
 import { startOncallEscalationWorker } from "./lib/oncall";
 
 const CLOSED_INVITE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
-/** Hark's App Store listing, for the Smart App Banner on invite pages. */
-const IOS_APP_STORE_ID = "6794121509";
+/** Pagewell's App Store listing, for the Smart App Banner on invite pages. */
+const IOS_APP_STORE_ID = process.env.IOS_APP_STORE_ID?.trim() || "";
 
 /**
  * Daily hygiene: expired auth rows Better Auth never removes, invites (and their
@@ -218,12 +218,12 @@ if (existsSync(clientDir)) {
       c.header("Cache-Control", "no-cache");
       return c.html(unsubscribeShell);
     });
-    // An invite page also tells Safari on iPhone and iPad that Hark can open
+    // An invite page also tells Safari on iPhone and iPad that Pagewell can open
     // it: the Smart App Banner hands the invite link to the app.
     app.get("/join/:code", (c) => {
       const code = c.req.param("code");
       c.header("Cache-Control", "no-cache");
-      if (!/^[A-Za-z0-9_-]{16,64}$/.test(code)) return c.html(inviteShell);
+      if (!/^[A-Za-z0-9_-]{16,64}$/.test(code) || !IOS_APP_STORE_ID) return c.html(inviteShell);
       const invite = `${new URL(env.APP_URL).origin}/join/${code}`;
       const banner = `<meta name="apple-itunes-app" content="app-id=${IOS_APP_STORE_ID}, app-argument=${invite}">`;
       return c.html(inviteShell.replace("</head>", `${banner}</head>`));
@@ -276,7 +276,7 @@ const server = serve(
     serverOptions: { requestTimeout: UPLOAD_PACE.deadlineMs + 60_000 },
   },
   (info) => {
-    console.log(`Sidetone API listening on http://localhost:${info.port} (${env.NODE_ENV})`);
+    console.log(`Pagewell API listening on http://localhost:${info.port} (${env.NODE_ENV})`);
     if (!existsSync(clientDir)) {
       console.log("No dist/client build found — expecting the Vite dev server to proxy /api.");
     }
@@ -285,7 +285,7 @@ const server = serve(
 
 /**
  * WAL data only lands in the main database file on a clean close. Without this,
- * `hark.sqlite` stays stale and any file-level backup of it is effectively empty.
+ * `pagewell.sqlite` stays stale and any file-level backup of it is effectively empty.
  */
 /** When shutdown stops waiting for open requests: before Docker's 10-s stop timeout, leaving the checkpoint time. */
 const SHUTDOWN_HARD_CLOSE_MS = 7_000;

@@ -5,7 +5,7 @@ import {
   APP_PASS_TTL_SECONDS,
   type AppPassClaims,
   type TeamRole,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { desc, isNull } from "drizzle-orm";
 import { exportJWK, generateKeyPair, importJWK, type JWK, SignJWT } from "jose";
 import { db } from "../db";
@@ -39,7 +39,7 @@ export function appPassIssuer(): string {
 
 function toPublicJwk(kid: string, jwk: JWK): AppPassPublicJwk {
   if (jwk.kty !== "EC" || jwk.crv !== "P-256" || !jwk.x || !jwk.y) {
-    throw new Error("Invalid Hark pass signing key");
+    throw new Error("Invalid Pagewell pass signing key");
   }
   return {
     kty: jwk.kty,
@@ -105,7 +105,7 @@ export async function publicJwks(): Promise<{ keys: AppPassPublicJwk[] }> {
 
 function subjectKey(): Buffer {
   return createHash("sha256")
-    .update("hark:app-pass-subject:v1\0", "utf8")
+    .update("pagewell:app-pass-subject:v1\0", "utf8")
     .update(env.BETTER_AUTH_SECRET, "utf8")
     .digest();
 }

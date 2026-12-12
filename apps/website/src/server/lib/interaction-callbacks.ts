@@ -134,7 +134,7 @@ export function deliverInteractionCallbacks(): Promise<void> {
           {
             authorization: `Bearer ${decryptCallbackToken(row.callbackTokenCiphertext as string)}`,
             "content-type": "application/json",
-            "user-agent": "Hark-Callbacks/1",
+            "user-agent": "Pagewell-Callbacks/1",
           },
           JSON.stringify({
             type: "notification.response",

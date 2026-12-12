@@ -1,9 +1,9 @@
-import type { ClientAnalyticsEventInput, ClientAnalyticsEventName } from "@hark/contracts";
+import type { ClientAnalyticsEventInput, ClientAnalyticsEventName } from "@pagewell/contracts";
 
-const ANONYMOUS_ID_KEY = "hark.analytics.anonymousId";
-const SESSION_ID_KEY = "hark.analytics.sessionId";
-const ATTRIBUTION_KEY = "hark.analytics.firstTouch";
-export const AUTH_PENDING_KEY = "hark.analytics.authPending";
+const ANONYMOUS_ID_KEY = "pagewell.analytics.anonymousId";
+const SESSION_ID_KEY = "pagewell.analytics.sessionId";
+const ATTRIBUTION_KEY = "pagewell.analytics.firstTouch";
+export const AUTH_PENDING_KEY = "pagewell.analytics.authPending";
 
 type Properties = NonNullable<ClientAnalyticsEventInput["properties"]>;
 

@@ -1,7 +1,7 @@
 import { createPrivateKey, sign } from "node:crypto";
 import { connect } from "node:http2";
-import type { LiveActivityProps } from "@hark/contracts";
-import { LIVE_ACTIVITY_NAME } from "@hark/contracts";
+import type { LiveActivityProps } from "@pagewell/contracts";
+import { LIVE_ACTIVITY_NAME } from "@pagewell/contracts";
 import { env } from "../env";
 import { defaultLegacyApnsBundleId } from "./bundle-ids";
 
@@ -28,9 +28,9 @@ export interface LiveActivityPayloadInput {
     tokenRegistrationURL: string;
     tokenRegistrationToken: string;
     deliveryId: string;
-    harkInteractionId?: string;
-    harkInteractionCredential?: string;
-    harkInteractionDeviceId?: string;
+    pagewellInteractionId?: string;
+    pagewellInteractionCredential?: string;
+    pagewellInteractionDeviceId?: string;
   };
 }
 
@@ -85,7 +85,7 @@ export function buildLiveActivityPayload(input: LiveActivityPayloadInput): Recor
       title: input.props.privacyMode === "private" ? "Agent task started" : input.props.title,
       body:
         input.props.privacyMode === "private"
-          ? "Open Sidetone to view progress."
+          ? "Open Pagewell to view progress."
           : input.props.status,
     };
     aps["input-push-token"] = 1;

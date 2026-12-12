@@ -1,4 +1,4 @@
-import type { AppDto } from "@hark/contracts";
+import type { AppDto } from "@pagewell/contracts";
 import { usePathname, useRootNavigationState } from "expo-router";
 import { useEffect, useRef } from "react";
 import { type Directory, useDirectory } from "../lib/app-directory";
@@ -62,7 +62,7 @@ export function KeyboardShortcuts() {
         { id: "reload", input: "r", modifiers: ["command"], title: "Reload" },
         { id: "back", input: "[", modifiers: ["command"], title: "Back" },
         { id: "forward", input: "]", modifiers: ["command"], title: "Forward" },
-        { id: "close", input: "w", modifiers: ["command"], title: "Back to Sidetone" },
+        { id: "close", input: "w", modifiers: ["command"], title: "Back to Pagewell" },
       );
     }
     setKeyCommands(commands);

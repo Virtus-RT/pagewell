@@ -1,4 +1,4 @@
-import type { CriticalAlertState } from "@hark/contracts";
+import type { CriticalAlertState } from "@pagewell/contracts";
 import { StyleSheet, View } from "react-native";
 import type { OncallMeDto } from "../../lib/api";
 import { formatUpcoming } from "../../lib/dates";

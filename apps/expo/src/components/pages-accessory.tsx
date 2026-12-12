@@ -1,4 +1,4 @@
-import type { OncallPageDto } from "@hark/contracts";
+import type { OncallPageDto } from "@pagewell/contracts";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, View } from "react-native";

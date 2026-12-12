@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /hooks/
 
-Sitemap: https://sidetone.page/sitemap.xml
+Sitemap: https://pagewell.xyz/sitemap.xml

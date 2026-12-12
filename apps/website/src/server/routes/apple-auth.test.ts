@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 process.env.NODE_ENV = "test";
 process.env.DATABASE_URL = ":memory:";
-process.env.APPLE_SIGN_IN_BUNDLE_ID = "ceo.ryan.hark";
+process.env.APPLE_SIGN_IN_BUNDLE_ID = "xyz.pagewell.app";
 
 const appleMocks = vi.hoisted(() => ({
   subject: "apple-subject",
@@ -86,7 +86,7 @@ describe("POST /native-token", () => {
     expect(response.status).toBe(200);
     expect(appleMocks.exchange).toHaveBeenCalledWith(
       "single-use-code",
-      "ceo.ryan.hark",
+      "xyz.pagewell.app",
       "apple-subject",
       {},
     );
@@ -119,8 +119,8 @@ describe("POST /native-token", () => {
     const { env } = await import("../env");
     const prevPrimary = env.APPLE_SIGN_IN_BUNDLE_ID;
     const prevLegacy = env.LEGACY_APPLE_SIGN_IN_BUNDLE_IDS;
-    env.APPLE_SIGN_IN_BUNDLE_ID = "page.sidetone.app";
-    env.LEGACY_APPLE_SIGN_IN_BUNDLE_IDS = "ceo.ryan.hark";
+    env.APPLE_SIGN_IN_BUNDLE_ID = "xyz.pagewell.app";
+    env.LEGACY_APPLE_SIGN_IN_BUNDLE_IDS = "xyz.pagewell.app";
     try {
       const bad = await route.request("/native-token", {
         method: "POST",
@@ -136,7 +136,7 @@ describe("POST /native-token", () => {
 
       const header = Buffer.from(JSON.stringify({ alg: "RS256" })).toString("base64url");
       const payload = Buffer.from(
-        JSON.stringify({ aud: "ceo.ryan.hark", sub: "apple-subject" }),
+        JSON.stringify({ aud: "xyz.pagewell.app", sub: "apple-subject" }),
       ).toString("base64url");
       const legacyJwt = `${header}.${payload}.sig`;
       const legacyRes = await route.request("/native-token", {
@@ -147,7 +147,7 @@ describe("POST /native-token", () => {
       expect(legacyRes.status).toBe(200);
       expect(appleMocks.exchange).toHaveBeenLastCalledWith(
         "legacy-code",
-        "ceo.ryan.hark",
+        "xyz.pagewell.app",
         "apple-subject",
         {},
       );
@@ -158,13 +158,13 @@ describe("POST /native-token", () => {
         body: JSON.stringify({
           authorizationCode: "primary-code",
           identityToken: "identity-token",
-          bundleId: "page.sidetone.app",
+          bundleId: "xyz.pagewell.app",
         }),
       });
       expect(primaryRes.status).toBe(200);
       expect(appleMocks.exchange).toHaveBeenLastCalledWith(
         "primary-code",
-        "page.sidetone.app",
+        "xyz.pagewell.app",
         "apple-subject",
         {},
       );

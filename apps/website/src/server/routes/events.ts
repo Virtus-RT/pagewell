@@ -1,4 +1,4 @@
-import type { EventDto } from "@hark/contracts";
+import type { EventDto } from "@pagewell/contracts";
 import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";

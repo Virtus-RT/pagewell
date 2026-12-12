@@ -1,9 +1,9 @@
 import {
-  InterTight_400Regular,
-  InterTight_500Medium,
-  InterTight_600SemiBold,
+  HankenGrotesk_400Regular,
+  HankenGrotesk_500Medium,
+  HankenGrotesk_600SemiBold,
   useFonts,
-} from "@expo-google-fonts/inter-tight";
+} from "@expo-google-fonts/hanken-grotesk";
 import * as Notifications from "expo-notifications";
 import {
   Stack,
@@ -82,9 +82,9 @@ export default function RootLayout() {
     .map((segment) => segment.replace(/^\[(?:\.\.\.)?(.+)\]$/, ":$1"))
     .join("/")}`;
   const [fontsLoaded, fontError] = useFonts({
-    InterTight_400Regular,
-    InterTight_500Medium,
-    InterTight_600SemiBold,
+    HankenGrotesk_400Regular,
+    HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
   });
 
   const navigatorReady = fontsLoaded || Boolean(fontError);

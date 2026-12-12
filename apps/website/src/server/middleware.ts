@@ -1,4 +1,4 @@
-import type { ApiTokenScope } from "@hark/contracts";
+import type { ApiTokenScope } from "@pagewell/contracts";
 import { and, eq, isNull, lte, or } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
 import { auth } from "./auth";
@@ -27,7 +27,7 @@ export type AgentEnv = {
   };
 };
 
-/** True when a browser says the request comes from a page outside Hark's own origins. */
+/** True when a browser says the request comes from a page outside Pagewell's own origins. */
 export function hasForeignOrigin(c: {
   req: { header(name: string): string | undefined };
 }): boolean {
@@ -75,7 +75,7 @@ export const requireAuth = createMiddleware<AuthedEnv>(async (c, next) => {
  * Node adapter builds `c.env` itself, so only `app.fetch(request, env)` calls
  * from server code can set it.
  */
-export const INTERNAL_AGENT_TOKEN: unique symbol = Symbol("hark.internalAgentToken");
+export const INTERNAL_AGENT_TOKEN: unique symbol = Symbol("pagewell.internalAgentToken");
 
 export type InternalAgentEnv = { [INTERNAL_AGENT_TOKEN]: typeof apiToken.$inferSelect };
 
@@ -90,7 +90,7 @@ export const requireApiToken = createMiddleware<AgentEnv>(async (c, next) => {
   }
 
   const authorization = c.req.header("authorization");
-  const match = authorization?.match(/^Bearer (hark_[A-Za-z0-9_-]{40,})$/i);
+  const match = authorization?.match(/^Bearer (pagewell_[A-Za-z0-9_-]{40,})$/i);
   if (!match?.[1]) return c.json({ error: "Unauthorized" }, 401);
 
   const now = new Date();

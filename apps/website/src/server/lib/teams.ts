@@ -7,7 +7,7 @@ import {
   type TeamInviteDto,
   type TeamMemberDto,
   type TeamRole,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, asc, count, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "../db";
 import {
@@ -119,7 +119,7 @@ export async function toTeamDto(teamRow: TeamRow, role: TeamRole): Promise<TeamD
     memberCount: used,
     appCount: apps?.value ?? 0,
     oncallGroupCount: groups?.value ?? 0,
-    // Hark is free: teams have no seat limit. `plan` and `seats` stay for
+    // Pagewell is free: teams have no seat limit. `plan` and `seats` stay for
     // shipped clients, which show a seat-limit notice when `available` is a number.
     plan: "free",
     seats: { used, available: null, billable: 0 },
@@ -446,14 +446,14 @@ export async function sendOncallNotice(input: {
       ...(input.kind === "rotation"
         ? {
             title: `You're on the ${input.groupName} rotation`,
-            body: `${input.actor.name} added you in ${teamName}. Open Sidetone to get ready for pages.`,
+            body: `${input.actor.name} added you in ${teamName}. Open Pagewell to get ready for pages.`,
             // The app opens On Call and offers what is left to set up.
-            url: "hark://oncall?setup=1",
+            url: "pagewell://oncall?setup=1",
           }
         : {
             title: `You're covering ${input.groupName}`,
             body: `${input.actor.name} scheduled you in ${teamName}. Open On Call to see when.`,
-            url: "hark://oncall",
+            url: "pagewell://oncall",
           }),
       sourceName: teamName,
       conversationKey: `team-${input.teamId}`,
@@ -463,7 +463,7 @@ export async function sendOncallNotice(input: {
   }
 }
 
-export interface HarkNotice {
+export interface PagewellNotice {
   title: string;
   body: string;
   sourceName: string;
@@ -474,14 +474,14 @@ export interface HarkNotice {
 }
 
 /**
- * Sends Hark's own notice (an invite, a shared app) to users: one inbox row
+ * Sends Pagewell's own notice (an invite, a shared app) to users: one inbox row
  * each, pushed to their active iPhones in the regular webhook shape so a tap
  * opens `url` or the app. Not counted against anyone's allowance.
  */
-export async function sendNotice(userIds: string[], notice: HarkNotice): Promise<number> {
+export async function sendNotice(userIds: string[], notice: PagewellNotice): Promise<number> {
   if (userIds.length === 0) return 0;
   // Titles and bodies carry user-chosen names; keep them free of invisible or
-  // reordering characters that could disguise a Hark notice.
+  // reordering characters that could disguise a Pagewell notice.
   notice = {
     ...notice,
     title: sanitizeDisplayText(notice.title),
@@ -511,7 +511,7 @@ export async function sendNotice(userIds: string[], notice: HarkNotice): Promise
       buildPushMessages({
         to: devices.map((row) => row.token),
         eventId: id,
-        serviceId: "hark-teams",
+        serviceId: "pagewell-teams",
         conversationKey: notice.conversationKey,
         ...(notice.appId ? { appId: notice.appId } : {}),
         resolved: {

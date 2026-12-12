@@ -1,7 +1,7 @@
 /**
  * A small QR code encoder, vendored so the dashboard needs no dependency:
  * byte mode, error correction level M, versions 1 to 10 (up to 213 bytes,
- * which covers every link Hark shows). The code is drawn as one SVG path of
+ * which covers every link Pagewell shows). The code is drawn as one SVG path of
  * dark modules on a white tile with the 4-module quiet zone scanners expect.
  *
  * It follows ISO/IEC 18004: encode the bytes, add Reed-Solomon error

@@ -1,4 +1,4 @@
-import type { EventDto } from "@hark/contracts";
+import type { EventDto } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Stack } from "expo-router";
@@ -17,7 +17,7 @@ type Status = "loading" | "ready" | "error";
 
 /**
  * Recent Deliveries (DESIGN.md 5.17), pushed inside the Settings sheet: the
- * webhooks Hark received lately and whether they reached your devices. Once
+ * webhooks Pagewell received lately and whether they reached your devices. Once
  * only visible during Set Up; now always one tap from Settings.
  */
 export default function DeliveriesScreen() {
@@ -90,7 +90,7 @@ export default function DeliveriesScreen() {
             />
           ) : (
             <EmptyState
-              message="Webhooks you send to Sidetone show up here with their delivery status."
+              message="Webhooks you send to Pagewell show up here with their delivery status."
               symbol="paperplane"
               title="No Deliveries Yet"
             />

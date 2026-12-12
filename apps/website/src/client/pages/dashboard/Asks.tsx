@@ -8,7 +8,7 @@ import {
   type InteractionKind,
   type InteractionResponseInput,
   type InteractionStatus,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import {
   type PointerEvent as ReactPointerEvent,
   useCallback,

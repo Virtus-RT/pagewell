@@ -13,7 +13,7 @@ import {
   type InboxProjectsDto,
   inboxMarkAllReadSchema,
   type NotificationBodyFormat,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";

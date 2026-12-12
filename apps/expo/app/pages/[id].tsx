@@ -1,4 +1,4 @@
-import type { OncallPageDto, OncallPageEventDto } from "@hark/contracts";
+import type { OncallPageDto, OncallPageEventDto } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -213,7 +213,7 @@ function useToolbarRoom(): { fits: (items: readonly BarItem[]) => boolean; measu
 }
 
 /**
- * A page (DESIGN.md 5.18), the most urgent thing in Hark: someone is being
+ * A page (DESIGN.md 5.18), the most urgent thing in Pagewell: someone is being
  * paged. A page sheet with the status, what happened and who was notified,
  * and a native bottom toolbar whose prominent item is the next step:
  * Acknowledge while it's open, Resolve once someone is on it. Every change
@@ -392,7 +392,7 @@ export default function PageSheet() {
     (current: OncallPageDto) => {
       Alert.alert(
         "Escalate This Page?",
-        "Sidetone notifies the next step in the escalation policy right away.",
+        "Pagewell notifies the next step in the escalation policy right away.",
         [
           { text: "Cancel", style: "cancel" },
           {
@@ -586,7 +586,7 @@ export default function PageSheet() {
                     </View>
                   </View>
                   <Button
-                    accessibilityHint={`Opens ${page.app.name} signed in with Sidetone`}
+                    accessibilityHint={`Opens ${page.app.name} signed in with Pagewell`}
                     onPress={() => {
                       if (!page.app) return;
                       leaveSheetThenPush({

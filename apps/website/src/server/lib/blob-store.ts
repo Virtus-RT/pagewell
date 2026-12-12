@@ -223,7 +223,7 @@ export interface S3Sender {
   send: S3Client["send"];
 }
 
-/** Private bucket reached with the hark-attachments key (explicit credentials, never the default chain). */
+/** Private bucket reached with the pagewell-attachments key (explicit credentials, never the default chain). */
 export function createS3BlobStore(options: S3BlobStoreOptions, sender?: S3Sender): BlobStore {
   const client: S3Sender =
     sender ??

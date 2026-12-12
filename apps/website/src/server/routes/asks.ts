@@ -20,7 +20,7 @@ import {
   type UploadCreateResponse,
   type UploadTokenResponse,
   uploadCreateSchema,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -191,9 +191,9 @@ export const asksAgentRoute = new Hono<AgentEnv>()
         429,
       );
     }
-    // Always name the issuing server, so a shell with another HARK_API_URL
+    // Always name the issuing server, so a shell with another PAGEWELL_API_URL
     // can't send this token elsewhere.
-    const apiUrl = `HARK_API_URL=${canonicalOrigin()} `;
+    const apiUrl = `PAGEWELL_API_URL=${canonicalOrigin()} `;
     return c.json<UploadTokenResponse>(
       {
         uploadToken: issued.token,
@@ -201,7 +201,7 @@ export const asksAgentRoute = new Hono<AgentEnv>()
         maxFiles: issued.grant.maxFiles,
         maxBytes: issued.grant.maxBytes,
         maxFileBytes: ASK_LIMITS.fileBytes,
-        command: `${apiUrl}HARK_UPLOAD_TOKEN=${issued.token} sidetone ask upload`,
+        command: `${apiUrl}PAGEWELL_UPLOAD_TOKEN=${issued.token} pagewell ask upload`,
       },
       201,
     );
@@ -215,7 +215,7 @@ export const asksAgentRoute = new Hono<AgentEnv>()
     if (idempotencyKey === null) {
       return c.json({ error: "Idempotency-Key must contain between 1 and 200 characters" }, 400);
     }
-    // Context is display-only and best effort (sidetone may see a new session
+    // Context is display-only and best effort (pagewell may see a new session
     // title or miss a git call on a retry), so it is not part of the hash.
     const { context: _context, ...hashed } = input;
     const requestHash = digest(hashed);
@@ -324,7 +324,7 @@ export const asksAgentRoute = new Hono<AgentEnv>()
               kind: "error",
               status: 400,
               body: {
-                error: `Upload ${ref.uploadId} isn't yours or doesn't exist. Upload it again with sidetone.`,
+                error: `Upload ${ref.uploadId} isn't yours or doesn't exist. Upload it again with pagewell.`,
                 code: "upload_not_found",
               },
             };
@@ -334,7 +334,7 @@ export const asksAgentRoute = new Hono<AgentEnv>()
               kind: "error",
               status: 409,
               body: {
-                error: `Upload ${ref.uploadId} hasn't finished. Run the sidetone command again.`,
+                error: `Upload ${ref.uploadId} hasn't finished. Run the pagewell command again.`,
                 code: "upload_not_ready",
               },
             };
@@ -401,7 +401,7 @@ export const asksAgentRoute = new Hono<AgentEnv>()
             kind: "limited",
             retryAfterSeconds: undelivered.retryAfterSeconds,
             body: {
-              error: `None of this account's last ${ASK_QUOTAS.undeliveredAsksPerDay} asks reached an iPhone, so new asks are paused for now. Ask the user to open Sidetone on their iPhone, sign in and allow notifications; meanwhile ask in the chat.`,
+              error: `None of this account's last ${ASK_QUOTAS.undeliveredAsksPerDay} asks reached an iPhone, so new asks are paused for now. Ask the user to open Pagewell on their iPhone, sign in and allow notifications; meanwhile ask in the chat.`,
               code: "no_device_reached",
               retryAfterSeconds: undelivered.retryAfterSeconds,
             },
@@ -745,7 +745,7 @@ export const asksAgentRoute = new Hono<AgentEnv>()
 type UploadEnv = AgentEnv & { Variables: { upload: UploadOwner } };
 
 /**
- * `Bearer hark_upl_…` (an upload grant), else a normal agent token with
+ * `Bearer pagewell_upl_…` (an upload grant), else a normal agent token with
  * interactions:create. An upload token works nowhere else: every other
  * route hashes it as an API token and finds nothing.
  */
@@ -935,7 +935,7 @@ export const uploadsAgentRoute = new Hono<UploadEnv>()
       c.header("Retry-After", String(STORAGE_RETRY_AFTER_SECONDS));
       return c.json(
         {
-          error: "Storing the file failed on Sidetone's side. Upload it again in a few seconds.",
+          error: "Storing the file failed on Pagewell's side. Upload it again in a few seconds.",
           code: "storage_unavailable",
         },
         503,

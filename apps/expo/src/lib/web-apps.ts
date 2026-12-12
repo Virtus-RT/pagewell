@@ -1,13 +1,13 @@
-import type { AppDto } from "@hark/contracts";
+import type { AppDto } from "@pagewell/contracts";
 
 /**
- * Pure helpers for Hark web apps: launch URL resolution, the JavaScript bridge
+ * Pure helpers for Pagewell web apps: launch URL resolution, the JavaScript bridge
  * injected into the web view, and bridge message parsing. Kept free of React
  * Native imports so they stay unit-testable.
  */
 
 /** Name of the hidden resolver the native side calls to settle `getToken()`. */
-const RESOLVER = "__harkBridgeResolve";
+const RESOLVER = "__pagewellBridgeResolve";
 
 export type BridgeMessage =
   | { type: "getToken"; id: string }
@@ -44,7 +44,7 @@ export function resolveLaunchUrl(app: Pick<AppDto, "url" | "origin">, requested?
 }
 
 /**
- * Defines `window.hark` at document start in the main frame, but only while
+ * Defines `window.pagewell` at document start in the main frame, but only while
  * the page is on the app origin. The pass itself is never embedded in the
  * script: each `getToken()` asks native code, which re-checks the origin of
  * the requesting frame before answering.
@@ -52,7 +52,7 @@ export function resolveLaunchUrl(app: Pick<AppDto, "url" | "origin">, requested?
 export function buildBridgeScript(origin: string): string {
   return `(function () {
   var ORIGIN = ${JSON.stringify(origin)};
-  if (window.location.origin !== ORIGIN || window.hark) return;
+  if (window.location.origin !== ORIGIN || window.pagewell) return;
   var pending = {};
   var sequence = 0;
   // Whether the page asked for viewport-fit=cover; null until first read.
@@ -71,28 +71,28 @@ export function buildBridgeScript(origin: string): string {
       else entry.resolve(token);
     },
   });
-  Object.defineProperty(window, "hark", {
+  Object.defineProperty(window, "pagewell", {
     value: Object.freeze({
       version: 1,
       getToken: function () {
         return new Promise(function (resolve, reject) {
           var id = String(++sequence);
           pending[id] = { resolve: resolve, reject: reject };
-          send({ hark: 1, type: "getToken", id: id });
+          send({ pagewell: 1, type: "getToken", id: id });
         });
       },
       close: function () {
-        send({ hark: 1, type: "close" });
+        send({ pagewell: 1, type: "close" });
       },
       // True while the page opted into edge to edge (viewport-fit=cover):
-      // Hark then draws it under the status bar and home indicator, and
+      // Pagewell then draws it under the status bar and home indicator, and
       // env(safe-area-inset-*) reports the real insets.
       get edgeToEdge() {
         return cover === true;
       },
     }),
   });
-  // A still two-finger hold opens the Hark menu. Movement or a changing
+  // A still two-finger hold opens the Pagewell menu. Movement or a changing
   // spread (pinch zoom, two-finger scroll) cancels it.
   var hold = null;
   function touchPair(event) {
@@ -109,7 +109,7 @@ export function buildBridgeScript(origin: string): string {
     if (event.touches.length !== 2) return;
     hold = { start: touchPair(event), timer: setTimeout(function () {
       hold = null;
-      send({ hark: 1, type: "menu" });
+      send({ pagewell: 1, type: "menu" });
     }, 450) };
   }, { capture: true, passive: true });
   document.addEventListener("touchmove", function (event) {
@@ -123,7 +123,7 @@ export function buildBridgeScript(origin: string): string {
   function reportTheme() {
     var meta = document.querySelector('meta[name="theme-color"]');
     var background = document.body ? window.getComputedStyle(document.body).backgroundColor : null;
-    send({ hark: 1, type: "theme", color: meta ? meta.getAttribute("content") : null, background: background });
+    send({ pagewell: 1, type: "theme", color: meta ? meta.getAttribute("content") : null, background: background });
   }
   // Safari's opt-in for drawing under the status bar and home indicator.
   function reportViewport() {
@@ -132,7 +132,7 @@ export function buildBridgeScript(origin: string): string {
     var next = /(^|[,;\\s])viewport-fit\\s*=\\s*cover(?![\\w-])/i.test(content);
     if (next === cover) return;
     cover = next;
-    send({ hark: 1, type: "viewport", cover: next });
+    send({ pagewell: 1, type: "viewport", cover: next });
   }
   function start() {
     reportTheme();
@@ -176,7 +176,7 @@ export function parseBridgeMessage(data: string): BridgeMessage | null {
   }
   if (typeof value !== "object" || value === null) return null;
   const record = value as Record<string, unknown>;
-  if (record.hark !== 1) return null;
+  if (record.pagewell !== 1) return null;
   if (record.type === "getToken" && typeof record.id === "string" && record.id.length <= 32) {
     return { type: "getToken", id: record.id };
   }
@@ -242,11 +242,11 @@ export function isDarkColor(color: string): boolean {
 }
 
 const FALLBACK_TINTS = [
-  { background: "#171713", foreground: "#FAFAF9" },
-  { background: "#E7F0ED", foreground: "#035B49" },
+  { background: "#141413", foreground: "#FAF9F5" },
+  { background: "#EB5E42", foreground: "#1F1821" },
   { background: "#2F55D4", foreground: "#FFFFFF" },
-  { background: "#F3C53C", foreground: "#171713" },
-  { background: "#E7E5E0", foreground: "#171713" },
+  { background: "#F3C53C", foreground: "#141413" },
+  { background: "#E6DFD8", foreground: "#141413" },
 ] as const;
 
 /** Deterministic letter-tile colors for apps without an icon. */

@@ -8,7 +8,7 @@ import {
   liveActivityPropsSchema,
   liveActivityStartSchema,
   liveActivityUpdateSchema,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, count, desc, eq, gte, inArray, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";

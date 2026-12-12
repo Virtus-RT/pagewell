@@ -9,7 +9,7 @@ import { isRecord } from "./text";
 import type { InboundAdapter, InboundRequest, Recognized } from "./types";
 
 /**
- * Tools Hark knows by their headers or payload shape, most specific first:
+ * Tools Pagewell knows by their headers or payload shape, most specific first:
  * header-identified tools, then payload shapes. Grafana comes before
  * Alertmanager because its payload is a superset of Alertmanager's.
  */
@@ -22,7 +22,7 @@ const VENDORS: readonly InboundAdapter[] = [
   datadog,
 ];
 
-/** Fields only Hark's own webhook JSON uses, besides `body`. */
+/** Fields only Pagewell's own webhook JSON uses, besides `body`. */
 const NATIVE_KEYS = [
   "response",
   "deviceIds",
@@ -36,7 +36,7 @@ const NATIVE_KEYS = [
   "dedupKey",
 ] as const;
 
-/** A request from a tool Hark knows; null when none matches. */
+/** A request from a tool Pagewell knows; null when none matches. */
 export function recognizeVendor(request: InboundRequest): Recognized | null {
   for (const adapter of VENDORS) {
     try {
@@ -64,7 +64,7 @@ export function recognizeGeneric(request: InboundRequest): Recognized {
 }
 
 /**
- * Whether a body is an attempt at Hark's own JSON. Such a request is
+ * Whether a body is an attempt at Pagewell's own JSON. Such a request is
  * validated strictly, so a mistake in it is reported instead of being
  * delivered as a best-effort notification.
  */

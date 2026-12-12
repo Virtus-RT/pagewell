@@ -1,4 +1,4 @@
-import { isPlainWebUrl, stripBidiControls } from "@hark/contracts";
+import { isPlainWebUrl, stripBidiControls } from "@pagewell/contracts";
 import { Fragment, type ReactNode, useMemo } from "react";
 import { ArrowUpRightIcon, CheckIcon, cn } from "../../ui";
 

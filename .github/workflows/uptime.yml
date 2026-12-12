@@ -21,10 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check hark.fyi and the legacy host
+      - name: Check pagewell.xyz
         run: |
           failed=0
-          for url in https://hark.fyi/api/health https://hark.ryan.ceo/api/health https://hark.fyi/; do
+          for url in https://pagewell.xyz/api/health https://pagewell.xyz/; do
             # Three tries 20 s apart, so one slow request or a deploy restart is not an outage.
             ok=0
             for attempt in 1 2 3; do

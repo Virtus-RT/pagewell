@@ -102,20 +102,20 @@ describe("POST /api/devices onboarding", () => {
     expect(sent).toHaveLength(3);
     expect(sent[0]).toMatchObject({
       to: "ExponentPushToken[welcome-a]",
-      title: "Ryan",
-      body: "hey! my name is ryan and I made sidetone!",
+      title: "Pagewell",
+      body: "welcome to pagewell!",
       data: {
-        sourceName: "Ryan",
-        url: "https://x.com/ryanvogel",
+        sourceName: "Pagewell",
+        url: "https://pagewell.xyz",
       },
     });
     expect(sent[1]).toMatchObject({
       body: "easily send notifications via a webhook",
-      data: { url: "https://sidetone.page" },
+      data: { url: "https://pagewell.xyz" },
     });
     expect(sent[2]).toMatchObject({
       body: "get started here (click me)",
-      data: { url: "https://sidetone.page" },
+      data: { url: "https://pagewell.xyz" },
     });
 
     const refresh = await register("ExponentPushToken[welcome-a]");
@@ -312,9 +312,9 @@ describe("dual-bundle device registration and AASA", () => {
     const prevPrimary = env.APNS_BUNDLE_ID;
     const prevLegacy = env.LEGACY_APNS_BUNDLE_IDS;
     const prevTeam = env.APPLE_TEAM_ID;
-    env.APNS_BUNDLE_ID = "page.sidetone.app";
-    env.LEGACY_APNS_BUNDLE_IDS = "ceo.ryan.hark, page.sidetone.app, ceo.ryan.hark";
-    env.APPLE_TEAM_ID = "9G68SMNHEU";
+    env.APNS_BUNDLE_ID = "xyz.pagewell.app";
+    env.LEGACY_APNS_BUNDLE_IDS = "xyz.pagewell.legacy, xyz.pagewell.app, xyz.pagewell.legacy";
+    env.APPLE_TEAM_ID = "TEAMID1234";
     try {
       await db
         .update(schema.user)
@@ -345,15 +345,15 @@ describe("dual-bundle device registration and AASA", () => {
         .select({ bundleId: schema.device.bundleId })
         .from(schema.device)
         .where(eq(schema.device.expoPushToken, "ExponentPushToken[legacy-dev]"));
-      expect(legacyRow?.bundleId).toBe("ceo.ryan.hark");
+      expect(legacyRow?.bundleId).toBe("xyz.pagewell.legacy");
 
       const modern = await app.request("/api/devices", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          expoPushToken: "ExponentPushToken[sidetone-dev]",
+          expoPushToken: "ExponentPushToken[pagewell-dev]",
           platform: "ios",
-          bundleId: "page.sidetone.app",
+          bundleId: "xyz.pagewell.app",
         }),
       });
       expect(modern.status).toBe(201);
@@ -362,7 +362,7 @@ describe("dual-bundle device registration and AASA", () => {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          expoPushToken: "ExponentPushToken[sidetone-dev]",
+          expoPushToken: "ExponentPushToken[pagewell-dev]",
           platform: "ios",
         }),
       });
@@ -370,8 +370,8 @@ describe("dual-bundle device registration and AASA", () => {
       const [modernRow] = await db
         .select({ bundleId: schema.device.bundleId })
         .from(schema.device)
-        .where(eq(schema.device.expoPushToken, "ExponentPushToken[sidetone-dev]"));
-      expect(modernRow?.bundleId).toBe("page.sidetone.app");
+        .where(eq(schema.device.expoPushToken, "ExponentPushToken[pagewell-dev]"));
+      expect(modernRow?.bundleId).toBe("xyz.pagewell.app");
 
       const aasa = await app.request("/.well-known/apple-app-site-association");
       expect(aasa.status).toBe(200);
@@ -379,7 +379,7 @@ describe("dual-bundle device registration and AASA", () => {
         applinks: {
           details: [
             {
-              appIDs: ["9G68SMNHEU.page.sidetone.app", "9G68SMNHEU.ceo.ryan.hark"],
+              appIDs: ["TEAMID1234.xyz.pagewell.app", "TEAMID1234.xyz.pagewell.legacy"],
               components: [{ "/": "/join/*" }],
             },
           ],

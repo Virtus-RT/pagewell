@@ -1,6 +1,6 @@
 import { expo } from "@better-auth/expo";
 import { oauthProvider } from "@better-auth/oauth-provider";
-import { OAUTH_SCOPES, sanitizeDisplayText, USER_NAME_MAX_CHARS } from "@hark/contracts";
+import { OAUTH_SCOPES, sanitizeDisplayText, USER_NAME_MAX_CHARS } from "@pagewell/contracts";
 import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
@@ -33,7 +33,7 @@ import { releaseTeamsOf } from "./lib/teams";
  * (narrowed to what it registered for) instead of everything it may request.
  */
 const oauthDefaultScopes = {
-  id: "hark-oauth-default-scopes",
+  id: "pagewell-oauth-default-scopes",
   hooks: {
     before: [
       {
@@ -67,7 +67,7 @@ function isHttpsUrl(value: unknown): boolean {
  * https links (a `javascript:` or `http:` URI is dropped rather than stored).
  */
 const oauthClientMetadataLimits = {
-  id: "hark-oauth-client-metadata-limits",
+  id: "pagewell-oauth-client-metadata-limits",
   hooks: {
     before: [
       {
@@ -106,7 +106,7 @@ const USER_IMAGE_MAX_CHARS = 2048;
  * invisible or reordering characters, and images https only.
  */
 const userProfileLimits = {
-  id: "hark-user-profile-limits",
+  id: "pagewell-user-profile-limits",
   hooks: {
     before: [
       {
@@ -143,10 +143,10 @@ const userProfileLimits = {
 const APPLE_ORIGIN = "https://appleid.apple.com";
 const STATIC_TRUSTED_ORIGINS = [
   ...publicOrigins(),
-  "hark://",
-  "hark://*",
-  "sidetone://",
-  "sidetone://*",
+  "pagewell://",
+  "pagewell://*",
+  "pagewell://",
+  "pagewell://*",
 ];
 
 /** Apple's cross-site form POST is trusted only on its own OAuth callback. */
@@ -182,7 +182,7 @@ export async function beforeDeleteUser(userId: string): Promise<void> {
 }
 
 export const auth = betterAuth({
-  appName: "Sidetone",
+  appName: "Pagewell",
   baseURL: env.APP_URL,
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, {

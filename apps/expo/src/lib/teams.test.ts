@@ -1,4 +1,4 @@
-import type { AppDto, OncallPageDto } from "@hark/contracts";
+import type { AppDto, OncallPageDto } from "@pagewell/contracts";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./api-error";
 import { formatUpcoming } from "./dates";
@@ -79,7 +79,7 @@ describe("on-call formatting", () => {
   });
 
   it("finds the current shift", () => {
-    const person = { userId: "u", name: "Ryan", image: null };
+    const person = { userId: "u", name: "Riley", image: null };
     const shifts = [
       {
         person,
@@ -182,19 +182,19 @@ describe("on-call formatting", () => {
 
 describe("join links", () => {
   it.each([
-    ["hark://join/abc123", "abc123"],
-    ["hark:///join/abc123", "abc123"],
-    ["https://hark.ryan.ceo/join/Zx_9-k", "Zx_9-k"],
+    ["pagewell://join/abc123", "abc123"],
+    ["pagewell:///join/abc123", "abc123"],
+    ["https://pagewell.xyz/join/Zx_9-k", "Zx_9-k"],
   ])("extracts the code from %s", (url, code) => {
     expect(joinCodeFromUrl(url)).toBe(code);
   });
 
   it.each([
-    "https://hark.ryan.ceo/join",
-    "https://hark.ryan.ceo/join/abc/extra",
-    "http://hark.ryan.ceo/join/abc123",
-    "hark://apps/abc123",
-    "hark://join/a b",
+    "https://pagewell.xyz/join",
+    "https://pagewell.xyz/join/abc/extra",
+    "http://pagewell.xyz/join/abc123",
+    "pagewell://apps/abc123",
+    "pagewell://join/a b",
     "not a url",
     42,
   ])("rejects %s", (url) => {
@@ -208,7 +208,7 @@ describe("page pushes", () => {
     pageId: "page_1",
     teamId: "team_1",
     groupName: "Platform",
-    categoryId: "HARK_PAGE_V1",
+    categoryId: "PAGEWELL_PAGE_V1",
   };
 
   it("parses page pushes with or without a response token", () => {
@@ -220,7 +220,7 @@ describe("page pushes", () => {
   });
 
   it("ignores other categories and malformed pages", () => {
-    expect(pagePushData({ ...push, categoryId: "HARK_APPROVAL_V1" })).toBeNull();
+    expect(pagePushData({ ...push, categoryId: "PAGEWELL_APPROVAL_V1" })).toBeNull();
     expect(pagePushData({ ...push, v: 2 })).toBeNull();
     expect(pagePushData(null)).toBeNull();
   });

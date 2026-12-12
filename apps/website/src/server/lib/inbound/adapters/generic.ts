@@ -98,7 +98,7 @@ interface TextField {
 }
 
 /**
- * The last resort: any request from a tool Hark has no adapter for, read for
+ * The last resort: any request from a tool Pagewell has no adapter for, read for
  * the title, state and link it happens to carry.
  */
 export const generic: InboundAdapter = {
@@ -249,5 +249,5 @@ function actionOf(value: string | null): InboundAlert["action"] {
 }
 
 function nothingToRead(): InboundResult {
-  return { kind: "ignored", reason: "The request had no content Sidetone could read." };
+  return { kind: "ignored", reason: "The request had no content Pagewell could read." };
 }

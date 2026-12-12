@@ -1,27 +1,27 @@
 /**
- * Agent-ready SKILL.md served at `https://sidetone.page/paging.md` (and
- * `/skills/paging.md`). Teaches any coding agent how to wire free Sidetone
+ * Agent-ready SKILL.md served at `https://pagewell.xyz/paging.md` (and
+ * `/skills/paging.md`). Teaches any coding agent how to wire free Pagewell
  * Critical Alert on-call paging into an application for production outages.
  *
  * Every CLI command, MCP tool name, route, and JSON field here matches the
- * shipped Sidetone API and `@hark/contracts`.
+ * shipped Pagewell API and `@pagewell/contracts`.
  */
-export const PAGING_SKILL_URL = "https://sidetone.page/paging.md";
+export const PAGING_SKILL_URL = "https://pagewell.xyz/paging.md";
 
 export const PAGING_AGENT_PROMPT =
-  "Read https://sidetone.page/paging.md and wire Sidetone Critical Alert paging into this app for production outages.";
+  "Read https://pagewell.xyz/paging.md and wire Pagewell Critical Alert paging into this app for production outages.";
 
 export function pagingSkillMarkdown(): string {
   return `---
-name: sidetone-critical-alerts
-description: Wire free iOS Critical Alert on-call paging into an app using Sidetone (https://sidetone.page) so real production outages ring through Silent and Focus, merge repeats, escalate, and auto-resolve on recovery.
+name: pagewell-critical-alerts
+description: Wire free iOS Critical Alert on-call paging into an app using Pagewell (https://pagewell.xyz) so real production outages ring through Silent and Focus, merge repeats, escalate, and auto-resolve on recovery.
 ---
 
-# Sidetone Critical Alerts & On-Call Paging Setup
+# Pagewell Critical Alerts & On-Call Paging Setup
 
-You are wiring **Sidetone** (https://sidetone.page) into this repository so serious production failures wake whoever is on call — even when their iPhone is on **Silent** or **Focus**.
+You are wiring **Pagewell** (https://pagewell.xyz) into this repository so serious production failures wake whoever is on call — even when their iPhone is on **Silent** or **Focus**.
 
-Sidetone is **100% free** (no plans, no seat limits, unlimited teams and devices) and works over plain HTTPS webhooks, MCP (\`https://sidetone.page/mcp\`), or \`sidetone\`.
+Pagewell is **100% free** (no plans, no seat limits, unlimited teams and devices) and works over plain HTTPS webhooks, MCP (\`https://pagewell.xyz/mcp\`), or \`pagewell\`.
 
 ---
 
@@ -29,29 +29,29 @@ Sidetone is **100% free** (no plans, no seat limits, unlimited teams and devices
 
 Before paging can ring through Silent mode, the person on call needs:
 
-1. **Sidetone for iPhone** (iOS 26+): https://apps.apple.com/app/id6794121509 — signed in with notifications allowed.
-2. **Critical Alerts enabled** inside the Sidetone app: **Teams → On Call → Critical Alerts → Allow** (and pick one of the 8 built-in alarm sounds + Critical volume).
+1. **Pagewell for iPhone** (iOS 26+): https://pagewell.xyz — signed in with notifications allowed.
+2. **Critical Alerts enabled** inside the Pagewell app: **Teams → On Call → Critical Alerts → Allow** (and pick one of the 8 built-in alarm sounds + Critical volume).
    - Without Critical Alerts, pages still arrive as **time-sensitive** alerts with the alarm sound (breaks through Focus, not the silent switch).
 
 ---
 
-## 2. Check existing Sidetone setup (CLI or MCP)
+## 2. Check existing Pagewell setup (CLI or MCP)
 
-Prefer the Sidetone **MCP server** (\`https://sidetone.page/mcp\`) if connected; otherwise use \`sidetone\` if installed, or ask the user to copy a webhook URL from **https://sidetone.page/dashboard**.
+Prefer the Pagewell **MCP server** (\`https://pagewell.xyz/mcp\`) if connected; otherwise use \`pagewell\` if installed, or ask the user to copy a webhook URL from **https://pagewell.xyz/dashboard**.
 
 \`\`\`bash
-# Check CLI auth (if sidetone is installed)
-sidetone auth status
+# Check CLI auth (if pagewell is installed)
+pagewell auth status
 
 # Inspect existing teams, on-call groups, and Critical Alerts readiness
-sidetone teams list
-sidetone oncall me
-sidetone oncall settings
+pagewell teams list
+pagewell oncall me
+pagewell oncall settings
 \`\`\`
 
 Equivalent MCP tools: \`teams_list\`, \`oncall_me\`, \`oncall_list\`, \`oncall_settings_get\`.
 
-- Confirm \`criticalAlerts\` is \`"authorized"\` in \`oncall settings\`. If it is \`"notDetermined"\` or \`"denied"\`, remind the user to enable Critical Alerts in the Sidetone iOS app before relying on Silent-mode bypass.
+- Confirm \`criticalAlerts\` is \`"authorized"\` in \`oncall settings\`. If it is \`"notDetermined"\` or \`"denied"\`, remind the user to enable Critical Alerts in the Pagewell iOS app before relying on Silent-mode bypass.
 
 ---
 
@@ -60,15 +60,15 @@ Equivalent MCP tools: \`teams_list\`, \`oncall_me\`, \`oncall_list\`, \`oncall_s
 If the user does not already have a paging webhook URL:
 
 \`\`\`bash
-# 1. Create a team (or reuse an existing team_XXXX from \`sidetone teams list\`)
-sidetone teams create "My App"
+# 1. Create a team (or reuse an existing team_XXXX from \`pagewell teams list\`)
+pagewell teams create "My App"
 
 # Find member user IDs
-sidetone teams members team_XXXX
+pagewell teams members team_XXXX
 
 # 2. Create an on-call group with rotation + escalation
 #    Default escalation: 5 min -> next in rotation, 15 min -> whole group
-sidetone oncall create \\
+pagewell oncall create \\
   --team team_XXXX \\
   --name "Primary" \\
   --members user_AAAA,user_BBBB \\
@@ -80,7 +80,7 @@ sidetone oncall create \\
   --escalation 5:next,15:group
 
 # 3. Create a webhook source wired straight to that on-call group
-sidetone services create --title "My App Production" --oncall ocg_XXXX
+pagewell services create --title "My App Production" --oncall ocg_XXXX
 \`\`\`
 
 *(Equivalent MCP tools: \`teams_create\`, \`teams_members\`, \`oncall_create\`, \`services_create\`.)*
@@ -89,9 +89,9 @@ Or in the web dashboard: **Team → Sources → Create a source**, pick the on-c
 
 ### Credential hygiene (mandatory)
 
-- Store the returned webhook URL **only** in an environment variable: \`HARK_PAGING_WEBHOOK_URL\`.
+- Store the returned webhook URL **only** in an environment variable: \`PAGEWELL_PAGING_WEBHOOK_URL\`.
 - **Never** hardcode, commit, log, or paste the secret webhook URL into source code, tests, docs, or chat.
-- Document \`HARK_PAGING_WEBHOOK_URL=\` (empty) in \`.env.example\`.
+- Document \`PAGEWELL_PAGING_WEBHOOK_URL=\` (empty) in \`.env.example\`.
 
 ---
 
@@ -99,7 +99,7 @@ Or in the web dashboard: **Team → Sources → Create a source**, pick the on-c
 
 Every \`POST\` to a group-connected source URL pages whoever is on call. Rules to follow:
 
-- **Gate on production:** skip sending (no-op) when \`HARK_PAGING_WEBHOOK_URL\` is unset or outside production.
+- **Gate on production:** skip sending (no-op) when \`PAGEWELL_PAGING_WEBHOOK_URL\` is unset or outside production.
 - **Short timeout + never throw:** wrap in \`try/catch\` with an \`AbortSignal.timeout(5000)\` so an alerting outage never crashes a request handler or hides the original error.
 - **Always pass a deterministic \`dedupKey\`** (up to 200 chars, e.g. \`db-pool-exhausted\`, \`checkout-5xx\`, \`worker-heartbeat\`). Repeated requests with the same \`dedupKey\` **merge into the existing open page** instead of waking the team twice.
 - **Always send recovery (\`"action": "resolve"\`)** with the exact same \`dedupKey\` once the check passes again so the page resolves itself.
@@ -108,7 +108,7 @@ Every \`POST\` to a group-connected source URL pages whoever is on call. Rules t
 ### TypeScript / Node.js helper (\`lib/paging.ts\`)
 
 \`\`\`ts
-const WEBHOOK_URL = process.env.HARK_PAGING_WEBHOOK_URL?.trim();
+const WEBHOOK_URL = process.env.PAGEWELL_PAGING_WEBHOOK_URL?.trim();
 const IS_PROD = process.env.NODE_ENV === "production";
 
 export type PageUrgency = "high" | "low";
@@ -165,7 +165,7 @@ import json
 import os
 import urllib.request
 
-WEBHOOK_URL = os.environ.get("HARK_PAGING_WEBHOOK_URL", "").strip()
+WEBHOOK_URL = os.environ.get("PAGEWELL_PAGING_WEBHOOK_URL", "").strip()
 IS_PROD = os.environ.get("ENV", os.environ.get("NODE_ENV", "")) == "production"
 
 
@@ -203,17 +203,17 @@ def resolve_incident(dedup_key: str, body: str) -> None:
 
 ### Using a monitoring tool instead? (Zero code required)
 
-Paste the exact same \`HARK_PAGING_WEBHOOK_URL\` straight into:
+Paste the exact same \`PAGEWELL_PAGING_WEBHOOK_URL\` straight into:
 
 - **Grafana Alerting** (Webhook contact point)
 - **Prometheus Alertmanager** (\`webhook_configs\`)
 - **Datadog** (Webhooks integration)
 - **Sentry** (internal integration webhook)
-- **Amazon CloudWatch** (SNS HTTPS subscription — Sidetone auto-confirms the subscription; attach to both ALARM and OK actions)
+- **Amazon CloudWatch** (SNS HTTPS subscription — Pagewell auto-confirms the subscription; attach to both ALARM and OK actions)
 - **PagerDuty Events API v1 / v2** compatible emitters
 - **Any custom JSON, form post, or plain text**
 
-Sidetone auto-detects the format, merges repeats, and auto-resolves when the tool sends a recovery payload.
+Pagewell auto-detects the format, merges repeats, and auto-resolves when the tool sends a recovery payload.
 
 ---
 
@@ -233,20 +233,20 @@ Tip: for request-level 5xx errors, add a small in-memory counter/window (e.g. pa
 
 ## 6. Verify without waking teammates
 
-1. **Test Critical Alerts sound on your own phone:** tap **Ring me** in the Sidetone app (**On Call**) or dashboard. It rings **only your own devices**, is invisible to teammates, never escalates, and auto-closes after 15 minutes.
+1. **Test Critical Alerts sound on your own phone:** tap **Ring me** in the Pagewell app (**On Call**) or dashboard. It rings **only your own devices**, is invisible to teammates, never escalates, and auto-closes after 15 minutes.
 2. **Test the webhook source quietly:** send a \`"low"\` urgency test and immediately resolve it:
 
 \`\`\`bash
-curl -fsS -X POST "$HARK_PAGING_WEBHOOK_URL" \\
+curl -fsS -X POST "$PAGEWELL_PAGING_WEBHOOK_URL" \\
   -H "content-type: application/json" \\
   -d '{"title":"Setup check","body":"Testing paging source","dedupKey":"setup-smoke-test","urgency":"low"}'
 
-curl -fsS -X POST "$HARK_PAGING_WEBHOOK_URL" \\
+curl -fsS -X POST "$PAGEWELL_PAGING_WEBHOOK_URL" \\
   -H "content-type: application/json" \\
   -d '{"action":"resolve","dedupKey":"setup-smoke-test","body":"Setup check cleared"}'
 \`\`\`
 
-3. Confirm delivery via \`sidetone services received svc_XXXX --limit 5\`.
+3. Confirm delivery via \`pagewell services received svc_XXXX --limit 5\`.
 
 *(Note: acknowledging and escalating pages are deliberately **human-only** — agents can raise, read, and resolve pages, never acknowledge them.)*
 
@@ -254,8 +254,8 @@ curl -fsS -X POST "$HARK_PAGING_WEBHOOK_URL" \\
 
 ## References
 
-- Full docs (HTML): https://sidetone.page/docs#oncall
-- Full docs (Markdown): https://sidetone.page/docs.md
-- OpenAPI spec: https://sidetone.page/api/agent/openapi.json
+- Full docs (HTML): https://pagewell.xyz/docs#oncall
+- Full docs (Markdown): https://pagewell.xyz/docs.md
+- OpenAPI spec: https://pagewell.xyz/api/agent/openapi.json
 `;
 }

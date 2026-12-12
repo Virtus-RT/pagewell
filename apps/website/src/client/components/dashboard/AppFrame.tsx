@@ -1,4 +1,4 @@
-import type { TeamDto } from "@hark/contracts";
+import type { TeamDto } from "@pagewell/contracts";
 import { type ReactNode, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { signOut } from "../../lib/auth";
@@ -303,11 +303,11 @@ export function AppFrame({ data, children }: { data: DashboardData | null; child
       {showSidebarPhoneCard ? (
         <Card className="mb-3">
           <CardTitle>
-            {signedOutPhone ? "Sign in on your iPhone" : "Get Sidetone on your iPhone"}
+            {signedOutPhone ? "Sign in on your iPhone" : "Get Pagewell on your iPhone"}
           </CardTitle>
           <CardText>
             {signedOutPhone
-              ? "Your iPhone is signed out. Open Sidetone and sign in again."
+              ? "Your iPhone is signed out. Open Pagewell and sign in again."
               : isTeam
                 ? "Pages ring your iPhone. None is signed in yet."
                 : "Notifications arrive on your iPhone. None is signed in yet."}
@@ -332,7 +332,7 @@ export function AppFrame({ data, children }: { data: DashboardData | null; child
       <div className="mt-3 flex items-center gap-2 border-t border-edge px-2.5 pt-3 text-micro text-fg-muted">
         <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand" />
         <a className="font-medium text-fg-muted t-quick hover:text-fg" href="/">
-          Sidetone
+          Pagewell
         </a>
       </div>
     </>

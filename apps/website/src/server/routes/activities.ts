@@ -12,7 +12,7 @@ import {
   liveActivityPropsSchema,
   liveActivityStartSchema,
   liveActivityUpdateSchema,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, count, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
@@ -366,15 +366,15 @@ async function sendDeliveryEvent(
                 deliveryId: delivery.id,
                 ...(linkedInteraction
                   ? {
-                      harkInteractionId: linkedInteraction.id,
-                      harkInteractionCredential: createLiveActivityInteractionCredential({
+                      pagewellInteractionId: linkedInteraction.id,
+                      pagewellInteractionCredential: createLiveActivityInteractionCredential({
                         interactionId: linkedInteraction.id,
                         deliveryId: delivery.id,
                         deviceId: delivery.deviceId,
                         actionDigest: linkedInteraction.actionDigest,
                         expiresAt: linkedInteraction.expiresAt,
                       }),
-                      harkInteractionDeviceId: delivery.deviceId,
+                      pagewellInteractionDeviceId: delivery.deviceId,
                     }
                   : {}),
               },
@@ -459,7 +459,7 @@ export async function startInteractionLiveActivity(
     updatedAt: now.toISOString(),
     symbol: "warning",
     privacyMode: "standard",
-    accentColor: "#5ED8B7",
+    accentColor: "#EB5E42",
     style,
     interaction: {
       id: interactionRow.id,
@@ -1534,7 +1534,7 @@ export const activitiesSessionRoute = new Hono<AuthedEnv>()
         sourceName:
           serviceName ??
           tokenName ??
-          (typeof row.props.title === "string" ? row.props.title : "Sidetone"),
+          (typeof row.props.title === "string" ? row.props.title : "Pagewell"),
         sourceImageUrl: serviceImageUrl,
       })),
     );

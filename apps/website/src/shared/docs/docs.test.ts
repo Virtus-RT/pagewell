@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { LIVE_ACTIVITY_STYLES } from "@hark/contracts";
+import { LIVE_ACTIVITY_STYLES } from "@pagewell/contracts";
 import { describe, expect, it } from "vitest";
 import { DOC_CONTENT } from "./content";
 import { parseInline } from "./inline";
@@ -108,9 +108,9 @@ describe("parseInline", () => {
       { kind: "code", text: "body" },
       { kind: "text", text: " is required." },
     ]);
-    expect(parseInline("Sign in at [hark.fyi](https://hark.fyi).")).toEqual([
+    expect(parseInline("Sign in at [pagewell.xyz](https://pagewell.xyz).")).toEqual([
       { kind: "text", text: "Sign in at " },
-      { kind: "link", text: "hark.fyi", href: "https://hark.fyi" },
+      { kind: "link", text: "pagewell.xyz", href: "https://pagewell.xyz" },
       { kind: "text", text: "." },
     ]);
   });
@@ -131,7 +131,7 @@ describe("docsMarkdown", () => {
   });
 
   it("emits fenced code with a language and pipe tables", () => {
-    expect(markdown).toContain("```bash\ncurl -X POST https://sidetone.page/hooks/whk_your_token");
+    expect(markdown).toContain("```bash\ncurl -X POST https://pagewell.xyz/hooks/whk_your_token");
     expect(markdown).toContain('```json\n{\n  "ok": true,');
     expect(markdown).toContain("| Field | Type | Description |");
     expect(markdown).toContain("| Route | Purpose |");
@@ -145,7 +145,7 @@ describe("docsMarkdown", () => {
   });
 
   it("preserves multiline shell examples", () => {
-    expect(markdown).toContain(`sidetone notify ask "Send the prepared release email?" \\
+    expect(markdown).toContain(`pagewell notify ask "Send the prepared release email?" \\
   --approval --live-activity --style signal \\
   --primary-label Send --secondary-label Deny \\
   --wait --timeout 15m`);
@@ -153,39 +153,39 @@ describe("docsMarkdown", () => {
 
   it("documents app deep links and Shortcuts tap destinations", () => {
     expect(markdown).toContain("## Alarms");
-    expect(markdown).toContain("sidetone alarms create");
-    expect(markdown).toContain("POST https://sidetone.page/api/agent/alarms");
+    expect(markdown).toContain("pagewell alarms create");
+    expect(markdown).toContain("POST https://pagewell.xyz/api/agent/alarms");
     expect(markdown).toContain("### Deep links and Shortcuts");
     expect(markdown).toContain('"url": "your-app://incidents/INC-42"');
     expect(markdown).toContain(
       "shortcuts://run-shortcut?name=Deployment%20Follow-up&input=text&text=production%20deployed",
     );
     expect(markdown).toContain(
-      "Sidetone cannot run a shortcut merely because a notification arrived",
+      "Pagewell cannot run a shortcut merely because a notification arrived",
     );
   });
 
   it("opens with the agent primer", () => {
     const head = markdown.slice(0, markdown.indexOf("## Quickstart"));
     expect(head).toContain("## For agents");
-    expect(head).toContain("https://sidetone.page/mcp");
-    expect(head).toContain("https://sidetone.page/api/agent/openapi.json");
-    expect(head).toContain("Sidetone is free");
-    expect(head).toContain("https://github.com/R44VC0RP/sidetone/issues");
+    expect(head).toContain("https://pagewell.xyz/mcp");
+    expect(head).toContain("https://pagewell.xyz/api/agent/openapi.json");
+    expect(head).toContain("Pagewell is free");
+    expect(head).toContain("https://github.com/Virtus-RT/pagewell/issues");
   });
 });
 
 describe("llmsTxt", () => {
-  it("describes Hark and links its canonical machine-readable resources", () => {
+  it("describes Pagewell and links its canonical machine-readable resources", () => {
     const text = llmsTxt();
-    expect(text.startsWith("# Sidetone")).toBe(true);
-    expect(text).toContain("https://sidetone.page/docs");
-    expect(text).toContain("https://sidetone.page/docs.md");
-    expect(text).toContain("https://sidetone.page/agents.md");
-    expect(text).toContain("https://sidetone.page/docs#cli-permissions");
-    expect(text).not.toContain("https://sidetone.page/pricing");
+    expect(text.startsWith("# Pagewell")).toBe(true);
+    expect(text).toContain("https://pagewell.xyz/docs");
+    expect(text).toContain("https://pagewell.xyz/docs.md");
+    expect(text).toContain("https://pagewell.xyz/agents.md");
+    expect(text).toContain("https://pagewell.xyz/docs#cli-permissions");
+    expect(text).not.toContain("https://pagewell.xyz/pricing");
     expect(text).not.toContain("skills.sh");
-    expect(text).toContain("https://www.npmjs.com/package/sidetone");
+    expect(text).toContain("https://www.npmjs.com/package/pagewell");
     expect(text.indexOf("## For agents")).toBeLessThan(text.indexOf("## Docs"));
     expect(text).not.toContain("Free and Pro");
   });

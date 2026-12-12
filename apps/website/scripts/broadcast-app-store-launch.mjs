@@ -5,12 +5,12 @@ import Database from "better-sqlite3";
 import { Expo } from "expo-server-sdk";
 
 const CAMPAIGN_ID = "app-store-launch-2026-08-01-v1";
-const TITLE = "Hark is live on the App Store";
+const TITLE = "Pagewell is live on the App Store";
 const BODY =
-  "Update to the App Store version to keep receiving future Hark updates and fixes. Tap to update or get help.";
-const IMAGE_URL = "https://pbs.twimg.com/profile_images/2070959207273082880/HZoVBuA2_400x400.jpg";
-const URL = "https://hark.ryan.ceo/a/launched";
-const DATABASE_PATH = process.env.DATABASE_URL ?? "/data/hark.sqlite";
+  "Update to the App Store version to keep receiving future Pagewell updates and fixes. Tap to update or get help.";
+const IMAGE_URL = "https://pagewell.xyz/icon-512.png";
+const URL = "https://pagewell.xyz/a/launched";
+const DATABASE_PATH = process.env.DATABASE_URL ?? "/data/pagewell.sqlite";
 const STATE_PATH = process.env.BROADCAST_STATE_PATH ?? `/data/broadcast-${CAMPAIGN_ID}.json`;
 const LOCK_PATH = `${STATE_PATH}.lock`;
 
@@ -92,12 +92,12 @@ function message(target) {
     data: {
       v: 1,
       eventId: `${CAMPAIGN_ID}-${hash.slice(0, 16)}`,
-      serviceId: "hark-product-updates",
-      sourceId: "hark-product-updates",
+      serviceId: "pagewell-product-updates",
+      sourceId: "pagewell-product-updates",
       sourceName: TITLE,
       avatarUrl: IMAGE_URL,
       url: URL,
-      conversationId: "hark-product-updates",
+      conversationId: "pagewell-product-updates",
     },
   };
 }

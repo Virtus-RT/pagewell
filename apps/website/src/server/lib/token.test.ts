@@ -28,7 +28,7 @@ describe("generateWebhookToken", () => {
 describe("API tokens", () => {
   it("generates a high-entropy identified secret and stores a deterministic hash", () => {
     const token = generateApiToken();
-    expect(token).toMatch(/^hark_[A-Za-z0-9_-]{43}$/);
+    expect(token).toMatch(/^pagewell_[A-Za-z0-9_-]{43}$/);
     expect(apiTokenPrefix(token)).toBe(token.slice(0, 13));
     expect(hashApiToken(token)).toMatch(/^[a-f0-9]{64}$/);
     expect(hashApiToken(token)).toBe(hashApiToken(token));

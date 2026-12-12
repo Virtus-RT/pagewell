@@ -12,7 +12,7 @@ import {
   appSharingSchema,
   appUpdateSchema,
   MAX_APPS_PER_ACCOUNT,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, count, eq, ne } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
@@ -166,7 +166,7 @@ async function notifyTeamOfApp(actor: Actor, row: AppRow, teamId: string, teamNa
   const recipients = (await memberIds(teamId)).filter((id) => id !== actor.id);
   await sendNotice(recipients, {
     title: `${actor.name} added ${row.name} to ${teamName}`,
-    body: `Tap to open ${row.name} in Sidetone.`,
+    body: `Tap to open ${row.name} in Pagewell.`,
     sourceName: teamName,
     appId: row.id,
     conversationKey: `team-${teamId}`,
@@ -344,8 +344,8 @@ async function createApp(
       // A failed notice must not fail the app the person just added.
       await sendNotice([actor.id], {
         title: `${input.name} is ready`,
-        body: "Tap to open it in Sidetone.",
-        sourceName: "Sidetone",
+        body: "Tap to open it in Pagewell.",
+        sourceName: "Pagewell",
         appId: outcome.id,
         conversationKey: `app-${outcome.id}`,
       }).catch((error: unknown) => console.error("[apps] App notice failed", error));
@@ -636,7 +636,7 @@ export const appsSessionRoute = new Hono<AuthedEnv>()
     return c.json({ ok: true });
   });
 
-/** Public keys that verify Hark passes. Mounted at the site root. */
+/** Public keys that verify Pagewell passes. Mounted at the site root. */
 export const appPassJwksRoute = new Hono().get(APP_PASS_JWKS_PATH, async (c) => {
   const jwks = await publicJwks();
   c.header("Cache-Control", "public, max-age=300");

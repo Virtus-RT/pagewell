@@ -3,7 +3,7 @@ import type {
   ServiceDto,
   ServiceReceivedDto,
   WebhookResponse,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useConfirm } from "../../components/ConfirmDialog";
@@ -250,7 +250,7 @@ export function TeamSources() {
           description={
             <>
               Create one and you get an address to paste into Grafana, Alertmanager, Datadog,
-              Sentry, CloudWatch or anything that can send a request. Sidetone works out which tool
+              Sentry, CloudWatch or anything that can send a request. Pagewell works out which tool
               is talking.{" "}
               <a className="link" href="/docs#oncall-sources" rel="noopener" target="_blank">
                 How sources work
@@ -413,7 +413,7 @@ function SourceModal({
       description={
         source
           ? undefined
-          : "You get one address. Paste it into your tool and Sidetone works out the rest."
+          : "You get one address. Paste it into your tool and Pagewell works out the rest."
       }
       onClose={onClose}
       open
@@ -482,11 +482,11 @@ type TestState =
     }
   | { stage: "error"; message: string };
 
-const TEST_KEY = "hark-dashboard-test";
+const TEST_KEY = "pagewell-dashboard-test";
 
 /**
  * `/dashboard/teams/:teamId/sources/:serviceId`: one source. Its address,
- * where that goes in each tool, and what Sidetone has received on it, updated
+ * where that goes in each tool, and what Pagewell has received on it, updated
  * while you watch. The address and the requests are for the source's owner
  * and the team's admins; other members see when it last received something.
  */
@@ -508,7 +508,7 @@ export function TeamSourceDetail() {
   const [datadogPayload, setDatadogPayload] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void import("@hark/contracts").then((contracts) => {
+    void import("@pagewell/contracts").then((contracts) => {
       if (!cancelled) setDatadogPayload(contracts.DATADOG_PAYLOAD_TEMPLATE);
     });
     return () => {
@@ -652,7 +652,7 @@ export function TeamSourceDetail() {
     try {
       const trigger = await post({
         title: "Test alert",
-        body: "Sent from the Sidetone dashboard.",
+        body: "Sent from the Pagewell dashboard.",
         urgency: "low",
         dedupKey: TEST_KEY,
       });
@@ -755,7 +755,7 @@ export function TeamSourceDetail() {
               <CopyField value={url} />
             ) : (
               <p className="text-small text-fg-muted">
-                This source was made before Sidetone could show addresses again. Get a new address
+                This source was made before Pagewell could show addresses again. Get a new address
                 below to see it.
               </p>
             )}
@@ -778,7 +778,7 @@ export function TeamSourceDetail() {
                 Critical and error alerts ring like any page. Warnings and informational alerts
                 arrive once, quietly, as low urgency, and so does a tool's own test.{" "}
                 <a className="link" href="/docs#oncall-sources" rel="noopener" target="_blank">
-                  How Sidetone reads each tool
+                  How Pagewell reads each tool
                 </a>
               </p>
             </section>
@@ -804,7 +804,7 @@ export function TeamSourceDetail() {
                   : undefined
               }
               id="received-title"
-              title="What Sidetone has received"
+              title="What Pagewell has received"
             />
             <TestResult base={team.base} test={test} />
             {received === null ? (
@@ -824,7 +824,7 @@ export function TeamSourceDetail() {
               <>
                 {latest ? (
                   <p className="mb-3 text-small text-pretty text-fg-muted" role="status">
-                    Sidetone recognised the last request as{" "}
+                    Pagewell recognised the last request as{" "}
                     <span className="font-medium text-fg">{formatName(latest.format)}</span>:{" "}
                     {receivedSummary(latest).toLowerCase()}.
                   </p>
@@ -993,7 +993,7 @@ function WithoutASource({ groups }: { groups: OncallGroupDto[] }) {
   if (!group) return null;
   const apiCall = [
     `curl -X POST ${window.location.origin}/api/agent/oncall/${group.id}/pages \\`,
-    `  -H "Authorization: Bearer $HARK_TOKEN" \\`,
+    `  -H "Authorization: Bearer $PAGEWELL_TOKEN" \\`,
     `  -H 'Content-Type: application/json' \\`,
     `  -d '{ "title": "API error rate above 20%", "dedupKey": "api-5xx" }'`,
   ].join("\n");
@@ -1025,28 +1025,28 @@ function WithoutASource({ groups }: { groups: OncallGroupDto[] }) {
         <DirectCard
           summary={
             <>
-              Install <InlineCode>sidetone</InlineCode> and sign in once.
+              Install <InlineCode>pagewell</InlineCode> and sign in once.
             </>
           }
           title="The command line"
         >
           <div className="space-y-3">
-            <CopyField label="Install" value="npm install -g sidetone && sidetone auth login" />
+            <CopyField label="Install" value="npm install -g pagewell && pagewell auth login" />
             <CopyField
               label="Page"
-              value={`sidetone page ${group.id} "API error rate above 20%" --dedup-key api-5xx`}
+              value={`pagewell page ${group.id} "API error rate above 20%" --dedup-key api-5xx`}
             />
           </div>
         </DirectCard>
         <DirectCard
-          summary="Any agent with the Sidetone MCP server can raise and resolve pages. Only people can acknowledge."
+          summary="Any agent with the Pagewell MCP server can raise and resolve pages. Only people can acknowledge."
           title="An agent"
         >
           <div className="space-y-3">
             <CopyField label="MCP server URL" value={`${window.location.origin}/mcp`} />
             <CopyField
               label="Prompt"
-              value={`If the deploy fails, page the on-call group ${group.id} with Sidetone. Use a short title and a dedup key.`}
+              value={`If the deploy fails, page the on-call group ${group.id} with Pagewell. Use a short title and a dedup key.`}
             />
           </div>
         </DirectCard>

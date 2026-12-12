@@ -57,7 +57,7 @@ export function useFontScale(): number {
 
 /**
  * Bold Text (Settings › Accessibility › Display & Text Size). Switching it
- * while Hark runs only reached text that re-rendered (ticking times turned
+ * while Pagewell runs only reached text that re-rendered (ticking times turned
  * bold, titles beside them did not, V2-06), so every `Text` re-renders when
  * it changes, with a font keyed to it (`boldKeyedSize`).
  */

@@ -16,7 +16,7 @@ interface PendingConfirm {
 }
 
 /**
- * Promise-based replacement for window.confirm, rendered with Hark UI's
+ * Promise-based replacement for window.confirm, rendered with Pagewell UI's
  * ConfirmDialog.
  */
 export function useConfirm() {

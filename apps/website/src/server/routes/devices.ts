@@ -7,7 +7,7 @@ import {
   LIVE_ACTIVITY_SCHEMA_VERSION,
   liveActivityPushToStartTokenSchema,
   liveActivityUpdateTokenSchema,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
@@ -46,7 +46,7 @@ function mayClaimDevice(
 }
 
 const deviceOwnedElsewhereError =
-  "This device is registered to another Sidetone account. Sign out of Sidetone there first.";
+  "This device is registered to another Pagewell account. Sign out of Pagewell there first.";
 
 function toDto(row: typeof device.$inferSelect): DeviceDto {
   return {
@@ -77,7 +77,7 @@ async function listDevices(userId: string): Promise<DeviceDto[]> {
   return rows.map(toDto);
 }
 
-/** Removes one owned device; the phone registers again the next time Hark opens. */
+/** Removes one owned device; the phone registers again the next time Pagewell opens. */
 async function removeDeviceForUser(userId: string, deviceId: string): Promise<boolean> {
   const removed = await db
     .delete(device)
@@ -247,7 +247,7 @@ export const devicesRoute = new Hono<AuthedEnv>()
       return c.json(
         {
           error:
-            "Activity token association is ambiguous; reopen Sidetone after other pending starts resolve.",
+            "Activity token association is ambiguous; reopen Pagewell after other pending starts resolve.",
         },
         409,
       );
@@ -460,7 +460,7 @@ export const devicesRoute = new Hono<AuthedEnv>()
 
 /**
  * Agent-token device routes, mounted at `/api/agent/devices`. Registration
- * stays phone-only: only the Hark app holds a push token to register.
+ * stays phone-only: only the Pagewell app holds a push token to register.
  */
 export const devicesAgentRoute = new Hono<AgentEnv>()
   .use("*", requireApiToken)

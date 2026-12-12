@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Hark Icon Motion: quiet, tactile, one-shot CSS micro-animations.
+   Pagewell Icon Motion: quiet, tactile, one-shot CSS micro-animations.
 
    Every rule moves strictly inner SVG geometry via GPU-friendly `transform`,
    `opacity`, or `stroke-dashoffset` so caller transforms on `<svg>` (such as

@@ -149,7 +149,7 @@ describe("POST /hooks/:token", () => {
     });
     const data = sent[0]?.data as Record<string, unknown>;
     expect(data.sourceName).toBe("CI");
-    expect(data.conversationId).toBe("hark-svc_1");
+    expect(data.conversationId).toBe("pagewell-svc_1");
     expect(JSON.stringify(sent[0])).not.toContain("user_1");
   });
 
@@ -199,7 +199,7 @@ describe("POST /hooks/:token", () => {
         correlationId: "deploy-184",
         expiresInSeconds: 900,
         callback: {
-          url: "https://ci.example.com/hark-response",
+          url: "https://ci.example.com/pagewell-response",
           token: "private-callback-token",
         },
       },
@@ -213,7 +213,7 @@ describe("POST /hooks/:token", () => {
     });
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
-      categoryId: "HARK_APPROVAL_V1",
+      categoryId: "PAGEWELL_APPROVAL_V1",
       richContent: { image: "https://example.com/ci.png" },
     });
     const data = sent[0]?.data as {
@@ -254,7 +254,7 @@ describe("POST /hooks/:token", () => {
       | [URL, { headers: Record<string, string> }]
       | undefined;
     if (!callbackCall) throw new Error("Expected callback request");
-    expect(String(callbackCall[0])).toBe("https://ci.example.com/hark-response");
+    expect(String(callbackCall[0])).toBe("https://ci.example.com/pagewell-response");
     expect(callbackCall[1].headers.authorization).toBe("Bearer private-callback-token");
     expect(callbackLookup).toHaveBeenCalledWith("ci.example.com", { all: true, verbatim: true });
     callbackRequest.mockRestore();
@@ -510,7 +510,7 @@ describe("POST /hooks/:token", () => {
       userId: "user_hook_combined_rate",
       name: "Combined",
       tokenHash: "hook_combined_hash",
-      prefix: "hark_combine",
+      prefix: "pagewell_combine",
       scopes: ["interactions:create"],
       createdAt: now,
     });
@@ -803,7 +803,7 @@ describe("webhook project, summary, and body capacity", () => {
 
   it("degrades to Unfiled with a message instead of failing at the project cap", async () => {
     const { eq } = await import("drizzle-orm");
-    const { MAX_PROJECTS_PER_ACCOUNT } = await import("@hark/contracts");
+    const { MAX_PROJECTS_PER_ACCOUNT } = await import("@pagewell/contracts");
     const now = new Date();
     const existing = await db
       .select({ id: schema.project.id })
@@ -936,7 +936,7 @@ describe("requests from other tools", () => {
 
   /** What Grafana Alerting's webhook contact point posts for one alert group. */
   const grafana = (status: "firing" | "resolved") => ({
-    receiver: "hark",
+    receiver: "pagewell",
     status,
     orgId: 1,
     alerts: [
@@ -1053,7 +1053,7 @@ describe("requests from other tools", () => {
     expect(new Set(log.map((row) => row.format))).toEqual(new Set(["grafana"]));
   });
 
-  it("pages and resolves with Hark's own JSON on a service that pages a group", async () => {
+  it("pages and resolves with Pagewell's own JSON on a service that pages a group", async () => {
     const { eq } = await import("drizzle-orm");
     const opened = await post(PAGE_TOKEN, {
       title: "Database",
@@ -1062,7 +1062,7 @@ describe("requests from other tools", () => {
     });
     expect(opened.status).toBe(201);
     const first = (await opened.json()) as Answer;
-    expect(first).toMatchObject({ ok: true, format: "hark", action: "trigger" });
+    expect(first).toMatchObject({ ok: true, format: "pagewell", action: "trigger" });
 
     const missingKey = await post(PAGE_TOKEN, { body: "db is back", action: "resolve" });
     expect(missingKey.status).toBe(400);
@@ -1106,7 +1106,7 @@ describe("requests from other tools", () => {
     expect(await plain.json()).toMatchObject({ ok: true, format: "generic" });
   });
 
-  it("keeps strict validation for Hark's own JSON and broken requests", async () => {
+  it("keeps strict validation for Pagewell's own JSON and broken requests", async () => {
     for (const body of [
       { body: 42 },
       { title: "x", urgency: "high" },
@@ -1162,7 +1162,7 @@ describe("requests from other tools", () => {
       action: "notify",
     });
 
-    // Hark's own JSON is answered as it always was.
+    // Pagewell's own JSON is answered as it always was.
     const native = (await (
       await post(token, { body: "hello" }, "native-retry-1")
     ).json()) as Answer;

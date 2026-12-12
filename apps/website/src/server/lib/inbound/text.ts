@@ -77,7 +77,7 @@ const SEVERITY_WORDS: Record<InboundSeverity, readonly string[]> = {
   ],
 };
 
-/** Reads a tool's severity or priority word; `fallback` when it has none Hark knows. */
+/** Reads a tool's severity or priority word; `fallback` when it has none Pagewell knows. */
 export function severityOf(value: unknown, fallback: InboundSeverity): InboundSeverity {
   const word = text(value)?.toLowerCase();
   if (!word) return fallback;

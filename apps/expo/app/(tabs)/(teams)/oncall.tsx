@@ -1,12 +1,12 @@
 import { Toggle } from "@expo/ui/swift-ui";
 import {
   type CriticalAlertState,
-  HARK_PAGE_SOUND_CATALOG,
-  type HarkPageSound,
   type OncallGroupDto,
   type OncallPageDto,
   type OncallSettingsDto,
-} from "@hark/contracts";
+  PAGEWELL_PAGE_SOUND_CATALOG,
+  type PagewellPageSound,
+} from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -76,8 +76,8 @@ function intervalLabel(seconds: number | null): string {
   return RING_INTERVALS.find((option) => option.seconds === seconds)?.label ?? `${seconds} Seconds`;
 }
 
-function pageSoundLabel(sound: HarkPageSound | undefined): string {
-  return HARK_PAGE_SOUND_CATALOG.find((item) => item.id === sound)?.label ?? "Classic";
+function pageSoundLabel(sound: PagewellPageSound | undefined): string {
+  return PAGEWELL_PAGE_SOUND_CATALOG.find((item) => item.id === sound)?.label ?? "Classic";
 }
 
 const PREVIEW_SETTINGS: OncallSettingsDto = {
@@ -172,7 +172,7 @@ export default function OncallScreen() {
   // Someone else claimed a page.
   useEffect(() => onPageClaimed(() => void reload()), [reload]);
 
-  // The rotation notice (`hark://oncall?setup=1`) opens On Call with its
+  // The rotation notice (`pagewell://oncall?setup=1`) opens On Call with its
   // paging steps on top when something is left to set up on this device
   // (plain On Call otherwise); once, so Back from them stays on On Call.
   const [readiness] = useDeviceReadiness();
@@ -240,7 +240,7 @@ export default function OncallScreen() {
       <List onRefresh={me || failure ? () => void onRefresh() : undefined} refreshing={refreshing}>
         {unsupported ? (
           <EmptyState
-            message="This Sidetone server doesn’t support on-call yet."
+            message="This Pagewell server doesn’t support on-call yet."
             symbol="bell.slash"
             title="On Call Isn’t Available"
           />

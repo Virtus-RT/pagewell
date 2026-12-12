@@ -4,7 +4,7 @@ import type {
   OncallPageDto,
   OncallSettingsDto,
   OncallShiftDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 process.env.NODE_ENV = "test";
@@ -57,9 +57,9 @@ let schema: typeof import("../db/schema");
 let oncall: typeof import("../lib/oncall");
 
 const TEAM_ID = "team_oncalltest01";
-const WRITER = `hark_${"w".repeat(43)}`;
-const READER = `hark_${"r".repeat(43)}`;
-const NOTIFIER = `hark_${"n".repeat(43)}`;
+const WRITER = `pagewell_${"w".repeat(43)}`;
+const READER = `pagewell_${"r".repeat(43)}`;
+const NOTIFIER = `pagewell_${"n".repeat(43)}`;
 const WEBHOOK = "whk_oncall_webhook_token_000000000000";
 const OUTSIDER_WEBHOOK = "whk_outsider_webhook_token_00000000000";
 
@@ -88,7 +88,7 @@ function responseTokenFor(userId: string): string {
   return data.responseToken;
 }
 
-/** Hark's own notices stored for `userId` (rows in `agent_notification`). */
+/** Pagewell's own notices stored for `userId` (rows in `agent_notification`). */
 async function noticesFor(userId: string): Promise<Array<{ title: string; url: string | null }>> {
   const { eq } = await import("drizzle-orm");
   return db
@@ -144,7 +144,7 @@ beforeAll(async () => {
       userId: "user_a",
       name: "Monitor bot",
       tokenHash: hashApiToken(WRITER),
-      prefix: "hark_wwwwwww",
+      prefix: "pagewell_wwwwwww",
       scopes: ["oncall:read", "oncall:write", "notifications:send"],
       createdAt: now,
     },
@@ -153,7 +153,7 @@ beforeAll(async () => {
       userId: "user_a",
       name: "Notify bot",
       tokenHash: hashApiToken(NOTIFIER),
-      prefix: "hark_nnnnnnn",
+      prefix: "pagewell_nnnnnnn",
       scopes: ["notifications:send"],
       createdAt: now,
     },
@@ -162,7 +162,7 @@ beforeAll(async () => {
       userId: "user_a",
       name: "Reader bot",
       tokenHash: hashApiToken(READER),
-      prefix: "hark_rrrrrrr",
+      prefix: "pagewell_rrrrrrr",
       scopes: ["oncall:read"],
       createdAt: now,
     },
@@ -341,7 +341,7 @@ describe("on-call notices", () => {
       },
     });
     expect(added.status).toBe(200);
-    expect(await rotationNotices("user_c")).toEqual([{ title, url: "hark://oncall?setup=1" }]);
+    expect(await rotationNotices("user_c")).toEqual([{ title, url: "pagewell://oncall?setup=1" }]);
     expect(await rotationNotices("user_a")).toEqual([]);
 
     // A rename, a reorder and a removal leave the rotation's people as they were.
@@ -388,7 +388,7 @@ describe("on-call notices", () => {
       endsAt: new Date(Date.now() + 3_600_000).toISOString(),
     });
     expect(scheduled.status).toBe(201);
-    expect(await coveringNotices("user_c")).toEqual([{ title, url: "hark://oncall" }]);
+    expect(await coveringNotices("user_c")).toEqual([{ title, url: "pagewell://oncall" }]);
     expect(await coveringNotices("user_a")).toEqual([]);
 
     as("user_c");
@@ -431,9 +431,9 @@ describe("ringing", () => {
     ).json()) as OncallPageCreateResponse;
     expect(sent[0]).toMatchObject({
       to: "ExponentPushToken[user_a]",
-      sound: "hark-page.caf",
+      sound: "pagewell-page.caf",
       interruptionLevel: "time-sensitive",
-      collapseId: `hark-page-${created.page.id}`,
+      collapseId: `pagewell-page-${created.page.id}`,
     });
     expect(created.page.ringing).toMatchObject([{ person: { userId: "user_a" }, ringCount: 0 }]);
     const firstToken = responseTokenFor("user_a");
@@ -445,8 +445,8 @@ describe("ringing", () => {
     expect(sent).toHaveLength(2);
     // Every repeat replaces the alert on screen and still plays the alarm.
     expect(sent[1]).toMatchObject({
-      sound: "hark-page.caf",
-      collapseId: `hark-page-${created.page.id}`,
+      sound: "pagewell-page.caf",
+      collapseId: `pagewell-page-${created.page.id}`,
       data: { pageId: created.page.id, ring: 2 },
     });
     // Each repeat rotates the credential; the one just replaced still works.
@@ -468,7 +468,7 @@ describe("ringing", () => {
 
     await runDueRings(created.page.id);
     await settle();
-    expect(sent.filter((message) => message.categoryId === "HARK_PAGE_V1")).toHaveLength(0);
+    expect(sent.filter((message) => message.categoryId === "PAGEWELL_PAGE_V1")).toHaveLength(0);
   });
 
   it("hands ringing to the next person in hand-off groups and stops after the last repeat", async () => {
@@ -530,7 +530,7 @@ describe("ringing", () => {
     ).json()) as OncallPageCreateResponse;
     expect(sent[0]).toMatchObject({
       to: "ExponentPushToken[user_a]",
-      sound: { critical: true, name: "hark-page.caf", volume: 1 },
+      sound: { critical: true, name: "pagewell-page.caf", volume: 1 },
       interruptionLevel: "critical",
     });
 
@@ -604,7 +604,7 @@ describe("ringing", () => {
     ).json()) as OncallPageCreateResponse;
     expect(sent[0]).toMatchObject({
       to: "ExponentPushToken[user_a]",
-      sound: { critical: true, name: "hark-wind-chimes.caf", volume: 0.75 },
+      sound: { critical: true, name: "pagewell-wind-chimes.caf", volume: 0.75 },
       interruptionLevel: "critical",
     });
 
@@ -613,7 +613,7 @@ describe("ringing", () => {
     await runDueRings(created.page.id);
     expect(sent[0]).toMatchObject({
       to: "ExponentPushToken[user_a]",
-      sound: { critical: true, name: "hark-wind-chimes.caf", volume: 0.75 },
+      sound: { critical: true, name: "pagewell-wind-chimes.caf", volume: 0.75 },
       interruptionLevel: "critical",
     });
 
@@ -759,11 +759,11 @@ describe("escalation policy", () => {
         body: `Claimed by ${winnerName}`,
         interruptionLevel: "passive",
         sound: null,
-        collapseId: `hark-page-${created.page.id}`,
+        collapseId: `pagewell-page-${created.page.id}`,
         data: { command: "page.claimed", pageId: created.page.id },
       });
     }
-    expect(sent.filter((message) => message.categoryId === "HARK_PAGE_V1")).toHaveLength(0);
+    expect(sent.filter((message) => message.categoryId === "PAGEWELL_PAGE_V1")).toHaveLength(0);
     expect((await call("POST", `/api/pages/${created.page.id}/resolve`, {})).status).toBe(200);
   });
 
@@ -845,7 +845,7 @@ describe("escalation policy", () => {
     expect((await call("POST", `/api/pages/${created.page.id}/escalate`)).status).toBe(200);
     expect(sent[0]).toMatchObject({
       to: "ExponentPushToken[user_b]",
-      sound: "hark-page.caf",
+      sound: "pagewell-page.caf",
       interruptionLevel: "time-sensitive",
     });
     const upgraded = await pageDetail(created.page.id);
@@ -939,11 +939,11 @@ describe("test pages", () => {
     expect(body).toMatchObject({ deduplicated: false, accepted: 1 });
     expect(body.page).toMatchObject({
       title: "Test Page",
-      body: "This is a test from Sidetone. Acknowledge it to finish.",
+      body: "This is a test from Pagewell. Acknowledge it to finish.",
       status: "triggered",
       urgency: "high",
       test: true,
-      source: "Sidetone",
+      source: "Pagewell",
       escalationStep: 0,
       nextEscalationAt: null,
     });
@@ -1146,7 +1146,7 @@ describe("pages", () => {
     expect(sent[0]).toMatchObject({
       to: "ExponentPushToken[user_a]",
       title: "API down",
-      categoryId: "HARK_PAGE_V1",
+      categoryId: "PAGEWELL_PAGE_V1",
       interruptionLevel: "time-sensitive",
       data: { pageId: first.page.id, teamId: TEAM_ID, groupName: "Escalating" },
     });

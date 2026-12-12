@@ -9,7 +9,7 @@ import {
   type InteractionStatus,
   sanitizeDisplayText,
   sanitizeUploadName,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { ANSWER_LABELS } from "../components/inbox/format";
 import type { RequestAnswer } from "./inbox-cache";
 

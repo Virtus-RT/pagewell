@@ -1,14 +1,14 @@
 import {
   type CriticalAlertState,
-  HARK_PAGE_SOUND_CATALOG,
-  type HarkPageSound,
   type OncallEscalationStep,
   type OncallGroupDto,
   type OncallOverrideDto,
   type OncallSettingsDto,
   type OncallSettingsUpdateInput,
+  PAGEWELL_PAGE_SOUND_CATALOG,
+  type PagewellPageSound,
   type TeamMemberDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { useEffect, useId, useMemo, useState } from "react";
 import { ApiRequestError, api } from "../../lib/api";
 import {
@@ -930,7 +930,7 @@ function EscalationEditor({
           ? "Keep ringing: people paged at earlier steps keep ringing as new ones join."
           : "Hand over: a new step silences the steps before it."}{" "}
         {steps.length > 0 && loops > 0
-          ? `Sidetone starts again from step 1 ${loops === 1 ? "once" : `${loops} times`}, waiting ${firstWait} min after the last step.`
+          ? `Pagewell starts again from step 1 ${loops === 1 ? "once" : `${loops} times`}, waiting ${firstWait} min after the last step.`
           : null}
         {final !== "none"
           ? ` If still nobody acknowledges, ${FINAL_LABELS[final].toLowerCase()} is paged once.`
@@ -1027,7 +1027,7 @@ const CRITICAL_ALERTS: Record<
     label: "Not set up",
     tone: "neutral",
     dot: false,
-    detail: "Sidetone hasn't asked yet. Pages are time-sensitive with the alarm sound.",
+    detail: "Pagewell hasn't asked yet. Pages are time-sensitive with the alarm sound.",
   },
   unavailable: {
     label: "Not available",
@@ -1041,7 +1041,7 @@ const CRITICAL_ALERTS: Record<
     tone: "neutral",
     dot: false,
     detail:
-      "Update Sidetone on this iPhone to report it. Pages are time-sensitive with the alarm sound.",
+      "Update Pagewell on this iPhone to report it. Pages are time-sensitive with the alarm sound.",
   },
 };
 
@@ -1097,7 +1097,7 @@ export function PagingSettings() {
     interval !== null && !PERSONAL_INTERVALS.some((value) => value === interval)
       ? [...PERSONAL_INTERVALS, interval].sort((a, b) => a - b)
       : PERSONAL_INTERVALS;
-  const pageSound: HarkPageSound = settings?.pageSound ?? "classic";
+  const pageSound: PagewellPageSound = settings?.pageSound ?? "classic";
   const criticalVolume = settings?.criticalVolume ?? 1;
   const volumeOptions = CRITICAL_VOLUME_OPTIONS.some(
     (option) => Math.abs(option.value - criticalVolume) < 0.005,
@@ -1170,12 +1170,12 @@ export function PagingSettings() {
                 disabled={busy}
                 id={soundId}
                 onChange={(event) =>
-                  void update({ pageSound: event.target.value as HarkPageSound })
+                  void update({ pageSound: event.target.value as PagewellPageSound })
                 }
                 size="sm"
                 value={pageSound}
               >
-                {HARK_PAGE_SOUND_CATALOG.map((option) => (
+                {PAGEWELL_PAGE_SOUND_CATALOG.map((option) => (
                   <option key={option.id} value={option.id}>
                     {option.label}
                   </option>
@@ -1200,14 +1200,14 @@ export function PagingSettings() {
             </Field>
           </div>
           <p className="mt-2 text-small text-fg-muted">
-            Preview alert tones in the Sidetone iOS app. Critical volume applies when Critical
+            Preview alert tones in the Pagewell iOS app. Critical volume applies when Critical
             Alerts ring through silent mode.
           </p>
 
           <h4 className="mt-5 text-body font-medium text-fg">Critical Alerts</h4>
           {settings.devices.length === 0 ? (
             <p className="mt-2 text-small text-fg-muted">
-              No iPhone yet. Install Sidetone and sign in to get pages.
+              No iPhone yet. Install Pagewell and sign in to get pages.
             </p>
           ) : (
             <ul className="mt-2 divide-y divide-edge">

@@ -2,152 +2,38 @@
 @import "./ui/tokens.css";
 @import "./ui/icons.css";
 
-/* Self-hosted Google Fonts (Inter Tight is variable: one file covers 400–500). */
-/* Geist Mono cyrillic-ext */
+/* Virtus's fonts, self-hosted (SIL Open Font License, public/fonts/OFL.txt): Hanken Grotesk
+   (variable, 100–900) is declared with the UI tokens; DM Mono is the code face. Latin subset. */
 @font-face {
-  font-family: "Geist Mono";
+  font-family: "DM Mono";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("/fonts/geist-mono-cyrillic-ext.woff2") format("woff2");
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
-}
-/* Geist Mono cyrillic */
-@font-face {
-  font-family: "Geist Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/geist-mono-cyrillic.woff2") format("woff2");
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-/* Geist Mono symbols2 */
-@font-face {
-  font-family: "Geist Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/geist-mono-symbols2.woff2") format("woff2");
-  unicode-range: U+2000-2001, U+2004-2008, U+200A, U+23B8-23BD, U+2500-259F;
-}
-/* Geist Mono vietnamese */
-@font-face {
-  font-family: "Geist Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/geist-mono-vietnamese.woff2") format("woff2");
-  unicode-range:
-    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-/* Geist Mono latin-ext */
-@font-face {
-  font-family: "Geist Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/geist-mono-latin-ext.woff2") format("woff2");
-  unicode-range:
-    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-/* Geist Mono latin */
-@font-face {
-  font-family: "Geist Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/geist-mono-latin.woff2") format("woff2");
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-/* Inter Tight cyrillic-ext */
-@font-face {
-  font-family: "Inter Tight";
-  font-style: normal;
-  font-weight: 400 500;
-  font-display: swap;
-  src: url("/fonts/inter-tight-cyrillic-ext.woff2") format("woff2");
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
-}
-/* Inter Tight cyrillic */
-@font-face {
-  font-family: "Inter Tight";
-  font-style: normal;
-  font-weight: 400 500;
-  font-display: swap;
-  src: url("/fonts/inter-tight-cyrillic.woff2") format("woff2");
-  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
-}
-/* Inter Tight greek-ext */
-@font-face {
-  font-family: "Inter Tight";
-  font-style: normal;
-  font-weight: 400 500;
-  font-display: swap;
-  src: url("/fonts/inter-tight-greek-ext.woff2") format("woff2");
-  unicode-range: U+1F00-1FFF;
-}
-/* Inter Tight greek */
-@font-face {
-  font-family: "Inter Tight";
-  font-style: normal;
-  font-weight: 400 500;
-  font-display: swap;
-  src: url("/fonts/inter-tight-greek.woff2") format("woff2");
-  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
-}
-/* Inter Tight vietnamese */
-@font-face {
-  font-family: "Inter Tight";
-  font-style: normal;
-  font-weight: 400 500;
-  font-display: swap;
-  src: url("/fonts/inter-tight-vietnamese.woff2") format("woff2");
-  unicode-range:
-    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-/* Inter Tight latin-ext */
-@font-face {
-  font-family: "Inter Tight";
-  font-style: normal;
-  font-weight: 400 500;
-  font-display: swap;
-  src: url("/fonts/inter-tight-latin-ext.woff2") format("woff2");
-  unicode-range:
-    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-/* Inter Tight latin */
-@font-face {
-  font-family: "Inter Tight";
-  font-style: normal;
-  font-weight: 400 500;
-  font-display: swap;
-  src: url("/fonts/inter-tight-latin.woff2") format("woff2");
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  src: url("/fonts/dm-mono-latin.woff2") format("woff2");
 }
 
 /*
- * One theme: white type on Hark's deep green, over a dithered canvas
- * (`DitherBackground`). There is no light/dark switch, so the semantic tokens
- * below are final values and no utility needs a `dark:` counterpart.
+ * One theme: Virtus's dark palette (web/lib/shared/tokens, semantic-dark): white
+ * type on the warm ivory-95 ground, over a dithered canvas (`DitherBackground`),
+ * with the Virtus coral as the one brand hue. There is no light/dark switch, so
+ * the semantic tokens below are final values and no utility needs a `dark:`
+ * counterpart.
  *
  * Text is white at three strengths (ink, muted, faint); every strength keeps
- * at least 4.5:1 against the green and against glass surfaces on top of it.
+ * at least 4.5:1 against the ground and against glass surfaces on top of it.
  */
 @theme {
-  --font-sans: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "DM Mono", "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas, monospace;
   --font-ios: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
 
-  /* Surfaces: translucent white over the green, so they read as raised. */
-  --color-paper: #023f33;
-  --color-green: #035b49;
+  /* Surfaces: translucent white over the ground, so they read as raised. */
+  --color-paper: #1b1a18;
   --color-surface: oklch(1 0 0 / 0.08);
   --color-surface-muted: oklch(1 0 0 / 0.06);
   --color-surface-hover: oklch(1 0 0 / 0.12);
-  --color-field: rgb(1 30 24 / 0.5);
-  --color-panel: rgb(1 30 24 / 0.5);
+  --color-field: rgb(11 11 12 / 0.5);
+  --color-panel: rgb(11 11 12 / 0.5);
 
   /* Text */
   --color-ink: rgb(255 255 255 / 0.94);
@@ -162,16 +48,17 @@
   --color-line-strong: rgb(255 255 255 / 0.28);
   --color-media-line: rgb(255 255 255 / 0.12);
 
-  /* Accent: the primary fill is white with green type on it. */
-  --color-accent: #ffffff;
-  --color-accent-hover: rgb(255 255 255 / 0.88);
+  /* Accent: Virtus's dark primary, an ivory fill with ground-colored type on it. */
+  --color-accent: #efebe3;
+  --color-accent-hover: #ffffff;
   --color-accent-text: #ffffff;
-  --color-on-accent: #035b49;
+  --color-on-accent: #1b1a18;
   --color-accent-soft: rgb(255 255 255 / 0.12);
   --color-accent-wash: rgb(255 255 255 / 0.05);
-  --color-mint: #5ed8b7;
+  /* The Virtus coral (theme-logo-accent): the logo dot, unread marks, highlights. */
+  --color-brand: #eb5e42;
 
-  /* Status. `danger` is text/outline (6:1 on the green, 5:1 on glass); `danger-strong` is
+  /* Status. `danger` is text/outline (6:1 on the ground, 5:1 on glass); `danger-strong` is
      a fill that keeps white labels above 5:1. */
   --color-danger: #ffb3aa;
   --color-danger-strong: #c4302b;
@@ -179,13 +66,13 @@
   --color-danger-soft: rgb(255 110 95 / 0.14);
   --color-danger-line: rgb(255 179 170 / 0.45);
   /* Flat fill for a page that is ringing someone. Opaque, because a translucent
-     red turns brown over the green. */
+     red turns muddy over the ground. */
   --color-danger-panel: #5e211d;
   --color-warn: #f3c53c;
   --color-info: #8fb8ff;
   --color-idle: rgb(255 255 255 / 0.35);
 
-  /* Dashboard schedule timeline: one flat pastel per person, with green type on
+  /* Dashboard schedule timeline: one flat pastel per person, with dark type on
      it. The viewer's own shifts are white, so "you" stands out from everyone. */
   --color-person-1: oklch(0.82 0.085 235);
   --color-person-2: oklch(0.8 0.09 305);
@@ -194,9 +81,9 @@
   --color-person-5: oklch(0.86 0.075 195);
   --color-person-6: oklch(0.82 0.09 345);
 
-  /* Code blocks: a dark panel under the green. Syntax hues are spaced apart
+  /* Code blocks: a dark panel under the ground. Syntax hues are spaced apart
      so tokens stay distinguishable at 13px. */
-  --color-code: rgb(1 24 19 / 0.62);
+  --color-code: rgb(11 11 12 / 0.62);
   --color-code-ink: rgb(255 255 255 / 0.92);
   --color-code-key: oklch(0.84 0.09 220);
   --color-code-string: oklch(0.86 0.11 150);
@@ -216,24 +103,24 @@
 /* Anchor navigation on the docs page relies on native smooth scrolling rather
    than JavaScript, so sidebar links stay real links. Scoped to that page so the
    rest of the site keeps instant jumps. */
-:root:has(.hark-docs) {
+:root:has(.pagewell-docs) {
   scroll-behavior: smooth;
 }
 
 /* Anchored sections land below the sticky chrome: the 4rem header plus, below
    lg, the 3.5rem chapter strip (DocsSidebar), with a little air either way. */
-.hark-docs section[id] {
+.pagewell-docs section[id] {
   scroll-margin-top: 8.5rem;
 }
 
 @media (min-width: 1024px) {
-  .hark-docs section[id] {
+  .pagewell-docs section[id] {
     scroll-margin-top: 6rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:has(.hark-docs) {
+  :root:has(.pagewell-docs) {
     scroll-behavior: auto;
   }
 }
@@ -258,7 +145,7 @@ body {
 
 ::selection {
   background: #ffffff;
-  color: var(--color-green);
+  color: var(--color-on-accent);
 }
 
 :focus-visible {
@@ -273,7 +160,7 @@ body {
 
 /* Mounted inside #root's stacking context; -1 keeps it under in-flow content.
    Spans the full page height (set from script), so long pages have no seam. */
-.hark-dither {
+.pagewell-dither {
   position: absolute;
   top: 0;
   left: 0;
@@ -303,9 +190,9 @@ body {
    * Liquid glass: a thin, clear body that blurs and brightens what is behind
    * it, lit by an inset top highlight and a gradient specular rim. Used for
    * panels, dialogs and menus. The landing notifications add SVG refraction
-   * on top (see `.hark-note`).
+   * on top (see `.pagewell-note`).
    */
-  .hark-glass {
+  .pagewell-glass {
     position: relative;
     background:
       radial-gradient(120% 90% at 12% 0%, rgb(255 255 255 / 0.1), transparent 55%),
@@ -319,7 +206,7 @@ body {
       0 10px 30px rgb(0 16 12 / 0.22);
   }
 
-  .hark-glass::before {
+  .pagewell-glass::before {
     position: absolute;
     inset: 0;
     padding: 1px;
@@ -341,7 +228,7 @@ body {
   }
 
   /* Dialogs and menus sit over busier content, so their body is darker. */
-  .hark-glass-strong {
+  .pagewell-glass-strong {
     background:
       radial-gradient(120% 90% at 12% 0%, rgb(255 255 255 / 0.1), transparent 55%),
       rgb(6 52 43 / 0.82);
@@ -350,7 +237,7 @@ body {
   }
 
   /* Recessed text field on dark glass. */
-  .hark-field {
+  .pagewell-field {
     width: 100%;
     border: 1px solid rgb(255 255 255 / 0.2);
     border-radius: 0.75rem;
@@ -362,12 +249,12 @@ body {
       box-shadow 160ms ease;
   }
 
-  .hark-field::placeholder {
+  .pagewell-field::placeholder {
     color: rgb(255 255 255 / 0.5);
   }
 
-  .hark-field:focus,
-  .hark-field:focus-visible {
+  .pagewell-field:focus,
+  .pagewell-field:focus-visible {
     border-color: rgb(255 255 255 / 0.85);
     outline: none;
     box-shadow:
@@ -376,7 +263,7 @@ body {
   }
 
   /* Long-form prose links: always underlined so they read without colour. */
-  .hark-link {
+  .pagewell-link {
     color: #ffffff;
     text-decoration-line: underline;
     text-decoration-color: rgb(255 255 255 / 0.45);
@@ -385,7 +272,7 @@ body {
     transition: text-decoration-color 160ms ease;
   }
 
-  .hark-link:hover {
+  .pagewell-link:hover {
     text-decoration-color: #ffffff;
   }
 }
@@ -395,12 +282,12 @@ body {
 /* -------------------------------------------------------------------------- */
 
 /* Fixed height: arrivals animate inside it and never move the page. */
-.hark-note-stack {
+.pagewell-note-stack {
   position: relative;
   height: 150px;
 }
 
-.hark-note {
+.pagewell-note {
   position: absolute;
   top: 0;
   right: 0;
@@ -435,11 +322,11 @@ body {
 }
 
 /* Chromium can bend the backdrop through an SVG lens map; others keep the blur. */
-.hark-refract .hark-note {
-  backdrop-filter: blur(3px) url(#hark-glass-lens) saturate(1.1) brightness(1.12);
+.pagewell-refract .pagewell-note {
+  backdrop-filter: blur(3px) url(#pagewell-glass-lens) saturate(1.1) brightness(1.12);
 }
 
-.hark-note::before {
+.pagewell-note::before {
   position: absolute;
   inset: 0;
   padding: 1px;
@@ -460,24 +347,24 @@ body {
   mask-composite: exclude;
 }
 
-.hark-note-sender,
-.hark-note-content {
+.pagewell-note-sender,
+.pagewell-note-content {
   transition: opacity 320ms ease;
 }
 
-.hark-note.is-behind .hark-note-sender,
-.hark-note.is-behind .hark-note-content {
+.pagewell-note.is-behind .pagewell-note-sender,
+.pagewell-note.is-behind .pagewell-note-content {
   opacity: 0;
 }
 
-.hark-note-sender {
+.pagewell-note-sender {
   position: relative;
   flex-shrink: 0;
   width: 38px;
   height: 38px;
 }
 
-.hark-note-avatar {
+.pagewell-note-avatar {
   display: grid;
   place-items: center;
   width: 38px;
@@ -489,51 +376,51 @@ body {
   font-weight: 600;
 }
 
-.hark-note-avatar img {
+.pagewell-note-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.hark-note-badge {
+.pagewell-note-badge {
   position: absolute;
   right: -3px;
   bottom: -3px;
   width: 17px;
   height: 17px;
   border-radius: 4.5px;
-  background: linear-gradient(180deg, #0a7a62, var(--color-green));
+  background: #faf9f5 url("/favicon.svg") center / 100% no-repeat;
   box-shadow:
-    0 0 0 1.5px rgb(8 40 33 / 0.55),
+    0 0 0 1.5px rgb(11 11 12 / 0.55),
     inset 0 0.5px 0 rgb(255 255 255 / 0.3);
 }
 
-.hark-note-content {
+.pagewell-note-content {
   flex: 1;
   min-width: 0;
 }
 
-.hark-note-row {
+.pagewell-note-row {
   display: flex;
   gap: 8px;
   align-items: baseline;
   justify-content: space-between;
 }
 
-.hark-note-title {
+.pagewell-note-title {
   overflow: hidden;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.hark-note time {
+.pagewell-note time {
   flex-shrink: 0;
   color: rgb(255 255 255 / 0.58);
   font-size: 13px;
 }
 
-.hark-note-msg {
+.pagewell-note-msg {
   display: -webkit-box;
   margin-top: 1px;
   overflow: hidden;
@@ -542,13 +429,13 @@ body {
   -webkit-box-orient: vertical;
 }
 
-.hark-note-actions {
+.pagewell-note-actions {
   display: flex;
   gap: 6px;
   margin-top: 10px;
 }
 
-.hark-note-actions span {
+.pagewell-note-actions span {
   flex: 1;
   padding: 7px 0;
   border-radius: 13px;
@@ -559,7 +446,7 @@ body {
   text-align: center;
 }
 
-.hark-note-actions .is-primary {
+.pagewell-note-actions .is-primary {
   background: rgb(255 255 255 / 0.92);
   color: var(--color-paper);
 }
@@ -568,7 +455,7 @@ body {
 /* Landing: Live Activity and Dynamic Island                                  */
 /* -------------------------------------------------------------------------- */
 
-.hark-la {
+.pagewell-la {
   padding: 15px 17px 16px;
   border-radius: 24px;
   background: rgb(18 20 19 / 0.86);
@@ -576,13 +463,13 @@ body {
   backdrop-filter: blur(24px);
   box-shadow:
     0 0 0 0.5px rgb(255 255 255 / 0.08) inset,
-    0 10px 30px rgb(1 25 20 / 0.25);
+    0 10px 30px rgb(0 0 0 / 0.25);
   color: #ffffff;
   font-family: var(--font-ios);
   letter-spacing: -0.01em;
 }
 
-.hark-la-label {
+.pagewell-la-label {
   display: flex;
   gap: 7px;
   align-items: center;
@@ -593,14 +480,14 @@ body {
   text-transform: uppercase;
 }
 
-.hark-la-pct {
-  color: var(--color-mint);
+.pagewell-la-pct {
+  color: var(--color-brand);
   font-size: 15px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-.hark-la-status {
+.pagewell-la-status {
   margin-top: 6px;
   font-size: 22px;
   font-weight: 600;
@@ -608,7 +495,7 @@ body {
   transition: opacity 200ms ease;
 }
 
-.hark-la-detail {
+.pagewell-la-detail {
   margin-top: 3px;
   overflow: hidden;
   color: rgb(235 235 245 / 0.6);
@@ -618,7 +505,7 @@ body {
   transition: opacity 200ms ease;
 }
 
-.hark-la-bar {
+.pagewell-la-bar {
   height: 4px;
   margin-top: 12px;
   overflow: hidden;
@@ -626,21 +513,21 @@ body {
   background: rgb(255 255 255 / 0.12);
 }
 
-.hark-la-bar i {
+.pagewell-la-bar i {
   display: block;
   height: 100%;
   border-radius: 2px;
-  background: var(--color-mint);
+  background: var(--color-brand);
   transition: width 700ms cubic-bezier(0.3, 0.8, 0.3, 1);
 }
 
-.hark-gear {
+.pagewell-gear {
   width: 15px;
   height: 15px;
-  color: var(--color-mint);
+  color: var(--color-brand);
 }
 
-.hark-island-row {
+.pagewell-island-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -649,14 +536,14 @@ body {
   font-family: var(--font-ios);
 }
 
-.hark-island-clock {
+.pagewell-island-clock {
   width: 72px;
   padding-left: 10px;
   font-size: 15px;
   font-weight: 600;
 }
 
-.hark-island {
+.pagewell-island {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -667,12 +554,12 @@ body {
   background: #000000;
 }
 
-.hark-island .hark-la-pct {
+.pagewell-island .pagewell-la-pct {
   font-size: 13px;
   font-weight: 600;
 }
 
-.hark-island-sys {
+.pagewell-island-sys {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -680,10 +567,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hark-note,
-  .hark-la-bar i,
-  .hark-la-status,
-  .hark-la-detail {
+  .pagewell-note,
+  .pagewell-la-bar i,
+  .pagewell-la-status,
+  .pagewell-la-detail {
     transition: none;
   }
 }
@@ -692,40 +579,40 @@ body {
 /* Modals                                                                     */
 /* -------------------------------------------------------------------------- */
 
-.hark-modal-backdrop {
+.pagewell-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 50;
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgb(1 22 18 / 0.55);
+  background: rgb(11 11 12 / 0.55);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
-  animation: hark-backdrop-in 120ms ease-out both;
+  animation: pagewell-backdrop-in 120ms ease-out both;
 }
 
-.hark-modal-panel {
+.pagewell-modal-panel {
   position: relative;
   z-index: 1;
   width: min(100%, 30rem);
   padding: 1.5rem;
   border-radius: 1.5rem;
-  animation: hark-panel-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: pagewell-panel-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 /* The dialog itself is focused when nothing inside asks for it; the ring belongs on controls. */
-.hark-modal-panel:focus-visible {
+.pagewell-modal-panel:focus-visible {
   outline: none;
 }
 
-.hark-modal-wide {
+.pagewell-modal-wide {
   width: min(100%, 42rem);
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
 }
 
-.hark-modal-dismiss {
+.pagewell-modal-dismiss {
   position: absolute;
   inset: 0;
   border: 0;
@@ -733,15 +620,15 @@ body {
   cursor: default;
 }
 
-.hark-modal-backdrop.is-closing {
-  animation: hark-backdrop-out 120ms ease-in both;
+.pagewell-modal-backdrop.is-closing {
+  animation: pagewell-backdrop-out 120ms ease-in both;
 }
 
-.hark-modal-backdrop.is-closing .hark-modal-panel {
-  animation: hark-panel-out 120ms ease-in both;
+.pagewell-modal-backdrop.is-closing .pagewell-modal-panel {
+  animation: pagewell-panel-out 120ms ease-in both;
 }
 
-@keyframes hark-backdrop-in {
+@keyframes pagewell-backdrop-in {
   from {
     opacity: 0;
   }
@@ -750,7 +637,7 @@ body {
   }
 }
 
-@keyframes hark-backdrop-out {
+@keyframes pagewell-backdrop-out {
   from {
     opacity: 1;
   }
@@ -759,7 +646,7 @@ body {
   }
 }
 
-@keyframes hark-panel-in {
+@keyframes pagewell-panel-in {
   from {
     opacity: 0;
     transform: translateY(8px) scale(0.98);
@@ -770,7 +657,7 @@ body {
   }
 }
 
-@keyframes hark-panel-out {
+@keyframes pagewell-panel-out {
   from {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -782,10 +669,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hark-modal-backdrop,
-  .hark-modal-panel,
-  .hark-modal-backdrop.is-closing,
-  .hark-modal-backdrop.is-closing .hark-modal-panel {
+  .pagewell-modal-backdrop,
+  .pagewell-modal-panel,
+  .pagewell-modal-backdrop.is-closing,
+  .pagewell-modal-backdrop.is-closing .pagewell-modal-panel {
     animation-duration: 0.01ms;
   }
 }
@@ -796,19 +683,19 @@ body {
 
 /* The landing fits the viewport. It keeps the reserved scrollbar gutter that
    every page has, so the header doesn't move when switching pages. */
-:root:has(.hark-landing) {
+:root:has(.pagewell-landing) {
   overflow-y: auto;
   /* One screen, nothing to scroll to: no rubber-band bounce. */
   overscroll-behavior: none;
 }
 
-:root:has(.hark-landing) body {
+:root:has(.pagewell-landing) body {
   overscroll-behavior: none;
 }
 
 /* Phones: headline, line, phone, slides, download. Wide screens put the phone
    in its own column and keep the copy vertically centered beside it. */
-.hark-focus {
+.pagewell-focus {
   display: grid;
   flex: 1;
   grid-template-areas:
@@ -823,11 +710,11 @@ body {
   text-align: center;
 }
 
-.hark-focus-copy {
+.pagewell-focus-copy {
   grid-area: copy;
 }
 
-.hark-focus-title {
+.pagewell-focus-title {
   color: #ffffff;
   font-size: 30px;
   font-weight: 500;
@@ -838,32 +725,32 @@ body {
 
 /* The part of the headline that changes: every phrase shares one grid cell,
    so the longest one sets the size and nothing below moves on a swap. */
-.hark-focus-phrases {
+.pagewell-focus-phrases {
   position: relative;
   display: grid;
   justify-items: center;
-  color: var(--color-mint);
+  color: var(--color-brand);
   text-align: center;
 }
 
-.hark-focus-phrase {
+.pagewell-focus-phrase {
   grid-area: 1 / 1;
   visibility: hidden;
 }
 
 /* The visible phrase shuffles through random letters into the next one. */
 /* Laid over the reserved cell, so random letters never resize the line. */
-.hark-shuffle {
+.pagewell-shuffle {
   position: absolute;
   inset: 0;
   white-space: pre;
 }
 
-.hark-shuffle-glyph {
+.pagewell-shuffle-glyph {
   opacity: 0.55;
 }
 
-.hark-focus-line {
+.pagewell-focus-line {
   /* Two lines of room, so a longer line never moves the phone. */
   min-height: 2.7em;
   margin-top: 10px;
@@ -873,7 +760,7 @@ body {
   text-wrap: balance;
 }
 
-.hark-focus-cta {
+.pagewell-focus-cta {
   display: flex;
   flex-wrap: wrap;
   grid-area: cta;
@@ -886,16 +773,16 @@ body {
 
 /* Narrow phones: tighter, so both actions still fit on one line. */
 @media (max-width: 380px) {
-  .hark-focus-cta {
+  .pagewell-focus-cta {
     gap: 10px 16px;
   }
 
-  .hark-focus-cta > a:first-child {
+  .pagewell-focus-cta > a:first-child {
     padding-inline: 18px;
   }
 }
 
-.hark-focus-nav {
+.pagewell-focus-nav {
   display: flex;
   grid-area: tabs;
   gap: 14px;
@@ -906,14 +793,14 @@ body {
   margin-top: 6px;
 }
 
-.hark-focus-tabs {
+.pagewell-focus-tabs {
   display: flex;
   flex: 1;
   gap: 8px;
   min-width: 0;
 }
 
-.hark-focus-play {
+.pagewell-focus-play {
   display: grid;
   flex: none;
   place-items: center;
@@ -928,12 +815,12 @@ body {
     border-color 160ms ease;
 }
 
-.hark-focus-play:hover {
+.pagewell-focus-play:hover {
   border-color: var(--color-line-strong);
   color: #ffffff;
 }
 
-.hark-focus-tab {
+.pagewell-focus-tab {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -947,18 +834,18 @@ body {
   transition: color 160ms ease;
 }
 
-.hark-focus-tab:hover,
-.hark-focus-tab.is-selected {
+.pagewell-focus-tab:hover,
+.pagewell-focus-tab.is-selected {
   color: #ffffff;
 }
 
-.hark-focus-tab-label {
+.pagewell-focus-tab-label {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.hark-focus-tab-track {
+.pagewell-focus-tab-track {
   position: relative;
   height: 2px;
   overflow: hidden;
@@ -967,7 +854,7 @@ body {
 }
 
 /* How long until the next slide. */
-.hark-focus-tab-track i {
+.pagewell-focus-tab-track i {
   position: absolute;
   inset: 0;
   background: rgb(255 255 255 / 0.75);
@@ -975,17 +862,17 @@ body {
   transform-origin: left;
 }
 
-.hark-focus-tab-track i.is-full {
+.pagewell-focus-tab-track i.is-full {
   transform: none;
 }
 
-@keyframes hark-progress {
+@keyframes pagewell-progress {
   to {
     transform: scaleX(1);
   }
 }
 
-.hark-focus-hint {
+.pagewell-focus-hint {
   display: flex;
   flex-wrap: wrap;
   grid-area: hint;
@@ -997,14 +884,14 @@ body {
   text-wrap: balance;
 }
 
-.hark-focus-stage {
+.pagewell-focus-stage {
   position: relative;
   grid-area: stage;
   min-height: 0;
   text-align: left;
 }
 
-.hark-focus-stage-inner {
+.pagewell-focus-stage-inner {
   position: absolute;
   inset: 0;
   display: flex;
@@ -1012,18 +899,18 @@ body {
   justify-content: center;
 }
 
-.hark-focus-stage.is-cropped {
+.pagewell-focus-stage.is-cropped {
   -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent 99%);
   mask-image: linear-gradient(to bottom, #000 74%, transparent 99%);
 }
 
-.hark-focus-stage.is-cropped .hark-focus-stage-inner {
+.pagewell-focus-stage.is-cropped .pagewell-focus-stage-inner {
   align-items: flex-start;
   padding-top: 12px;
 }
 
 @media (min-width: 1024px) {
-  .hark-focus {
+  .pagewell-focus {
     grid-template-areas:
       ". stage"
       "copy stage"
@@ -1038,37 +925,37 @@ body {
     text-align: left;
   }
 
-  .hark-focus-title {
+  .pagewell-focus-title {
     font-size: clamp(44px, 4vw, 58px);
     line-height: 1.04;
   }
 
-  .hark-focus-line {
+  .pagewell-focus-line {
     min-height: 0;
     margin-top: 18px;
     font-size: 21px;
   }
 
-  .hark-focus-cta {
+  .pagewell-focus-cta {
     justify-content: flex-start;
     margin-top: 34px;
   }
 
-  .hark-focus-phrases {
+  .pagewell-focus-phrases {
     justify-items: start;
     text-align: left;
   }
 
-  .hark-focus-nav {
+  .pagewell-focus-nav {
     justify-self: start;
     margin-top: 64px;
   }
 
-  .hark-focus-tab {
+  .pagewell-focus-tab {
     font-size: 12.5px;
   }
 
-  .hark-focus-hint {
+  .pagewell-focus-hint {
     column-gap: 18px;
     justify-content: flex-start;
     padding: 0 0 22px;
@@ -1076,13 +963,13 @@ body {
   }
 }
 
-@keyframes hark-fade {
+@keyframes pagewell-fade {
   from {
     opacity: 0;
   }
 }
 
-@keyframes hark-fade-up {
+@keyframes pagewell-fade-up {
   from {
     opacity: 0;
     transform: translateY(4px);
@@ -1095,7 +982,7 @@ body {
    body 434 × 906 pt, glass inset 7.25 pt (69.45 mm wide), display inset
    16 pt (2.64 mm) on every side. Corner radii match the drawing's 45° point
    and stay concentric: body 78.5, glass 71.25, display 62.5. */
-.hark-phone {
+.pagewell-phone {
   position: absolute;
   top: 0;
   left: 0;
@@ -1124,7 +1011,7 @@ body {
 }
 
 /* Cover glass: black border around the display, with a faint edge sheen. */
-.hark-phone-glass {
+.pagewell-phone-glass {
   position: absolute;
   inset: 7.25px;
   border-radius: 71.25px;
@@ -1135,7 +1022,7 @@ body {
 }
 
 /* Buttons stand 0.45 mm (2.7 pt) proud of the frame; Camera Control is flush. */
-.hark-phone-btn {
+.pagewell-phone-btn {
   position: absolute;
   width: 4px;
   border-radius: 2px;
@@ -1143,25 +1030,25 @@ body {
   box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.5);
 }
 
-.hark-phone-btn.is-action {
+.pagewell-phone-btn.is-action {
   top: 186px;
   left: -2.7px;
   height: 42px;
 }
 
-.hark-phone-btn.is-vol-up {
+.pagewell-phone-btn.is-vol-up {
   top: 259px;
   left: -2.7px;
   height: 68px;
 }
 
-.hark-phone-btn.is-vol-down {
+.pagewell-phone-btn.is-vol-down {
   top: 344.5px;
   left: -2.7px;
   height: 68px;
 }
 
-.hark-phone-btn.is-side {
+.pagewell-phone-btn.is-side {
   top: 282px;
   right: -2.7px;
   height: 107px;
@@ -1169,7 +1056,7 @@ body {
 }
 
 /* Sapphire, flush with the frame: a dark inset strip with a fine metal rim. */
-.hark-phone-btn.is-camera {
+.pagewell-phone-btn.is-camera {
   top: 543px;
   right: -0.6px;
   width: 2.6px;
@@ -1180,7 +1067,7 @@ body {
     inset 0 0 0 0.5px rgb(0 0 0 / 0.6);
 }
 
-.hark-phone-screen {
+.pagewell-phone-screen {
   position: relative;
   isolation: isolate;
   width: 402px;
@@ -1194,7 +1081,7 @@ body {
 }
 
 /* 144 × 5 pt, 8 pt from the bottom (measured on the simulator). */
-.hark-phone-home {
+.pagewell-phone-home {
   position: absolute;
   bottom: 8px;
   left: 50%;
@@ -1208,23 +1095,23 @@ body {
 }
 
 /* Dark over the (light) apps once the phone is unlocked. */
-.hark-phone-screen:has(.hark-lock.is-unlocked) .hark-phone-home {
+.pagewell-phone-screen:has(.pagewell-lock.is-unlocked) .pagewell-phone-home {
   background: rgb(0 0 0 / 0.85);
 }
 
-.hark-wallpaper {
+.pagewell-wallpaper {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(80% 45% at 18% 8%, rgb(94 216 183 / 0.38), transparent 62%),
+    radial-gradient(80% 45% at 18% 8%, rgb(235 94 66 / 0.38), transparent 62%),
     radial-gradient(70% 40% at 95% 70%, rgb(47 85 212 / 0.3), transparent 62%),
-    radial-gradient(90% 50% at 40% 105%, rgb(5 120 96 / 0.85), transparent 70%),
-    linear-gradient(170deg, #05644f 0%, #023f33 46%, #011e18 100%);
+    radial-gradient(90% 50% at 40% 105%, rgb(204 120 92 / 0.55), transparent 70%),
+    linear-gradient(170deg, #262522 0%, #1b1a18 46%, #0b0b0c 100%);
 }
 
 /* Measured from the iPhone 17 Pro simulator at 3x: time glyphs from x 56.7,
    status icons from x 288.3 to 366.7, both centred on the island (y 32.5). */
-.hark-phone-status {
+.pagewell-phone-status {
   position: absolute;
   top: 0;
   right: 0;
@@ -1234,7 +1121,7 @@ body {
   color: #ffffff;
 }
 
-.hark-phone-status-time {
+.pagewell-phone-status-time {
   position: absolute;
   top: 21.5px;
   left: 55.6px;
@@ -1244,7 +1131,7 @@ body {
   letter-spacing: -0.005em;
 }
 
-.hark-phone-status svg {
+.pagewell-phone-status svg {
   position: absolute;
   top: 21.3px;
   left: 286.8px;
@@ -1252,18 +1139,18 @@ body {
   height: 22px;
 }
 
-.hark-phone-status.is-dark {
+.pagewell-phone-status.is-dark {
   color: #000000;
 }
 
-.hark-phone-status-time.is-hidden {
+.pagewell-phone-status-time.is-hidden {
   opacity: 0;
 }
 
 /* ---- Dynamic Island ---- */
 
 /* 125 × 37 pt, 14 pt from the top of the display (20.76 × 6.07 mm). */
-.hark-dyn-island {
+.pagewell-dyn-island {
   position: absolute;
   top: 14px;
   left: 50%;
@@ -1282,7 +1169,7 @@ body {
 
 /* ---- Lock Screen (iOS 27, measured from the iPhone 17 Pro simulator) ---- */
 
-.hark-lock {
+.pagewell-lock {
   position: absolute;
   inset: 0;
   z-index: 2;
@@ -1290,11 +1177,11 @@ body {
   border-radius: inherit;
 }
 
-.hark-lock.is-unlocked {
+.pagewell-lock.is-unlocked {
   transform: translateY(-100%);
 }
 
-.hark-lock-head {
+.pagewell-lock-head {
   position: absolute;
   top: 80px;
   right: 0;
@@ -1305,7 +1192,7 @@ body {
 }
 
 /* "Tue Oct 27": 16 pt caps centred at y 95. */
-.hark-lock-date {
+.pagewell-lock-date {
   color: rgb(255 255 255 / 0.78);
   font-size: 23px;
   font-weight: 600;
@@ -1316,7 +1203,7 @@ body {
 /* The glass clock: digits 86 pt tall (y 118 to 204), 210 pt wide, as on the
    simulator. A soft translucent fill with a crisp bright rim (a hairline glow
    around each glyph), a gentle sheen from above and a shadow below. */
-.hark-lock-clock {
+.pagewell-lock-clock {
   position: relative;
   margin-top: -9.4px;
   color: rgb(226 240 235 / 0.55);
@@ -1324,15 +1211,15 @@ body {
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.025em;
-  filter: url("#hark-clock-glass");
+  filter: url("#pagewell-clock-glass");
 }
 
-.hark-clock-defs {
+.pagewell-clock-defs {
   position: absolute;
 }
 
 /* Behind a pressed-and-held notification. */
-.hark-lock-dim {
+.pagewell-lock-dim {
   position: absolute;
   inset: 0;
   z-index: 3;
@@ -1343,11 +1230,11 @@ body {
   pointer-events: none;
 }
 
-.hark-lock-dim.is-on {
+.pagewell-lock-dim.is-on {
   opacity: 1;
 }
 
-.hark-lock-list {
+.pagewell-lock-list {
   position: absolute;
   top: 228px;
   right: 14.7px;
@@ -1357,19 +1244,19 @@ body {
 
 /* A whole phone keeps notifications low, as iOS does: the newest one's
    bottom edge at y 737. */
-.hark-phone:not(.is-cropped) .hark-lock-list {
+.pagewell-phone:not(.is-cropped) .pagewell-lock-list {
   top: auto;
   bottom: 137px;
 }
 
-/* ---- Notifications (measured from a real Hark push) ---- */
+/* ---- Notifications (measured from a real Pagewell push) ---- */
 
-.hark-ios-note-wrap {
+.pagewell-ios-note-wrap {
   position: relative;
   transform-origin: 50% 100%;
 }
 
-.hark-ios-note {
+.pagewell-ios-note {
   position: relative;
   z-index: 2;
   display: flex;
@@ -1395,7 +1282,7 @@ body {
 /* Older notifications from the same app, peeking out under the newest. */
 /* Only the strip below the newest one shows (clipped), so it never shows
    through the glass above it. */
-.hark-ios-note-layer {
+.pagewell-ios-note-layer {
   position: absolute;
   right: 12px;
   bottom: -8px;
@@ -1409,7 +1296,7 @@ body {
   box-shadow: inset 0 -0.5px 0 rgb(255 255 255 / 0.22);
 }
 
-.hark-ios-note-layer.is-second {
+.pagewell-ios-note-layer.is-second {
   right: 24px;
   bottom: -15px;
   left: 24px;
@@ -1417,24 +1304,24 @@ body {
   opacity: 0.7;
 }
 
-.hark-ios-note-icon {
+.pagewell-ios-note-icon {
   position: relative;
   flex-shrink: 0;
   width: 38px;
   height: 38px;
 }
 
-/* The Hark app icon: solid Hark green. */
-.hark-ios-note-app {
+/* The Pagewell app icon: the paper tile with the ink mark (public/favicon.svg). */
+.pagewell-ios-note-app {
   display: block;
   width: 38px;
   height: 38px;
   border-radius: 9.5px;
-  background: #035b49;
+  background: #faf9f5 url("/favicon.svg") center / 100% no-repeat;
   box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.12);
 }
 
-.hark-ios-note-avatar {
+.pagewell-ios-note-avatar {
   display: grid;
   place-items: center;
   width: 38px;
@@ -1445,51 +1332,51 @@ body {
   font-weight: 600;
 }
 
-.hark-ios-note-avatar img {
+.pagewell-ios-note-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
 /* On a communication notification, the app icon sits on the picture. */
-.hark-ios-note-badge {
+.pagewell-ios-note-badge {
   position: absolute;
   right: -3px;
   bottom: -3px;
   width: 16px;
   height: 16px;
   border-radius: 4.5px;
-  background: #035b49;
+  background: #faf9f5 url("/favicon.svg") center / 100% no-repeat;
   box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.25);
 }
 
-.hark-ios-note-content {
+.pagewell-ios-note-content {
   flex: 1;
   min-width: 0;
 }
 
-.hark-ios-note-row {
+.pagewell-ios-note-row {
   display: flex;
   gap: 8px;
   align-items: baseline;
   justify-content: space-between;
 }
 
-.hark-ios-note-title,
-.hark-ios-note-subtitle {
+.pagewell-ios-note-title,
+.pagewell-ios-note-subtitle {
   overflow: hidden;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.hark-ios-note time {
+.pagewell-ios-note time {
   flex-shrink: 0;
   color: rgb(255 255 255 / 0.55);
   font-size: 14px;
 }
 
-.hark-ios-note-body {
+.pagewell-ios-note-body {
   display: -webkit-box;
   overflow: hidden;
   color: rgb(255 255 255 / 0.95);
@@ -1499,20 +1386,20 @@ body {
 
 /* Pressed and held: the notification lifts a little and its actions show. */
 /* Held, the notification rises to make room for its actions underneath. */
-.hark-ios-press {
+.pagewell-ios-press {
   position: relative;
 }
 
 /* (A cropped phone already shows its notifications high, under the clock.) */
-.hark-phone:not(.is-cropped) .hark-ios-press.is-pressed {
+.pagewell-phone:not(.is-cropped) .pagewell-ios-press.is-pressed {
   transform: translateY(-112px);
 }
 
-.hark-ios-press.is-pressed .hark-ios-note-wrap {
+.pagewell-ios-press.is-pressed .pagewell-ios-note-wrap {
   transform: scale(1.025);
 }
 
-.hark-ios-actions {
+.pagewell-ios-actions {
   position: absolute;
   top: calc(100% + 10px);
   left: 0;
@@ -1532,27 +1419,27 @@ body {
   transform-origin: 20% 0;
 }
 
-.hark-ios-action {
+.pagewell-ios-action {
   position: relative;
   padding: 13px 18px;
 }
 
-.hark-ios-action + .hark-ios-action {
+.pagewell-ios-action + .pagewell-ios-action {
   box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.16);
 }
 
-.hark-ios-action.is-destructive {
+.pagewell-ios-action.is-destructive {
   color: #ff6961;
 }
 
-@keyframes hark-note-in {
+@keyframes pagewell-note-in {
   from {
     opacity: 0;
     transform: translateY(26px) scale(0.94);
   }
 }
 
-@keyframes hark-note-out {
+@keyframes pagewell-note-out {
   to {
     opacity: 0;
     filter: blur(3px);
@@ -1560,7 +1447,7 @@ body {
   }
 }
 
-@keyframes hark-menu-in {
+@keyframes pagewell-menu-in {
   from {
     opacity: 0;
     transform: scale(0.85);
@@ -1568,7 +1455,7 @@ body {
 }
 
 /* A replaced notification fades out where it was, without moving the next. */
-.hark-note-leaving {
+.pagewell-note-leaving {
   position: absolute;
   top: 0;
   right: 0;
@@ -1577,13 +1464,13 @@ body {
   pointer-events: none;
 }
 
-.hark-phone:not(.is-cropped) .hark-note-leaving {
+.pagewell-phone:not(.is-cropped) .pagewell-note-leaving {
   top: auto;
   bottom: 0;
 }
 
 /* A fingertip on a notification action, just before the answer lands. */
-.hark-note-tap {
+.pagewell-note-tap {
   position: absolute;
   top: 50%;
   left: 40px;
@@ -1598,7 +1485,7 @@ body {
 }
 
 /* A fingertip press where the visitor would tap. */
-.hark-tap {
+.pagewell-tap {
   position: absolute;
   z-index: 28;
   width: 46px;
@@ -1610,7 +1497,7 @@ body {
   pointer-events: none;
 }
 
-@keyframes hark-tap {
+@keyframes pagewell-tap {
   0% {
     opacity: 0;
     transform: scale(1.5);
@@ -1625,18 +1512,11 @@ body {
   }
 }
 
-/* ---- Hark's Apps screen, from the app's own styles ---- */
+/* ---- Pagewell's Apps screen, from the app's own styles ---- */
 
-/* The app's font: Inter Tight, here with its full weight range. */
-@font-face {
-  font-family: "Hark App";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("/fonts/inter-tight-latin.woff2") format("woff2");
-}
+/* The app's brand font: Hanken Grotesk (declared in ui/tokens.css). */
 
-.hark-app-screen {
+.pagewell-app-screen {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -1644,13 +1524,13 @@ body {
   background: #000000;
 }
 
-.hark-app-under {
+.pagewell-app-under {
   position: absolute;
   inset: 0;
   padding: 62px 24px 0;
-  background: #fafaf9;
-  color: #171713;
-  font-family: "Hark App", var(--font-ios);
+  background: #faf9f5;
+  color: #141413;
+  font-family: "Hanken Grotesk", var(--font-ios);
   letter-spacing: 0;
 }
 
@@ -1673,7 +1553,7 @@ body {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #035b49;
+  background: #141413;
 }
 
 .hk-actions {
@@ -1687,7 +1567,7 @@ body {
   place-items: center;
   width: 44px;
   height: 44px;
-  color: #6b6a63;
+  color: #696761;
 }
 
 .hk-action b {
@@ -1699,9 +1579,9 @@ body {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border: 2px solid #fafaf9;
+  border: 2px solid #faf9f5;
   border-radius: 9px;
-  background: #035b49;
+  background: #141413;
   color: #ffffff;
   font-size: 10px;
   font-weight: 600;
@@ -1712,27 +1592,27 @@ body {
   gap: 10px;
   align-items: center;
   min-height: 50px;
-  border-bottom: 0.5px solid #e7e5e0;
+  border-bottom: 0.5px solid #e6dfd8;
   font-size: 14px;
   font-weight: 500;
 }
 
 .hk-brand-row + .hk-row {
-  border-top: 0.5px solid #e7e5e0;
+  border-top: 0.5px solid #e6dfd8;
 }
 
 .hk-row-icon {
   display: grid;
   place-items: center;
   width: 8px;
-  color: #035b49;
+  color: #141413;
 }
 
 .hk-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #035b49;
+  background: #141413;
 }
 
 .hk-chevron {
@@ -1744,7 +1624,7 @@ body {
 
 .hk-section {
   padding-top: 26px;
-  color: #6b6a63;
+  color: #696761;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.5px;
@@ -1802,7 +1682,7 @@ body {
   transform: scale(0.96);
 }
 
-.hark-webapp-sheet {
+.pagewell-webapp-sheet {
   position: absolute;
   inset: 0;
   z-index: 15;
@@ -1811,48 +1691,48 @@ body {
   transform: translateX(100%);
 }
 
-.hark-webapp-sheet.is-open {
+.pagewell-webapp-sheet.is-open {
   transform: none;
 }
 
-.hark-app-screen:has(.hark-webapp-sheet.is-open) .hark-app-under {
+.pagewell-app-screen:has(.pagewell-webapp-sheet.is-open) .pagewell-app-under {
   filter: brightness(0.7);
   transform: translateX(-30%);
 }
 
-/* Full screen, no browser bar: Hark only paints the status bar strip in the
+/* Full screen, no browser bar: Pagewell only paints the status bar strip in the
    page's theme color, so the page's own header runs under it. */
-.hark-webapp {
+.pagewell-webapp {
   position: relative;
   height: 100%;
   color: #101412;
 }
 
-.hark-webapp-muted {
+.pagewell-webapp-muted {
   color: #6b7671;
   font-weight: 400;
 }
 
-/* The page's own top bar sits under Hark's first-open tip (y 70 to 100),
+/* The page's own top bar sits under Pagewell's first-open tip (y 70 to 100),
    so the tip never covers it. */
-.hark-webapp-head {
+.pagewell-webapp-head {
   padding: 108px 20px 20px;
   background: var(--app-theme);
   color: #ffffff;
 }
 
-.hark-webapp-head-row {
+.pagewell-webapp-head-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.hark-webapp-name {
+.pagewell-webapp-name {
   font-size: 17px;
   font-weight: 600;
 }
 
-.hark-webapp-me {
+.pagewell-webapp-me {
   display: grid;
   place-items: center;
   width: 32px;
@@ -1863,7 +1743,7 @@ body {
   font-weight: 600;
 }
 
-.hark-webapp-kicker {
+.pagewell-webapp-kicker {
   margin-top: 22px;
   color: rgb(255 255 255 / 0.72);
   font-size: 12px;
@@ -1872,14 +1752,14 @@ body {
   text-transform: uppercase;
 }
 
-.hark-webapp-title {
+.pagewell-webapp-title {
   margin-top: 2px;
   font-size: 30px;
   font-weight: 700;
   letter-spacing: -0.015em;
 }
 
-.hark-webapp-pass {
+.pagewell-webapp-pass {
   display: inline-flex;
   gap: 6px;
   align-items: center;
@@ -1891,15 +1771,15 @@ body {
   font-weight: 600;
 }
 
-.hark-webapp-body {
+.pagewell-webapp-body {
   padding: 16px;
 }
 
-/* Hark's first-open tip: how to reach Hark and get back from a full-screen page. */
-.hark-webapp-hint {
+/* Pagewell's first-open tip: how to reach Pagewell and get back from a full-screen page. */
+.pagewell-webapp-hint {
   position: absolute;
   top: 70px;
-  font-family: "Hark App", var(--font-ios);
+  font-family: "Hanken Grotesk", var(--font-ios);
   left: 50%;
   display: none;
   gap: 7px;
@@ -1914,18 +1794,18 @@ body {
   translate: -50% 0;
 }
 
-.hark-webapp-sheet.is-open .hark-webapp-hint {
+.pagewell-webapp-sheet.is-open .pagewell-webapp-hint {
   display: flex;
 }
 
-.hark-webapp-hint i {
+.pagewell-webapp-hint i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--color-mint);
+  background: var(--color-brand);
 }
 
-@keyframes hark-hint {
+@keyframes pagewell-hint {
   0% {
     opacity: 0;
     transform: translateY(-4px);
@@ -1940,14 +1820,14 @@ body {
   }
 }
 
-.hark-webapp-list {
+.pagewell-webapp-list {
   padding: 2px 14px;
   border-radius: 16px;
   background: #ffffff;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06);
 }
 
-.hark-webapp-row {
+.pagewell-webapp-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1957,11 +1837,11 @@ body {
   font-weight: 500;
 }
 
-.hark-webapp-row:last-child {
+.pagewell-webapp-row:last-child {
   border-bottom: 0;
 }
 
-.hark-webapp-list-head {
+.pagewell-webapp-list-head {
   padding: 12px 0 2px;
   color: #6b7671;
   font-size: 12px;
@@ -1970,8 +1850,8 @@ body {
   text-transform: uppercase;
 }
 
-.hark-webapp-chart,
-.hark-webapp-chart + .hark-webapp-list {
+.pagewell-webapp-chart,
+.pagewell-webapp-chart + .pagewell-webapp-list {
   margin-top: 12px;
   padding: 14px 14px 12px;
   border-radius: 16px;
@@ -1979,20 +1859,20 @@ body {
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06);
 }
 
-.hark-webapp-chart-head {
+.pagewell-webapp-chart-head {
   display: flex;
   justify-content: space-between;
   font-size: 14px;
   font-weight: 500;
 }
 
-.hark-webapp-chart-delta {
+.pagewell-webapp-chart-delta {
   color: #0f7a5f;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.hark-webapp-bars {
+.pagewell-webapp-bars {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 8px;
@@ -2000,7 +1880,7 @@ body {
   margin-top: 12px;
 }
 
-.hark-webapp-bars span {
+.pagewell-webapp-bars span {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -2012,68 +1892,68 @@ body {
   text-align: center;
 }
 
-.hark-webapp-bars i {
+.pagewell-webapp-bars i {
   border-radius: 5px;
   background: color-mix(in oklab, var(--app-theme) 20%, #ffffff);
   transform-origin: 50% 100%;
 }
 
-.hark-webapp-bars .is-today {
+.pagewell-webapp-bars .is-today {
   color: #101412;
 }
 
-.hark-webapp-bars .is-today i {
+.pagewell-webapp-bars .is-today i {
   background: var(--app-theme);
 }
 
-@keyframes hark-grow {
+@keyframes pagewell-grow {
   from {
     transform: scaleY(0.2);
     opacity: 0;
   }
 }
 
-/* Motion only for visitors who allow it; `--hark-play` pauses it with the slides. */
-.hark-focus {
-  --hark-play: running;
+/* Motion only for visitors who allow it; `--pagewell-play` pauses it with the slides. */
+.pagewell-focus {
+  --pagewell-play: running;
 }
 
-.hark-focus.is-paused {
-  --hark-play: paused;
+.pagewell-focus.is-paused {
+  --pagewell-play: paused;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hark-focus-tab-track i {
-    animation: hark-progress linear forwards;
-    animation-play-state: var(--hark-play);
+  .pagewell-focus-tab-track i {
+    animation: pagewell-progress linear forwards;
+    animation-play-state: var(--pagewell-play);
   }
 
-  .hark-focus-line {
-    animation: hark-fade-up 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  .pagewell-focus-line {
+    animation: pagewell-fade-up 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 
-  .hark-ios-note-wrap {
-    animation: hark-note-in 520ms cubic-bezier(0.32, 0.72, 0, 1) both;
-    animation-play-state: var(--hark-play);
+  .pagewell-ios-note-wrap {
+    animation: pagewell-note-in 520ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    animation-play-state: var(--pagewell-play);
     transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
   }
 
-  .hark-lock-dim {
+  .pagewell-lock-dim {
     transition: opacity 320ms ease;
   }
 
-  .hark-ios-press {
+  .pagewell-ios-press {
     transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
   }
 
-  .hark-ios-actions {
-    animation: hark-menu-in 320ms cubic-bezier(0.32, 0.72, 0, 1) 120ms both;
-    animation-play-state: var(--hark-play);
+  .pagewell-ios-actions {
+    animation: pagewell-menu-in 320ms cubic-bezier(0.32, 0.72, 0, 1) 120ms both;
+    animation-play-state: var(--pagewell-play);
   }
 
-  .hark-tap {
-    animation: hark-tap 600ms ease-out both;
-    animation-play-state: var(--hark-play);
+  .pagewell-tap {
+    animation: pagewell-tap 600ms ease-out both;
+    animation-play-state: var(--pagewell-play);
   }
 
   .hk-tile {
@@ -2082,67 +1962,67 @@ body {
       transform 160ms ease-out;
   }
 
-  .hark-webapp-sheet,
-  .hark-app-under {
+  .pagewell-webapp-sheet,
+  .pagewell-app-under {
     transition:
       transform 480ms cubic-bezier(0.32, 0.72, 0, 1),
       filter 480ms cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   /* The page's content plays once it's on screen, not while it's waiting off it. */
-  .hark-webapp-sheet.is-open .hark-webapp-bars i {
-    animation: hark-grow 520ms cubic-bezier(0.23, 1, 0.32, 1) both;
-    animation-play-state: var(--hark-play);
+  .pagewell-webapp-sheet.is-open .pagewell-webapp-bars i {
+    animation: pagewell-grow 520ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation-play-state: var(--pagewell-play);
   }
 
-  .hark-webapp-sheet.is-open .hark-webapp-hint {
-    animation: hark-hint 2600ms ease 700ms both;
-    animation-play-state: var(--hark-play);
+  .pagewell-webapp-sheet.is-open .pagewell-webapp-hint {
+    animation: pagewell-hint 2600ms ease 700ms both;
+    animation-play-state: var(--pagewell-play);
   }
 
-  .hark-webapp-sheet.is-open .hark-webapp-pass {
-    animation: hark-fade-up 360ms ease 300ms both;
-    animation-play-state: var(--hark-play);
+  .pagewell-webapp-sheet.is-open .pagewell-webapp-pass {
+    animation: pagewell-fade-up 360ms ease 300ms both;
+    animation-play-state: var(--pagewell-play);
   }
 
-  .hark-lock {
+  .pagewell-lock {
     transition: transform 640ms cubic-bezier(0.32, 0.72, 0, 1);
   }
 
-  .hark-phone-status,
-  .hark-phone-status-time {
+  .pagewell-phone-status,
+  .pagewell-phone-status-time {
     transition:
       color 240ms ease,
       opacity 240ms ease;
   }
 
-  .hark-focus-stage.is-instant .hark-lock {
+  .pagewell-focus-stage.is-instant .pagewell-lock {
     transition: none;
   }
 
-  .hark-note-leaving {
+  .pagewell-note-leaving {
     display: block;
-    animation: hark-note-out 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: pagewell-note-out 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
   /* The copy doesn't replay its entrance. (Repeated class: outranks the entrances.) */
-  .hark-note-leaving.hark-note-leaving.hark-note-leaving * {
+  .pagewell-note-leaving.pagewell-note-leaving.pagewell-note-leaving * {
     animation: none;
   }
 
   /* Approve is tapped near the end of the press. */
-  .hark-note-tap {
-    animation: hark-tap 600ms ease-out 850ms both;
-    animation-play-state: var(--hark-play);
+  .pagewell-note-tap {
+    animation: pagewell-tap 600ms ease-out 850ms both;
+    animation-play-state: var(--pagewell-play);
   }
 
-  .hark-ios-action.is-tapped {
-    animation: hark-action-hit 220ms ease-out 950ms both;
-    animation-play-state: var(--hark-play);
+  .pagewell-ios-action.is-tapped {
+    animation: pagewell-action-hit 220ms ease-out 950ms both;
+    animation-play-state: var(--pagewell-play);
   }
 }
 
-@keyframes hark-action-hit {
+@keyframes pagewell-action-hit {
   to {
     background: rgb(255 255 255 / 0.14);
   }
@@ -2152,40 +2032,39 @@ body {
 /* Seasonal theme: Halloween (set by /theme.js, landing page only)            */
 /* -------------------------------------------------------------------------- */
 
-:root[data-theme="halloween"]:has(.hark-landing) {
+:root[data-theme="halloween"]:has(.pagewell-landing) {
   --color-paper: #140b1f;
-  --color-green: #2a1240;
-  --color-mint: #ff8a1f;
+  --color-brand: #ff8a1f;
   --color-on-accent: #3a1356;
   background: #140b1f;
 }
 
-:root[data-theme="halloween"]:has(.hark-landing) body {
+:root[data-theme="halloween"]:has(.pagewell-landing) body {
   background: #140b1f;
 }
 
-/* The dither canvas is drawn in Hark green; shift it to midnight purple. */
-:root[data-theme="halloween"]:has(.hark-landing) .hark-dither {
-  filter: hue-rotate(118deg) saturate(1.25) brightness(0.62);
+/* The dither canvas is drawn in warm neutrals; tint it midnight purple. */
+:root[data-theme="halloween"]:has(.pagewell-landing) .pagewell-dither {
+  filter: sepia(1) hue-rotate(225deg) saturate(2.5) brightness(0.8);
 }
 
-:root[data-theme="halloween"] .hark-landing .hark-focus-phrases {
+:root[data-theme="halloween"] .pagewell-landing .pagewell-focus-phrases {
   text-shadow: 0 0 24px rgb(255 120 0 / 0.45);
 }
 
-:root[data-theme="halloween"] .hark-landing .hark-focus-tab-track i {
+:root[data-theme="halloween"] .pagewell-landing .pagewell-focus-tab-track i {
   background: #ff8a1f;
 }
 
 /* The phone: night sky, an orange haze and a moon. */
-:root[data-theme="halloween"] .hark-landing .hark-wallpaper {
+:root[data-theme="halloween"] .pagewell-landing .pagewell-wallpaper {
   background:
     radial-gradient(42% 22% at 74% 15%, rgb(255 214 140 / 0.5), transparent 60%),
     radial-gradient(70% 40% at 10% 90%, rgb(255 110 20 / 0.35), transparent 65%),
     linear-gradient(170deg, #2c1747 0%, #170b28 55%, #0b0614 100%);
 }
 
-:root[data-theme="halloween"] .hark-landing .hark-lock::before {
+:root[data-theme="halloween"] .pagewell-landing .pagewell-lock::before {
   position: absolute;
   top: 300px;
   right: 52px;
@@ -2200,19 +2079,19 @@ body {
 
 /* A cropped phone (small screens) shows notifications under the clock: keep
    the moon clear of them, up beside the clock. */
-:root[data-theme="halloween"] .hark-landing .hark-phone.is-cropped .hark-lock::before {
+:root[data-theme="halloween"] .pagewell-landing .pagewell-phone.is-cropped .pagewell-lock::before {
   top: 150px;
   right: 22px;
   width: 44px;
   height: 44px;
 }
 
-:root[data-theme="halloween"] .hark-landing header > a:first-child::after {
+:root[data-theme="halloween"] .pagewell-landing header > a:first-child::after {
   margin-left: 4px;
   content: "🎃";
 }
 
-.hark-bats {
+.pagewell-bats {
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -2222,7 +2101,7 @@ body {
   pointer-events: none;
 }
 
-.hark-bat {
+.pagewell-bat {
   position: absolute;
   left: 0;
   width: 64px;
@@ -2230,24 +2109,24 @@ body {
   opacity: 0.9;
 }
 
-.hark-bat:nth-child(1) {
+.pagewell-bat:nth-child(1) {
   top: 14%;
   animation-delay: -3s;
 }
 
-.hark-bat:nth-child(2) {
+.pagewell-bat:nth-child(2) {
   top: 24%;
   width: 50px;
   animation-delay: -8s;
 }
 
-.hark-bat:nth-child(3) {
+.pagewell-bat:nth-child(3) {
   top: 8%;
   width: 36px;
   animation-delay: -11s;
 }
 
-@keyframes hark-bat-fly {
+@keyframes pagewell-bat-fly {
   from {
     transform: translate(-80px, 0);
   }
@@ -2261,40 +2140,40 @@ body {
 
 /* Bats only fly for visitors who allow motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .hark-bats {
+  .pagewell-bats {
     display: block;
   }
 
-  .hark-bat {
-    animation: hark-bat-fly 14s linear infinite;
+  .pagewell-bat {
+    animation: pagewell-bat-fly 14s linear infinite;
   }
 }
 
 /* Switching themes from the logo: the page dims to dusk (or brightens to
    dawn) while a swarm of bats sweeps across; colors change at the darkest
    point. Only created when motion is allowed (lib/theme.ts). */
-.hark-dusk {
+.pagewell-dusk {
   position: fixed;
   inset: 0;
   z-index: 60;
   overflow: hidden;
   pointer-events: none;
-  animation: hark-dusk 1700ms cubic-bezier(0.45, 0, 0.25, 1) both;
+  animation: pagewell-dusk 1700ms cubic-bezier(0.45, 0, 0.25, 1) both;
 }
 
-.hark-dusk.is-dusk {
+.pagewell-dusk.is-dusk {
   background:
     radial-gradient(60% 50% at 80% 10%, rgb(255 190 110 / 0.18), transparent 70%),
     linear-gradient(180deg, #07030d 0%, #1a0b2b 60%, #2a1240 100%);
 }
 
-.hark-dusk.is-dawn {
+.pagewell-dusk.is-dawn {
   background:
-    radial-gradient(70% 60% at 10% 0%, rgb(94 216 183 / 0.25), transparent 70%),
-    linear-gradient(180deg, #011e18 0%, #023f33 60%, #035b49 100%);
+    radial-gradient(70% 60% at 10% 0%, rgb(235 94 66 / 0.25), transparent 70%),
+    linear-gradient(180deg, #0b0b0c 0%, #1b1a18 60%, #262522 100%);
 }
 
-@keyframes hark-dusk {
+@keyframes pagewell-dusk {
   0% {
     opacity: 0;
     clip-path: inset(0 0 100% 0);
@@ -2312,7 +2191,7 @@ body {
   }
 }
 
-.hark-swarm-bat {
+.pagewell-swarm-bat {
   position: absolute;
   top: 0;
   left: 0;
@@ -2321,15 +2200,15 @@ body {
   fill: currentColor;
   filter: drop-shadow(0 0 8px rgb(255 140 40 / 0.45));
   animation:
-    hark-swarm 1250ms cubic-bezier(0.3, 0, 0.6, 1) var(--delay) both,
-    hark-flap var(--flap) ease-in-out infinite alternate;
+    pagewell-swarm 1250ms cubic-bezier(0.3, 0, 0.6, 1) var(--delay) both,
+    pagewell-flap var(--flap) ease-in-out infinite alternate;
 }
 
-.hark-dusk.is-dawn .hark-swarm-bat {
-  filter: drop-shadow(0 0 8px rgb(94 216 183 / 0.4));
+.pagewell-dusk.is-dawn .pagewell-swarm-bat {
+  filter: drop-shadow(0 0 8px rgb(235 94 66 / 0.4));
 }
 
-@keyframes hark-swarm {
+@keyframes pagewell-swarm {
   from {
     translate: -12vw var(--y0);
   }
@@ -2341,7 +2220,7 @@ body {
   }
 }
 
-@keyframes hark-flap {
+@keyframes pagewell-flap {
   to {
     scale: 1 0.45;
   }

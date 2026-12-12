@@ -5,7 +5,7 @@ import "./index.css";
 import { seoPageForPath } from "../shared/seo";
 import { App } from "./App";
 
-// Development only: keeps a record of layout shifts (window.__harkShifts).
+// Development only: keeps a record of layout shifts (window.__pagewellShifts).
 if (import.meta.env.DEV) {
   void import("./dev/layout-shift").then((probe) => probe.watchLayoutShifts());
 }

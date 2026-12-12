@@ -3,7 +3,7 @@ import type {
   OncallPageEventDto,
   OncallPageStatus,
   OncallPersonDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { useState } from "react";
 import { Link } from "react-router";
 import type { PageAction } from "../../lib/teams";

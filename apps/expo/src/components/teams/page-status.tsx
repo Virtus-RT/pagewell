@@ -1,4 +1,4 @@
-import type { OncallPageDto } from "@hark/contracts";
+import type { OncallPageDto } from "@pagewell/contracts";
 import { StyleSheet, View } from "react-native";
 import { pageStatusLabel } from "../../lib/teams";
 import { Text } from "../../ui/text";

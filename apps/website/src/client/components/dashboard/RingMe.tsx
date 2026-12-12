@@ -1,4 +1,4 @@
-import type { OncallPageDto } from "@hark/contracts";
+import type { OncallPageDto } from "@pagewell/contracts";
 import { useCallback, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import { usePoll } from "../../lib/dashboard";
@@ -7,14 +7,14 @@ import { durationLabel, errorMessage } from "../DashboardKit";
 
 /**
  * "Ring me": a test page that rings only the person who asked for it, to
- * prove Sidetone reaches their iPhone. It is not one of the team's pages, pages
+ * prove Pagewell reaches their iPhone. It is not one of the team's pages, pages
  * nobody else and never moves on to another step; acknowledging it on the
- * iPhone finishes it, and Sidetone remembers when that last happened.
+ * iPhone finishes it, and Pagewell remembers when that last happened.
  */
 
 export type Ring =
   | { stage: "idle" }
-  /** `reached` is whether Sidetone had an iPhone to ring; `null` when it can't tell. */
+  /** `reached` is whether Pagewell had an iPhone to ring; `null` when it can't tell. */
   | { stage: "ringing"; page: OncallPageDto; reached: boolean | null }
   | { stage: "acknowledged"; page: OncallPageDto }
   /** Closed without being acknowledged; `here` when this screen stopped it. */
@@ -125,7 +125,7 @@ export function RingStatus({
         </p>
         {ring.reached === false ? (
           <p className="mt-2 text-small text-pretty text-warning" role="alert">
-            Sidetone had no iPhone it could ring for your account. Open Sidetone on your iPhone,
+            Pagewell had no iPhone it could ring for your account. Open Pagewell on your iPhone,
             check that you're signed in and that notifications are allowed, then ring again.
           </p>
         ) : null}
@@ -160,7 +160,7 @@ export function RingStatus({
         role="status"
       >
         <StatusDot tone="ok" />
-        <span>You acknowledged it{took ? ` after ${took}` : ""}. Sidetone reaches you.</span>
+        <span>You acknowledged it{took ? ` after ${took}` : ""}. Pagewell reaches you.</span>
       </p>
     );
   }

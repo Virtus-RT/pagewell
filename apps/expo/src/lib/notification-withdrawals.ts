@@ -1,15 +1,15 @@
 import {
   alarmClearedPushDataSchema,
-  HARK_PAGE_CATEGORY_ID,
   interactionClosedPushDataSchema,
   notificationWithdrawalPushDataSchema,
-} from "@hark/contracts";
+  PAGEWELL_PAGE_CATEGORY_ID,
+} from "@pagewell/contracts";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
 import { emitAskClosed } from "./asks";
 import { claimedPageId, emitPageClaimed } from "./teams";
 
-export const NOTIFICATION_WITHDRAWAL_TASK = "hark-notification-withdrawal-v1";
+export const NOTIFICATION_WITHDRAWAL_TASK = "pagewell-notification-withdrawal-v1";
 
 type JsonObject = Record<string, unknown>;
 
@@ -103,7 +103,7 @@ export function claimedPageIdFromPayload(payload: unknown): string | null {
 function presentedPageId(payload: unknown): string | null {
   for (const candidate of payloadCandidates(payload)) {
     if (
-      candidate.categoryId === HARK_PAGE_CATEGORY_ID &&
+      candidate.categoryId === PAGEWELL_PAGE_CATEGORY_ID &&
       typeof candidate.pageId === "string" &&
       candidate.pageId.length > 0
     ) {

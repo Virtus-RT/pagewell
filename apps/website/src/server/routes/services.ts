@@ -12,7 +12,7 @@ import {
   serviceCreateSchema,
   serviceUpdateSchema,
   type TeamRole,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { desc, eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
@@ -135,7 +135,7 @@ function toReceivedFromEvent(row: ReceivedEventRow): ServiceReceivedDto {
   return {
     id: row.id,
     at: row.createdAt.toISOString(),
-    format: (row.format ?? "hark") as InboundFormat,
+    format: (row.format ?? "pagewell") as InboundFormat,
     action: "notify",
     title: row.title,
     outcome: eventOutcome(row.status),

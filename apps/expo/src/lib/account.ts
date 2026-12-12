@@ -31,9 +31,9 @@ import { clearAllWebsiteData } from "./website-data";
  */
 
 /** This device's Expo push token, stored by Set Up when it registers. */
-export const EXPO_TOKEN_KEY = "hark.device.expoPushToken";
+export const EXPO_TOKEN_KEY = "pagewell.device.expoPushToken";
 /** This device's APNs token, when iOS gave one. */
-export const APNS_TOKEN_KEY = "hark.device.apnsToken";
+export const APNS_TOKEN_KEY = "pagewell.device.apnsToken";
 
 /** Incremented on sign-out/account deletion so an in-flight registration never writes back. */
 let authGeneration = 0;
@@ -88,7 +88,7 @@ export async function registerThisDevice(): Promise<void> {
           expoPushToken: expoToken,
           ...(apns ? { apnsToken: apns } : {}),
           platform: "ios",
-          bundleId: Constants.expoConfig?.ios?.bundleIdentifier ?? "page.sidetone.app",
+          bundleId: Constants.expoConfig?.ios?.bundleIdentifier ?? "xyz.pagewell.app",
           deviceName: Device.deviceName ?? undefined,
           interactionSchemaVersion: 1,
           ...(!isPad && Number.parseFloat(String(Platform.Version)) >= 17

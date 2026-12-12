@@ -7,28 +7,31 @@ import { type ColorValue, DynamicColorIOS, type TextProps, type TextStyle } from
  */
 
 /**
- * Brand hex values (3.2). Content uses `colors`, which adds the Increase
- * Contrast variants; these plain strings are for APIs that need a string.
+ * Brand hex values (3.2), from Virtus's editorial palette (light): a cream page
+ * and grouped ground, and ink as the one action colour (Virtus: "selection and
+ * emphasis use ink, not a hue"). The Virtus coral lives in the icon's dot.
+ * Content uses `colors`, which adds the Increase Contrast variants; these plain
+ * strings are for APIs that need a string.
  */
 export const palette = {
-  background: "#FAFAF9",
-  groupedBackground: "#F2F1ED",
+  background: "#FAF9F5",
+  groupedBackground: "#F5F0E8",
   cell: "#FFFFFF",
-  label: "#171713",
-  secondaryLabel: "#6B6A63",
-  tertiaryLabel: "#6F6D66",
+  label: "#141413",
+  secondaryLabel: "#696761",
+  tertiaryLabel: "#696761",
   /** Non-text UI chrome only (chevrons, trailing glyphs, inactive dots). For `TextInput` `placeholderTextColor`, use `colors.secondaryLabel` or `colors.tertiaryLabel`. */
-  placeholder: "#A3A199",
-  separator: "#E7E5E0",
-  fill: "#F0EEE9",
-  fillPressed: "#E7E5E0",
-  accent: "#035B49",
-  accentPressed: "#02493B",
-  accentSoft: "#E7F0ED",
+  placeholder: "#A09D96",
+  separator: "#E6DFD8",
+  fill: "#EFE9DE",
+  fillPressed: "#E8E0D2",
+  accent: "#141413",
+  accentPressed: "#000000",
+  accentSoft: "#E8E0D2",
   danger: "#C93B2C",
   dangerSoft: "#FBEAE7",
   warning: "#D48A16",
-  onAccent: "#FFFFFF",
+  onAccent: "#FAF9F5",
 } as const;
 
 /** The app is light-only: dark mirrors light, Increase Contrast gets `increased`. */
@@ -133,8 +136,8 @@ export type TypeRamp = Pick<
 };
 
 /**
- * Type scale (3.1). System font inside the app; Inter Tight only for the
- * `brand*` variants on Sign In and Set Up. Rendered through `Text`
+ * Type scale (3.1). System font inside the app; Hanken Grotesk (Virtus's
+ * sans) only for the `brand*` variants on Sign In and Set Up. Rendered through `Text`
  * (`src/ui/text.tsx`), which applies `dynamicTypeRamp` so text follows
  * Apple's Dynamic Type curve. Named `typography` because `type` is a keyword.
  */
@@ -151,7 +154,7 @@ export const typography = {
   caption1: { fontSize: 12, lineHeight: 16, fontWeight: "400", dynamicTypeRamp: "caption1" },
   caption2: { fontSize: 11, lineHeight: 13, fontWeight: "400", dynamicTypeRamp: "caption2" },
   brandHero: {
-    fontFamily: "InterTight_600SemiBold",
+    fontFamily: "HankenGrotesk_600SemiBold",
     fontSize: 40,
     lineHeight: 42,
     letterSpacing: -0.4,
@@ -159,7 +162,7 @@ export const typography = {
     maxFontSizeMultiplier: 1.5,
   },
   brandDisplay: {
-    fontFamily: "InterTight_600SemiBold",
+    fontFamily: "HankenGrotesk_600SemiBold",
     fontSize: 34,
     lineHeight: 38,
     letterSpacing: -0.34,
@@ -167,7 +170,7 @@ export const typography = {
     maxFontSizeMultiplier: 1.6,
   },
   brandMark: {
-    fontFamily: "InterTight_600SemiBold",
+    fontFamily: "HankenGrotesk_600SemiBold",
     fontSize: 18,
     lineHeight: 22,
     letterSpacing: -0.18,

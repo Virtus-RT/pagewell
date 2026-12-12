@@ -5,7 +5,7 @@ import { useModalFocus } from "./focus";
 import { IconButton } from "./IconButton";
 import { SidebarIcon } from "./icons";
 
-const COLLAPSED_KEY = "hark.ui.sidebar";
+const COLLAPSED_KEY = "pagewell.ui.sidebar";
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
 function readCollapsed(): boolean {

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Host setup for the Hark host (Amazon Linux 2023, arm64), run as root from the
-# extracted host bundle: by EC2 user data on first boot and by the HarkUpdateHost
+# Host setup for the Pagewell host (Amazon Linux 2023, arm64), run as root from the
+# extracted host bundle: by EC2 user data on first boot and by the PagewellUpdateHost
 # Run Command document afterwards, both with LITESTREAM_BUCKET and AWS_REGION
 # exported. Safe to re-run. It installs the runtime and this bundle into
-# /opt/hark; deploy.sh does the deploying.
+# /opt/pagewell; deploy.sh does the deploying.
 #   bootstrap.sh <extracted bundle dir>
 set -euo pipefail
 
@@ -61,7 +61,7 @@ docker compose version
 # (the role's credentials). Litestream, the one container that needs the role,
 # uses the host network and is unaffected. Docker recreates DOCKER-USER on every
 # start, so a unit tied to docker.service re-inserts the rule each time.
-cat >/etc/systemd/system/hark-block-imds.service <<'UNIT'
+cat >/etc/systemd/system/pagewell-block-imds.service <<'UNIT'
 [Unit]
 Description=Block container access to the EC2 instance metadata service
 After=docker.service
@@ -77,20 +77,20 @@ ExecStart=/bin/sh -c 'iptables -C DOCKER-USER -d 169.254.169.254/32 -j DROP 2>/d
 WantedBy=docker.service
 UNIT
 systemctl daemon-reload
-systemctl enable hark-block-imds.service
-systemctl restart hark-block-imds.service
+systemctl enable pagewell-block-imds.service
+systemctl restart pagewell-block-imds.service
 iptables -C DOCKER-USER -d 169.254.169.254/32 -j DROP
 
-install -d -m 755 /opt/hark
+install -d -m 755 /opt/pagewell
 for f in compose.yaml litestream.yml; do
-  install -m 644 "$bundle_dir/$f" "/opt/hark/$f"
+  install -m 644 "$bundle_dir/$f" "/opt/pagewell/$f"
 done
 for f in bootstrap.sh deploy.sh restore.sh; do
-  install -m 755 "$bundle_dir/$f" "/opt/hark/$f"
+  install -m 755 "$bundle_dir/$f" "/opt/pagewell/$f"
 done
 # Values that are fixed per stack, read by deploy.sh.
 umask 077
-cat >/opt/hark/instance.env <<ENV
+cat >/opt/pagewell/instance.env <<ENV
 LITESTREAM_BUCKET=${LITESTREAM_BUCKET:?LITESTREAM_BUCKET must be exported}
 AWS_REGION=${AWS_REGION:?AWS_REGION must be exported}
 ENV

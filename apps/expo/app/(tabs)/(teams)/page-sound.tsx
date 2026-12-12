@@ -1,4 +1,8 @@
-import { HARK_PAGE_SOUND_CATALOG, type HarkPageSound, harkPageSoundSchema } from "@hark/contracts";
+import {
+  PAGEWELL_PAGE_SOUND_CATALOG,
+  type PagewellPageSound,
+  pagewellPageSoundSchema,
+} from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -15,15 +19,15 @@ const simulatorPreview = __DEV__ && !Device.isDevice;
 /** Preview snippets stop automatically so a 28 s alarm does not keep ringing. */
 const PREVIEW_DURATION_MS = 4_500;
 
-const SOUND_ASSETS: Record<HarkPageSound, VideoSource> = {
-  classic: require("../../../assets/sounds/hark-page.caf") as number,
-  beacon: require("../../../assets/sounds/hark-beacon.caf") as number,
-  pager: require("../../../assets/sounds/hark-pager.caf") as number,
-  sonar: require("../../../assets/sounds/hark-sonar.caf") as number,
-  radar: require("../../../assets/sounds/hark-radar.caf") as number,
-  klaxon: require("../../../assets/sounds/hark-klaxon.caf") as number,
-  chime_rise: require("../../../assets/sounds/hark-chime-rise.caf") as number,
-  wind_chimes: require("../../../assets/sounds/hark-wind-chimes.caf") as number,
+const SOUND_ASSETS: Record<PagewellPageSound, VideoSource> = {
+  classic: require("../../../assets/sounds/pagewell-page.caf") as number,
+  beacon: require("../../../assets/sounds/pagewell-beacon.caf") as number,
+  pager: require("../../../assets/sounds/pagewell-pager.caf") as number,
+  sonar: require("../../../assets/sounds/pagewell-sonar.caf") as number,
+  radar: require("../../../assets/sounds/pagewell-radar.caf") as number,
+  klaxon: require("../../../assets/sounds/pagewell-klaxon.caf") as number,
+  chime_rise: require("../../../assets/sounds/pagewell-chime-rise.caf") as number,
+  wind_chimes: require("../../../assets/sounds/pagewell-wind-chimes.caf") as number,
 };
 
 const CRITICAL_VOLUMES: ReadonlyArray<{ value: number; label: string }> = [
@@ -32,8 +36,8 @@ const CRITICAL_VOLUMES: ReadonlyArray<{ value: number; label: string }> = [
   { value: 1, label: "100% (Full)" },
 ];
 
-function parseInitialSound(raw: string | undefined): HarkPageSound | null {
-  const parsed = harkPageSoundSchema.safeParse(raw);
+function parseInitialSound(raw: string | undefined): PagewellPageSound | null {
+  const parsed = pagewellPageSoundSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;
 }
 
@@ -60,13 +64,13 @@ export default function PageSoundScreen() {
     typeof params.volume === "string" ? params.volume : undefined,
   );
 
-  const [sound, setSound] = useState<HarkPageSound>(initialSound ?? "classic");
+  const [sound, setSound] = useState<PagewellPageSound>(initialSound ?? "classic");
   const [volume, setVolume] = useState<number>(initialVolume ?? 1);
   const [loaded, setLoaded] = useState<boolean>(
     simulatorPreview || (initialSound !== null && initialVolume !== null),
   );
   const [failure, setFailure] = useState<"network" | "other" | null>(null);
-  const [playing, setPlaying] = useState<HarkPageSound | null>(null);
+  const [playing, setPlaying] = useState<PagewellPageSound | null>(null);
 
   const playerRef = useRef<VideoPlayer | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -97,7 +101,7 @@ export default function PageSoundScreen() {
   }, []);
 
   const playPreview = useCallback(
-    (id: HarkPageSound, previewVolume: number) => {
+    (id: PagewellPageSound, previewVolume: number) => {
       stopPreview();
       try {
         const player = createVideoPlayer(SOUND_ASSETS[id]);
@@ -143,7 +147,7 @@ export default function PageSoundScreen() {
     void load();
   }, [load]);
 
-  const chooseSound = async (next: HarkPageSound) => {
+  const chooseSound = async (next: PagewellPageSound) => {
     if (playing === next) {
       stopPreview();
       return;
@@ -213,7 +217,7 @@ export default function PageSoundScreen() {
         ) : (
           <>
             <Section footer="Tap a sound to select it and hear a short preview." title="Sound">
-              {HARK_PAGE_SOUND_CATALOG.map((item) => {
+              {PAGEWELL_PAGE_SOUND_CATALOG.map((item) => {
                 const selected = item.id === sound;
                 const isPlaying = playing === item.id;
                 return (

@@ -1,4 +1,4 @@
-import { tapDestinationUrlSchema } from "@hark/contracts";
+import { tapDestinationUrlSchema } from "@pagewell/contracts";
 import { Alert, Linking } from "react-native";
 
 /**
@@ -83,22 +83,22 @@ export function isHttpUrl(value: string): boolean {
 }
 
 /**
- * Schemes that re-enter Hark itself (or the Expo dev launcher). A tap URL or
+ * Schemes that re-enter Pagewell itself (or the Expo dev launcher). A tap URL or
  * web page must never drive the app's own routes or point a dev build at a
  * remote bundle, so these are dropped outright.
  */
 const SELF_SCHEMES = new Set([
-  "sidetone:",
-  "hark:",
-  "page.sidetone.app:",
-  "ceo.ryan.hark:",
-  "exp+hark:",
+  "pagewell:",
+  "pagewell:",
+  "xyz.pagewell.app:",
+  "xyz.pagewell.app:",
+  "exp+pagewell:",
   "exp:",
   "exps:",
 ]);
 const DEV_LAUNCHER_HOST = "expo-development-client";
 
-/** True for URLs that point back into Hark or at the Expo dev launcher. */
+/** True for URLs that point back into Pagewell or at the Expo dev launcher. */
 export function isSelfUrl(value: string): boolean {
   try {
     const url = new URL(value);
@@ -127,7 +127,7 @@ export function linkDestinationLabel(value: string): string | null {
 
 export interface OpenBodyLinkRuntime {
   openUrl: (url: string) => Promise<unknown>;
-  /** Asks before leaving Hark; `label` is the destination host or scheme. */
+  /** Asks before leaving Pagewell; `label` is the destination host or scheme. */
   confirm: (url: string, label: string) => Promise<boolean>;
 }
 
@@ -147,9 +147,9 @@ const defaultRuntime: OpenBodyLinkRuntime = {
 };
 
 /**
- * The one policy for every link that leaves Hark (body links, push taps, the
+ * The one policy for every link that leaves Pagewell (body links, push taps, the
  * "Open link" button and web-app navigations). The URL is revalidated at tap
- * time; dangerous schemes stay blocked, links back into Hark are dropped,
+ * time; dangerous schemes stay blocked, links back into Pagewell are dropped,
  * http(s) opens directly unless `confirmHttp` is set, and any other scheme
  * (custom app links) requires an explicit user confirmation.
  */
@@ -163,7 +163,7 @@ export async function openExternalLink(
   const label = linkDestinationLabel(validated.data);
   if (!label) return false;
   if (isSelfUrl(validated.data)) {
-    console.warn(`Sidetone ignored a link back into the app (${label})`);
+    console.warn(`Pagewell ignored a link back into the app (${label})`);
     return false;
   }
   if (options.confirmHttp || !isHttpUrl(validated.data)) {

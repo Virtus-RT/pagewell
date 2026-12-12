@@ -1,4 +1,4 @@
-import type { InboxActivityDto } from "@hark/contracts";
+import type { InboxActivityDto } from "@pagewell/contracts";
 import { useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { memo, useState } from "react";

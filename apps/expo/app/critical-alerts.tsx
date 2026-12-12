@@ -1,4 +1,4 @@
-import type { CriticalAlertState } from "@hark/contracts";
+import type { CriticalAlertState } from "@pagewell/contracts";
 import * as Notifications from "expo-notifications";
 import { Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
@@ -25,9 +25,9 @@ function stateLine(state: CriticalAlertState): string | null {
         ? "Critical Alerts are on. Pages will ring when muted."
         : "Critical Alerts are on. Pages will ring through silent mode.";
     case "denied":
-      return "Critical Alerts are off. Turn them on in Settings › Notifications › Sidetone.";
+      return "Critical Alerts are off. Turn them on in Settings › Notifications › Pagewell.";
     case "unavailable":
-      return "This version of Sidetone can’t send Critical Alerts yet.";
+      return "This version of Pagewell can’t send Critical Alerts yet.";
     default:
       return null;
   }
@@ -96,7 +96,7 @@ export default function CriticalAlertsSheet() {
       ? state
       : null;
   const line = notificationsOff
-    ? "Notifications are off. Turn them on in Settings › Notifications › Sidetone first, then come back to allow Critical Alerts."
+    ? "Notifications are off. Turn them on in Settings › Notifications › Pagewell first, then come back to allow Critical Alerts."
     : shown
       ? stateLine(shown)
       : null;
@@ -134,9 +134,9 @@ export default function CriticalAlertsSheet() {
         </View>
         <View style={styles.notes}>
           <Text color="secondaryLabel" variant="footnote">
-            Sidetone only uses them for on-call pages sent to you. Every other notification keeps
+            Pagewell only uses them for on-call pages sent to you. Every other notification keeps
             your normal sound settings. You can turn them off any time in Settings › Notifications ›
-            Sidetone.
+            Pagewell.
           </Text>
           {line ? (
             <Text accessibilityLiveRegion="polite" color="secondaryLabel" variant="footnote">
@@ -150,7 +150,7 @@ export default function CriticalAlertsSheet() {
           <Stack.Toolbar.Spacer />
           {notificationsOff || shown === "denied" ? (
             <Stack.Toolbar.Button
-              accessibilityHint="Opens Sidetone in the Settings app"
+              accessibilityHint="Opens Pagewell in the Settings app"
               onPress={() => void Linking.openSettings()}
               tintColor={palette.accent}
               variant="prominent"

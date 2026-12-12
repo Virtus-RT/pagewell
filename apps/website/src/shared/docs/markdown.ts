@@ -80,8 +80,8 @@ function blockToMarkdown(block: DocBlock): string {
 /** The full documentation as markdown, mirroring the `/docs` page exactly. */
 export function docsMarkdown(): string {
   const parts: string[] = [
-    `# Sidetone — ${DOCS_TITLE}`,
-    `Sidetone documentation. HTML version: ${DOCS_URL}`,
+    `# Pagewell — ${DOCS_TITLE}`,
+    `Pagewell documentation. HTML version: ${DOCS_URL}`,
     agentPrimer(),
   ];
 
@@ -98,11 +98,11 @@ export function docsMarkdown(): string {
   return `${parts.join("\n\n")}\n`;
 }
 
-/** The /llms.txt pointer file: what Sidetone is, and where the docs live. */
+/** The /llms.txt pointer file: what Pagewell is, and where the docs live. */
 export function llmsTxt(): string {
-  return `# Sidetone
+  return `# Pagewell
 
-> Sidetone turns an HTTP request into a source-branded iPhone notification. Create a service in the
+> Pagewell turns an HTTP request into a source-branded iPhone notification. Create a service in the
 > dashboard, then POST JSON to its secret webhook URL. A Notification API sends one-shot pushes and
 > optional approval prompts; an Activity API drives a stateful Live Activity on the Lock Screen and
 > in the Dynamic Island.
@@ -113,25 +113,25 @@ ${agentPrimer()}
 
 - [Documentation](${DOCS_URL}): ${DOCS_TITLE} — quickstart, Notification API, Activity API, CLI, and coding-agent permissions.
 - [Documentation as markdown](${DOCS_MARKDOWN_URL}): the same content as plain markdown.
-- [Agent documentation](https://sidetone.page/agents.md): agent-oriented alias of the complete Markdown docs.
-- [Critical Alerts setup skill](https://sidetone.page/paging.md): standalone SKILL.md teaching any coding agent to wire free iOS Critical Alert on-call paging into an app.
-- [Coding-agent permission setup](https://sidetone.page/docs#cli-permissions): Claude Code, Codex, OpenCode V1, and OpenCode V2.
-- [Agent API OpenAPI document](https://sidetone.page/api/agent/openapi.json): every token-authenticated route with its scopes and schemas.
+- [Agent documentation](https://pagewell.xyz/agents.md): agent-oriented alias of the complete Markdown docs.
+- [Critical Alerts setup skill](https://pagewell.xyz/paging.md): standalone SKILL.md teaching any coding agent to wire free iOS Critical Alert on-call paging into an app.
+- [Coding-agent permission setup](https://pagewell.xyz/docs#cli-permissions): Claude Code, Codex, OpenCode V1, and OpenCode V2.
+- [Agent API OpenAPI document](https://pagewell.xyz/api/agent/openapi.json): every token-authenticated route with its scopes and schemas.
 
 ## Product
 
-- [Home](https://sidetone.page/): product overview and webhook example.
-- [Sidetone for iPhone](https://apps.apple.com/us/app/id6794121509): required iOS app.
-- [Source](https://github.com/R44VC0RP/sidetone): Sidetone website, iOS app, CLI, and agent skill.
+- [Home](https://pagewell.xyz/): product overview and webhook example.
+- [Pagewell for iPhone](https://pagewell.xyz): required iOS app.
+- [Source](https://github.com/Virtus-RT/pagewell): Pagewell website, iOS app, CLI, and agent skill.
 
 ## Agent tools
 
-- [Remote MCP server](https://sidetone.page/docs#mcp): \`https://sidetone.page/mcp\`, OAuth sign-in.
-- [sidetone](https://www.npmjs.com/package/sidetone): CLI for notifications, approvals, replies, Live Activities, scheduled alarms, and webhook services.
+- [Remote MCP server](https://pagewell.xyz/docs#mcp): \`https://pagewell.xyz/mcp\`, OAuth sign-in.
+- [pagewell](https://www.npmjs.com/package/pagewell): CLI for notifications, approvals, replies, Live Activities, scheduled alarms, and webhook services.
 
 ## Notes
 
-- Webhook API requests are authenticated by the token in the URL; sidetone uses a scoped agent token. Treat both as credentials.
-- Sidetone is free. Interactive responses, response callbacks, Live Activities, web apps, teams, and on-call work on both the webhook and agent APIs.
+- Webhook API requests are authenticated by the token in the URL; pagewell uses a scoped agent token. Treat both as credentials.
+- Pagewell is free. Interactive responses, response callbacks, Live Activities, web apps, teams, and on-call work on both the webhook and agent APIs.
 `;
 }

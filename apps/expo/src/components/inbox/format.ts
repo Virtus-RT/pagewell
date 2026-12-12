@@ -1,4 +1,4 @@
-import type { InboxActivityKind, InboxProjectSummaryDto } from "@hark/contracts";
+import type { InboxActivityKind, InboxProjectSummaryDto } from "@pagewell/contracts";
 import type { SFSymbol } from "expo-symbols";
 import type { RequestAnswer, RequestOutcome } from "../../lib/inbox-cache";
 

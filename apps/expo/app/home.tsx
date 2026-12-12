@@ -1,4 +1,4 @@
-import type { CriticalAlertState, EventDto, PendingTeamInviteDto } from "@hark/contracts";
+import type { CriticalAlertState, EventDto, PendingTeamInviteDto } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Redirect, router, Stack } from "expo-router";
@@ -46,7 +46,7 @@ type RegistrationState = "idle" | "working" | "registered" | "error";
 
 /** Recent Deliveries refresh while Set Up is open. */
 const EVENTS_POLL_MS = 10_000;
-/** How far the "Hark" wordmark grows with Dynamic Type next to its fixed dot. */
+/** How far the "Pagewell" wordmark grows with Dynamic Type next to its fixed dot. */
 const WORDMARK_MAX_SCALE = 1.4;
 
 /**
@@ -277,7 +277,7 @@ export default function SetUpScreen() {
         : null;
   const notificationsSubtitle =
     permission === "denied"
-      ? "Notifications are off. Turn them on in Settings › Notifications › Sidetone."
+      ? "Notifications are off. Turn them on in Settings › Notifications › Pagewell."
       : ready
         ? `On. This ${deviceNoun} is registered.`
         : paging
@@ -302,11 +302,11 @@ export default function SetUpScreen() {
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <List onRefresh={() => void onRefresh()} reading refreshing={refreshing}>
-        <View accessibilityLabel="Sidetone" accessible style={styles.wordmark}>
+        <View accessibilityLabel="Pagewell" accessible style={styles.wordmark}>
           <View style={styles.dot} />
           {/* The dot doesn't scale, so the wordmark grows only so far. */}
           <Text maxFontSizeMultiplier={WORDMARK_MAX_SCALE} variant="brandMark">
-            Sidetone
+            Pagewell
           </Text>
         </View>
         <Text
@@ -368,7 +368,7 @@ export default function SetUpScreen() {
         */}
         {permission === "denied" ? (
           <Button
-            accessibilityHint="Opens Sidetone. Nothing can notify this device until notifications are on."
+            accessibilityHint="Opens Pagewell. Nothing can notify this device until notifications are on."
             onPress={() => {
               continueWithoutNotifications();
               router.replace("/inbox");

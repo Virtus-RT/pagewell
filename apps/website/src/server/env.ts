@@ -2,7 +2,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
 
-const DEV_SECRET = "hark-insecure-dev-secret-change-me";
+const DEV_SECRET = "pagewell-insecure-dev-secret-change-me";
 
 /** Compose passes absent optional values as empty strings. */
 const optionalSetting = <T extends z.ZodType>(schema: T) =>
@@ -11,19 +11,19 @@ const optionalSetting = <T extends z.ZodType>(schema: T) =>
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(8787),
-  /** SQLite file path. Production containers should point this at /data/hark.sqlite. */
-  DATABASE_URL: z.string().min(1).default("./data/hark.sqlite"),
+  /** SQLite file path. Production containers should point this at /data/pagewell.sqlite. */
+  DATABASE_URL: z.string().min(1).default("./data/pagewell.sqlite"),
   /** Public origin the browser uses. In dev this is the Vite server, which proxies /api. */
   APP_URL: z.url().default("http://localhost:5173"),
   /**
    * Earlier public origins (comma-separated) that keep serving the API,
    * webhooks, MCP and discovery documents. Browser page loads on them
-   * redirect to APP_URL. Production: https://hark.ryan.ceo.
+   * redirect to APP_URL. Production: https://pagewell.xyz.
    */
   LEGACY_APP_URLS: z.string().trim().optional(),
   /**
-   * `iss` of Hark passes. Web apps verify it, so it stays fixed when APP_URL
-   * moves. Defaults to APP_URL's origin. Production: https://hark.ryan.ceo.
+   * `iss` of Pagewell passes. Web apps verify it, so it stays fixed when APP_URL
+   * moves. Defaults to APP_URL's origin. Production: https://pagewell.xyz.
    */
   APP_PASS_ISSUER: z.url().optional(),
   BETTER_AUTH_SECRET: z.string().min(16).default(DEV_SECRET),
@@ -32,7 +32,7 @@ const envSchema = z.object({
   /** Sign in with Apple Services ID used by the web OAuth flow. */
   APPLE_SIGN_IN_SERVICE_ID: z.string().optional(),
   /** Native App ID / bundle identifier. This is also the native token audience. */
-  APPLE_SIGN_IN_BUNDLE_ID: z.string().min(1).default("ceo.ryan.hark"),
+  APPLE_SIGN_IN_BUNDLE_ID: z.string().min(1).default("xyz.pagewell.app"),
   /** Earlier native App IDs / bundle identifiers (comma-separated) accepted during migration. */
   LEGACY_APPLE_SIGN_IN_BUNDLE_IDS: z.string().trim().optional(),
   APPLE_SIGN_IN_KEY_ID: z.string().optional(),
@@ -44,12 +44,12 @@ const envSchema = z.object({
   APNS_KEY_ID: z.string().optional(),
   APPLE_TEAM_ID: z.string().optional(),
   APNS_PRIVATE_KEY: z.string().optional(),
-  APNS_BUNDLE_ID: z.string().min(1).default("ceo.ryan.hark"),
+  APNS_BUNDLE_ID: z.string().min(1).default("xyz.pagewell.app"),
   /** Earlier iOS bundle identifiers (comma-separated) kept active for APNs topics and AASA. */
   LEGACY_APNS_BUNDLE_IDS: z.string().trim().optional(),
   APNS_ENVIRONMENT: z.enum(["sandbox", "production"]).default("sandbox"),
   /**
-   * Optional Hark webhook URL (a service on the operator's account) that gets
+   * Optional Pagewell webhook URL (a service on the operator's account) that gets
    * server errors and agent feedback (lib/ops.ts). Unset sends nothing.
    */
   OPS_WEBHOOK_URL: z.preprocess((value) => (value === "" ? undefined : value), z.url().optional()),
@@ -78,7 +78,7 @@ const envSchema = z.object({
   ATTACHMENTS_REGION: optionalSetting(z.string()),
   /** s3 only: optional S3-compatible endpoint URL (e.g. https://s3.us-east-1.storage.sh). */
   ATTACHMENTS_ENDPOINT: optionalSetting(z.string()),
-  /** s3 only: the hark-attachments IAM user's key (SSM SecureStrings). */
+  /** s3 only: the pagewell-attachments IAM user's key (SSM SecureStrings). */
   ATTACHMENTS_ACCESS_KEY_ID: optionalSetting(z.string()),
   ATTACHMENTS_SECRET_ACCESS_KEY: optionalSetting(z.string()),
   /**
@@ -98,7 +98,7 @@ if (!parsed.success) {
 
 function defaultAttachmentsDir(databaseUrl: string): string {
   // An in-memory database (tests) has no folder to sit next to.
-  if (databaseUrl === ":memory:") return join(tmpdir(), `hark-attachments-${process.pid}`);
+  if (databaseUrl === ":memory:") return join(tmpdir(), `pagewell-attachments-${process.pid}`);
   return join(dirname(resolve(databaseUrl)), "attachments");
 }
 

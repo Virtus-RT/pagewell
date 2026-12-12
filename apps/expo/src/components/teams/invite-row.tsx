@@ -1,4 +1,4 @@
-import type { TeamInviteDto } from "@hark/contracts";
+import type { TeamInviteDto } from "@pagewell/contracts";
 import { SymbolView } from "expo-symbols";
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";

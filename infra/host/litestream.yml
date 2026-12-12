@@ -1,4 +1,4 @@
-# Continuous replication of the Hark database to the backups bucket.
+# Continuous replication of the Pagewell database to the backups bucket.
 # Litestream expands ${VAR} from the container environment (set by compose.yaml).
 snapshot:
   interval: 24h
@@ -14,9 +14,9 @@ retention:
 l0-retention-check-interval: 10m
 
 dbs:
-  - path: /data/hark.sqlite
+  - path: /data/pagewell.sqlite
     replica:
       type: s3
       bucket: ${LITESTREAM_BUCKET}
-      path: hark.sqlite
+      path: pagewell.sqlite
       region: ${AWS_REGION}

@@ -110,12 +110,12 @@ import {
 } from "./interactions";
 import { handleNotificationWithdrawalTask } from "./notification-withdrawals";
 
-const QUEUE_KEY = "hark.interaction.responseQueue.v1";
+const QUEUE_KEY = "pagewell.interaction.responseQueue.v1";
 const DIGEST = "a".repeat(64);
 
 function approvalResponse(interactionId: string) {
   return {
-    actionIdentifier: "HARK_APPROVE",
+    actionIdentifier: "PAGEWELL_APPROVE",
     notification: {
       request: { content: { data: { interactionId, actionDigest: DIGEST } } },
     },
@@ -124,7 +124,7 @@ function approvalResponse(interactionId: string) {
 
 function credentialResponse(interactionId: string) {
   return {
-    actionIdentifier: "HARK_APPROVE",
+    actionIdentifier: "PAGEWELL_APPROVE",
     notification: {
       request: {
         content: {
@@ -211,13 +211,13 @@ describe("notification tap destinations", () => {
   );
 
   it.each([
-    "hark://web/app_12345678?url=/x",
-    "ceo.ryan.hark://notification/evt_1",
-    "exp+hark://expo-development-client/?url=http://10.0.0.1:8081",
+    "pagewell://web/app_12345678?url=/x",
+    "xyz.pagewell.app://notification/evt_1",
+    "exp+pagewell://expo-development-client/?url=http://10.0.0.1:8081",
     "exp://10.0.0.1:8081",
     "exps://example.com",
     "example-app://expo-development-client/?url=http://10.0.0.1:8081",
-  ])("never re-enters Hark from a tap URL: %s", async (url) => {
+  ])("never re-enters Pagewell from a tap URL: %s", async (url) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await handleNotificationResponse(defaultResponse(url));
     expect(Alert.alert).not.toHaveBeenCalled();
@@ -384,7 +384,7 @@ describe("asks", () => {
 
   it("answers an ask from the lock screen through the same queue", async () => {
     state.store.set(DEVICE_ID_KEY, "dev_1");
-    await handleNotificationResponse(askResponse("HARK_YES", { interactionKind: "yes_no" }));
+    await handleNotificationResponse(askResponse("PAGEWELL_YES", { interactionKind: "yes_no" }));
     expect(state.submissions).toEqual([
       { id: "int_ask", input: { action: "yes", actionDigest: DIGEST, deviceId: "dev_1" } },
     ]);
@@ -486,7 +486,7 @@ describe("on-call pages", () => {
     pageId: "page_1",
     teamId: "team_1",
     groupName: "Platform",
-    categoryId: "HARK_PAGE_V1",
+    categoryId: "PAGEWELL_PAGE_V1",
     responseToken: TOKEN,
     appId: "app_previewstatus",
     url: "https://status.example.com/incidents/1",
@@ -504,7 +504,7 @@ describe("on-call pages", () => {
   });
 
   it("asks before escalating from the notification action", async () => {
-    await handleNotificationResponse(pageResponse("HARK_ESCALATE"));
+    await handleNotificationResponse(pageResponse("PAGEWELL_ESCALATE"));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/pages/[id]",
       params: { id: "page_1", intent: "escalate" },
@@ -514,27 +514,27 @@ describe("on-call pages", () => {
 
   it("acknowledges with the response token without a session", async () => {
     state.cookie = undefined;
-    await handleNotificationResponse(pageResponse("HARK_ACKNOWLEDGE"));
+    await handleNotificationResponse(pageResponse("PAGEWELL_ACKNOWLEDGE"));
     expect(state.pageAcks).toEqual([{ id: "page_1", responseToken: TOKEN }]);
-    expect(state.store.get("hark.page.ackQueue.v1")).toBeUndefined();
+    expect(state.store.get("pagewell.page.ackQueue.v1")).toBeUndefined();
     expect(router.push).not.toHaveBeenCalled();
   });
 
   it("keeps an acknowledgement queued while offline and drops it once claimed", async () => {
     state.pageAckError = new Error("offline");
-    await handleNotificationResponse(pageResponse("HARK_ACKNOWLEDGE"));
-    expect(JSON.parse(state.store.get("hark.page.ackQueue.v1") ?? "[]")).toEqual([
+    await handleNotificationResponse(pageResponse("PAGEWELL_ACKNOWLEDGE"));
+    expect(JSON.parse(state.store.get("pagewell.page.ackQueue.v1") ?? "[]")).toEqual([
       { pageId: "page_1", responseToken: TOKEN },
     ]);
 
     state.pageAckError = new (ApiError as unknown as new (status: number) => Error)(409);
     await flushPageAcknowledgements();
     expect(state.pageAcks).toHaveLength(2);
-    expect(state.store.get("hark.page.ackQueue.v1")).toBeUndefined();
+    expect(state.store.get("pagewell.page.ackQueue.v1")).toBeUndefined();
   });
 
   it("opens team invite links in the join screen", async () => {
-    await handleNotificationResponse(defaultResponse("hark://join/abc123"));
+    await handleNotificationResponse(defaultResponse("pagewell://join/abc123"));
     expect(router.push).toHaveBeenCalledWith({
       pathname: "/join/[code]",
       params: { code: "abc123" },

@@ -1,4 +1,4 @@
-import { MAX_PROJECTS_PER_ACCOUNT, normalizeProjectName } from "@hark/contracts";
+import { MAX_PROJECTS_PER_ACCOUNT, normalizeProjectName } from "@pagewell/contracts";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { project } from "../db/schema";

@@ -2,37 +2,37 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 
 /**
  * Critical Alerts need an entitlement Apple grants on request. Apple assigned
- * it to the team and the `ceo.ryan.hark` App ID has the capability (December
- * 2026), so every EAS build profile sets `HARK_CRITICAL_ALERTS=1` (`env` in
+ * it to the team and the `xyz.pagewell.app` App ID has the capability (December
+ * 2026), so every EAS build profile sets `PAGEWELL_CRITICAL_ALERTS=1` (`env` in
  * eas.json). A build made without the flag leaves the entitlement out and the
  * app never offers the prompt.
  */
-const criticalAlerts = process.env.HARK_CRITICAL_ALERTS === "1";
+const criticalAlerts = process.env.PAGEWELL_CRITICAL_ALERTS === "1";
 
 /**
- * Universal links for invites: `https://hark.fyi/join/<code>` opens the app
+ * Universal links for invites: `https://pagewell.xyz/join/<code>` opens the app
  * instead of Safari. Needs the Associated Domains capability on the
- * `ceo.ryan.hark` App ID and the site's apple-app-site-association file, so
- * it is off until `HARK_ASSOCIATED_DOMAINS=1` is set in eas.json. The app
+ * `xyz.pagewell.app` App ID and the site's apple-app-site-association file, so
+ * it is off until `PAGEWELL_ASSOCIATED_DOMAINS=1` is set in eas.json. The app
  * accepts those links in every build (the invite page's Smart App Banner
  * hands them over too); this flag only adds the entitlement.
  */
-const associatedDomains = process.env.HARK_ASSOCIATED_DOMAINS === "1";
-const bundleIdentifier = process.env.HARK_IOS_BUNDLE_ID?.trim() || "ceo.ryan.hark";
+const associatedDomains = process.env.PAGEWELL_ASSOCIATED_DOMAINS === "1";
+const bundleIdentifier = process.env.PAGEWELL_IOS_BUNDLE_ID?.trim() || "xyz.pagewell.app";
 
 export default ({ config: _config }: ConfigContext): ExpoConfig => ({
-  name: "Sidetone",
-  slug: "hark",
+  name: "Pagewell",
+  slug: "pagewell",
   version: "1.4.2",
   icon: "./assets/icon.png",
-  scheme: ["sidetone", "hark"],
+  scheme: "pagewell",
   orientation: "portrait",
   userInterfaceStyle: "light",
   platforms: ["ios"],
   ios: {
     bundleIdentifier,
-    ...(process.env.HARK_IOS_BUILD_NUMBER
-      ? { buildNumber: process.env.HARK_IOS_BUILD_NUMBER }
+    ...(process.env.PAGEWELL_IOS_BUILD_NUMBER
+      ? { buildNumber: process.env.PAGEWELL_IOS_BUILD_NUMBER }
       : {}),
     // iOS 26 is the minimum: the app is built on the system's Liquid Glass
     // controls. The widget extension reads this value too (it links pods).
@@ -40,13 +40,7 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
     usesAppleSignIn: true,
     ...(associatedDomains
       ? {
-          associatedDomains: [
-            "applinks:sidetone.page",
-            "applinks:www.sidetone.page",
-            "applinks:hark.fyi",
-            "applinks:www.hark.fyi",
-            "applinks:hark.ryan.ceo",
-          ],
+          associatedDomains: ["applinks:pagewell.xyz", "applinks:www.pagewell.xyz"],
         }
       : {}),
     icon: "./assets/icon.png",
@@ -164,14 +158,14 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
         enableBackgroundRemoteNotifications: true,
         // Alarm sounds for on-call pages (28 s mono 44.1 kHz ima4, under the 30 s iOS limit).
         sounds: [
-          "./assets/sounds/hark-page.caf",
-          "./assets/sounds/hark-beacon.caf",
-          "./assets/sounds/hark-pager.caf",
-          "./assets/sounds/hark-sonar.caf",
-          "./assets/sounds/hark-radar.caf",
-          "./assets/sounds/hark-klaxon.caf",
-          "./assets/sounds/hark-chime-rise.caf",
-          "./assets/sounds/hark-wind-chimes.caf",
+          "./assets/sounds/pagewell-page.caf",
+          "./assets/sounds/pagewell-beacon.caf",
+          "./assets/sounds/pagewell-pager.caf",
+          "./assets/sounds/pagewell-sonar.caf",
+          "./assets/sounds/pagewell-radar.caf",
+          "./assets/sounds/pagewell-klaxon.caf",
+          "./assets/sounds/pagewell-chime-rise.caf",
+          "./assets/sounds/pagewell-wind-chimes.caf",
         ],
       },
     ],
@@ -179,7 +173,7 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
     [
       "expo-splash-screen",
       {
-        backgroundColor: "#035B49",
+        backgroundColor: "#FAF9F5",
       },
     ],
     [
@@ -199,19 +193,27 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
         frequentUpdates: true,
       },
     ],
-    [
-      "@bacons/apple-targets",
-      {
-        appleTeamId: process.env.APPLE_TEAM_ID ?? "9G68SMNHEU",
-      },
-    ],
+    ...(process.env.APPLE_TEAM_ID
+      ? [
+          [
+            "@bacons/apple-targets",
+            {
+              appleTeamId: process.env.APPLE_TEAM_ID,
+            },
+          ] as [string, { appleTeamId: string }],
+        ]
+      : ["@bacons/apple-targets"]),
     "./plugins/with-ios-aps-environment",
   ],
   extra: {
     /** Read by the app to decide whether to offer the Critical Alerts prompt. */
     criticalAlerts,
-    eas: {
-      projectId: process.env.EAS_PROJECT_ID ?? "0fce08a7-f312-4b58-a907-85a648113946",
-    },
+    ...(process.env.EAS_PROJECT_ID
+      ? {
+          eas: {
+            projectId: process.env.EAS_PROJECT_ID,
+          },
+        }
+      : {}),
   },
 });

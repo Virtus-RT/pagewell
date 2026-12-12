@@ -1,4 +1,4 @@
-import type { InboundFormat } from "@hark/contracts";
+import type { InboundFormat } from "@pagewell/contracts";
 
 /**
  * What an adapter is given. Adapters are pure: no I/O, no clock, no
@@ -47,10 +47,10 @@ export type InboundResult =
   | { kind: "ignored"; reason: string };
 
 export interface InboundAdapter {
-  format: Exclude<InboundFormat, "hark">;
+  format: Exclude<InboundFormat, "pagewell">;
   /**
    * `true` only on unambiguous signs of this tool (its headers or its payload
-   * shape). Must never throw, and must be `false` for Hark's own JSON
+   * shape). Must never throw, and must be `false` for Pagewell's own JSON
    * (`{ "body": "...", "title": "..." }`).
    */
   matches(request: InboundRequest): boolean;

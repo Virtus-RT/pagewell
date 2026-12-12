@@ -1,4 +1,4 @@
-import type { InboxNotificationDetailDto } from "@hark/contracts";
+import type { InboxNotificationDetailDto } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import {
   Redirect,
@@ -300,7 +300,7 @@ function NotificationContent({ notification }: { notification: InboxNotification
       />
 
       {app ? (
-        <Section footer="Signs you in with Sidetone. No password needed.">
+        <Section footer="Signs you in with Pagewell. No password needed.">
           <Cell style={styles.appCell}>
             <View
               accessibilityLabel={spoken(app.name, appDestinationLabel(app.origin, url))}
@@ -316,7 +316,7 @@ function NotificationContent({ notification }: { notification: InboxNotification
               </View>
             </View>
             <Button
-              accessibilityHint="Opens the app signed in with Sidetone"
+              accessibilityHint="Opens the app signed in with Pagewell"
               onPress={() => openWebApp(app.id, url ?? undefined)}
               size="large"
               title={`Open ${app.name}`}

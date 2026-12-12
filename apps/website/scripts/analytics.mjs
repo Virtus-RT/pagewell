@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * Read-only product analytics reader for the Hark SQLite database.
+ * Read-only product analytics reader for the Pagewell SQLite database.
  *
  * Usage (local):      node scripts/analytics.mjs summary
- * Usage (container):  docker compose exec hark node scripts/analytics.mjs summary
+ * Usage (container):  docker compose exec pagewell node scripts/analytics.mjs summary
  *
  * Every subcommand prints JSON to stdout. The database is opened read-only, so
  * this script can never mutate product data.
  */
 import Database from "better-sqlite3";
 
-const USAGE = `hark analytics (read-only)
+const USAGE = `pagewell analytics (read-only)
 
 Usage: node scripts/analytics.mjs <command> [flags]
 
@@ -33,7 +33,7 @@ Commands:
   names                       Event names present in the database
 
 Flags:
-  --db <path>   SQLite file (default: $DATABASE_URL or ./data/hark.sqlite)
+  --db <path>   SQLite file (default: $DATABASE_URL or ./data/pagewell.sqlite)
   --days <n>    Lookback window in days where supported
   --limit <n>   Row cap where supported
   --json        Accepted for symmetry; output is always JSON
@@ -86,7 +86,7 @@ function msAgo(days) {
 }
 
 function open(flags) {
-  const file = flags.db ?? process.env.DATABASE_URL ?? "./data/hark.sqlite";
+  const file = flags.db ?? process.env.DATABASE_URL ?? "./data/pagewell.sqlite";
   if (file === ":memory:") fail("Refusing to report on an in-memory database");
   try {
     const database = new Database(file, { readonly: true, fileMustExist: true });

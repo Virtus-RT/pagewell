@@ -1,4 +1,4 @@
-import { API_ERROR_CODE_CONSENT_REQUIRED, type AppDto } from "@hark/contracts";
+import { API_ERROR_CODE_CONSENT_REQUIRED, type AppDto } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Stack, useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -56,11 +56,11 @@ const edgeToEdgeApps = new Set<string>();
 const stripColors = new Map<string, string>();
 
 /**
- * A web app, signed in with a Hark pass (DESIGN.md 5.11).
+ * A web app, signed in with a Pagewell pass (DESIGN.md 5.11).
  *
  * iPhone and compact windows keep the chromeless contract web-app authors
  * build for: no header, a status strip in the page's colour, a two-finger
- * hold for the Hark menu, the left-edge swipe walking page history first.
+ * hold for the Pagewell menu, the left-edge swipe walking page history first.
  * The first opens teach the gesture with a Liquid Glass hint.
  *
  * iPad regular windows get the native navigation bar in the page's colour
@@ -82,7 +82,7 @@ export default function WebAppScreen() {
   const [app, setApp] = useState<AppDto | null>(() => cachedApp(id) ?? null);
   const [phase, setPhase] = useState<Phase>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  // The app is gone (404): trying again can't help, only Back to Hark.
+  // The app is gone (404): trying again can't help, only Back to Pagewell.
   const [removed, setRemoved] = useState(false);
   // "Signing you in…" stays over the web view until its first page has
   // loaded, so opening an app never shows a blank page.
@@ -95,7 +95,7 @@ export default function WebAppScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   // Safari's rule: a page that sets viewport-fit=cover draws under the status
   // bar and home indicator and handles the edges with env(safe-area-inset-*).
-  // Other pages keep Hark's status strip and the system's insets.
+  // Other pages keep Pagewell's status strip and the system's insets.
   const [edgeToEdge, setEdgeToEdge] = useState(() => edgeToEdgeApps.has(id));
 
   const close = useCallback(() => backOr("/apps"), []);
@@ -162,7 +162,7 @@ export default function WebAppScreen() {
     void start();
   }, [start]);
 
-  // Stable page actions, shared by the iPad bar, the Hark menu and ⌘ keys.
+  // Stable page actions, shared by the iPad bar, the Pagewell menu and ⌘ keys.
   const goBack = useCallback(() => webView.current?.goBack(), []);
   const goForward = useCallback(() => webView.current?.goForward(), []);
   const reload = useCallback(() => webView.current?.reload(), []);
@@ -193,7 +193,7 @@ export default function WebAppScreen() {
   );
 
   // The left-edge swipe walks back through the page's history first and only
-  // returns to Hark once the web view is on its first page.
+  // returns to Pagewell once the web view is on its first page.
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: !canGoBack });
   }, [canGoBack, navigation]);
@@ -244,7 +244,7 @@ export default function WebAppScreen() {
     if (!app) return;
     Alert.alert(
       `Stop Signing In to ${app.name}?`,
-      `Sidetone will stop sending passes to ${new URL(app.origin).host}. Its saved data on this ${deviceNoun} is cleared too.`,
+      `Pagewell will stop sending passes to ${new URL(app.origin).host}. Its saved data on this ${deviceNoun} is cleared too.`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -271,7 +271,7 @@ export default function WebAppScreen() {
     );
   }, [app, close, simulatorPreview]);
 
-  // The Hark menu: a two-finger hold on the page (or VoiceOver's action on
+  // The Pagewell menu: a two-finger hold on the page (or VoiceOver's action on
   // the status strip). On iPad the same actions live in the bar; a hold there
   // shows this sheet as a centred popover.
   const showMenu = () => {
@@ -279,9 +279,9 @@ export default function WebAppScreen() {
     ActionSheetIOS.showActionSheetWithOptions(
       {
         title: app.name,
-        message: `Signed in with Sidetone on ${new URL(app.origin).host}`,
+        message: `Signed in with Pagewell on ${new URL(app.origin).host}`,
         options: [
-          "Back to Sidetone",
+          "Back to Pagewell",
           "Reload",
           "Open in Safari",
           "App Info",
@@ -352,7 +352,7 @@ export default function WebAppScreen() {
   };
 
   // Every top-frame exit is confirmed with its destination; links back into
-  // Hark are dropped by the shared link policy.
+  // Pagewell are dropped by the shared link policy.
   const openOutside = (url: string) => {
     if (!app) return;
     const appName = app.name;
@@ -367,7 +367,7 @@ export default function WebAppScreen() {
             Alert.alert(
               web ? `This Link Leaves ${appName}` : "Open in Another App?",
               web
-                ? `It opens ${label} in Safari. Your Sidetone sign-in stays with ${signInHost}.`
+                ? `It opens ${label} in Safari. Your Pagewell sign-in stays with ${signInHost}.`
                 : `${appName} wants to open ${target}`,
               [
                 { text: `Stay in ${appName}`, style: "cancel", onPress: () => resolve(false) },
@@ -431,8 +431,8 @@ export default function WebAppScreen() {
           // Everyone else opens the menu with a two-finger hold on the page.
           <View
             accessibilityActions={[{ name: "activate" }]}
-            accessibilityHint="Shows Sidetone options"
-            accessibilityLabel="Sidetone menu"
+            accessibilityHint="Shows Pagewell options"
+            accessibilityLabel="Pagewell menu"
             accessibilityRole="button"
             accessible
             onAccessibilityAction={(event) => {
@@ -447,8 +447,8 @@ export default function WebAppScreen() {
             VoiceOver; people open the menu with a two-finger hold on the page.
           */
           <Pressable
-            accessibilityHint="Shows Sidetone options"
-            accessibilityLabel="Sidetone menu"
+            accessibilityHint="Shows Pagewell options"
+            accessibilityLabel="Pagewell menu"
             accessibilityRole="button"
             delayLongPress={400}
             onLongPress={showMenu}
@@ -459,7 +459,7 @@ export default function WebAppScreen() {
         <WebView
           allowsBackForwardNavigationGestures={canGoBack}
           allowsInlineMediaPlayback
-          applicationNameForUserAgent="Sidetone"
+          applicationNameForUserAgent="Pagewell"
           // Edge to edge, WebKit gets the real safe area, so the page's
           // env(safe-area-inset-*) values are the device's, not 0.
           automaticallyAdjustContentInsets={!edgeToEdge}

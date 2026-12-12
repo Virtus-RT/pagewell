@@ -15,7 +15,7 @@ import {
   interactionResponseSchema,
   liveActivityInteractionResponseSchema,
   normalizeProjectName,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";

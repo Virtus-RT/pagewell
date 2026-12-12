@@ -1,4 +1,4 @@
-import type { AskAttachmentDto } from "@hark/contracts";
+import type { AskAttachmentDto } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { File } from "expo-file-system";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
@@ -401,7 +401,7 @@ function ImagePage({
       <View style={[styles.page, { width, height }]}>
         {broken ? (
           <EmptyState
-            message="The file isn’t a picture Sidetone can show. Share it to open it elsewhere."
+            message="The file isn’t a picture Pagewell can show. Share it to open it elsewhere."
             symbol="photo"
             title="Couldn’t Show Picture"
           />
@@ -563,9 +563,9 @@ function VideoFile({
  * nothing but that file allowed to load (SPEC 6.3, 7). Nothing inside it
  * navigates or opens anything on its own (AR1-06): every URL passes the
  * origin whitelist, because react-native-webview hands any URL that fails
- * it straight to the system (Safari, or Hark's own scheme); this handler
+ * it straight to the system (Safari, or Pagewell's own scheme); this handler
  * decides instead. The file loads; an http(s) link the person taps is
- * offered through Hark's confirmed link path with its real address; any
+ * offered through Pagewell's confirmed link path with its real address; any
  * other scheme, and any navigation nobody tapped, goes nowhere.
  */
 function PdfPage({ attachment }: { attachment: AskAttachmentDto }) {

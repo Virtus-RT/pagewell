@@ -59,7 +59,7 @@ beforeAll(async () => {
     userId: "user_inbox",
     name: "Release agent",
     tokenHash: "token-hash",
-    prefix: "hark_inbox",
+    prefix: "pagewell_inbox",
     scopes: ["notifications:send"],
     createdAt: now,
   });

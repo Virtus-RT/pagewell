@@ -6,7 +6,7 @@ import type {
   TeamInviteDto,
   TeamMemberDto,
   TeamRole,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { useCallback, useEffect, useId, useState } from "react";
 import { api } from "../../lib/api";
 import { canManage, ROLE_LABELS, withArticle } from "../../lib/teams";
@@ -219,7 +219,7 @@ export function MembersSection({
               {nameList(unreachable.map((member) => member.name))}
             </span>{" "}
             {unreachable.length === 1 ? "has" : "have"} no iPhone signed in, so a page can't ring{" "}
-            {unreachable.length === 1 ? "them" : "any of them"}. They need Sidetone on their iPhone,
+            {unreachable.length === 1 ? "them" : "any of them"}. They need Pagewell on their iPhone,
             signed in with the account that joined this team.
           </span>
         </p>
@@ -262,7 +262,7 @@ export function MembersSection({
                     loading={ringer.busy}
                     onClick={() => void ringer.start(ringGroup.id)}
                     size="sm"
-                    title={hasPhone ? undefined : "Sign in to Sidetone on your iPhone first"}
+                    title={hasPhone ? undefined : "Sign in to Pagewell on your iPhone first"}
                     variant="secondary"
                   >
                     {ringer.ring.stage === "ringing" ? "Ringing…" : "Ring me"}
@@ -454,7 +454,7 @@ function InviteModal({
     >
       <form className="space-y-4" id={formId} onSubmit={submit}>
         <Field
-          hint="If they already use Sidetone, their iPhone gets a notification too."
+          hint="If they already use Pagewell, their iPhone gets a notification too."
           htmlFor={emailId}
           label="Email"
           optional

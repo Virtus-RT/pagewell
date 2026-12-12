@@ -1,4 +1,4 @@
-import type { OncallGroupDto, OncallPersonDto, TeamMemberDto } from "@hark/contracts";
+import type { OncallGroupDto, OncallPersonDto, TeamMemberDto } from "@pagewell/contracts";
 import { Fragment } from "react";
 import { AvatarStack, Badge, Chip, cn } from "../../ui";
 import { durationLabel, firstName, nameList, relativeFuture } from "../DashboardKit";
@@ -139,7 +139,7 @@ export function ladderRules(
   if (loops > 0) {
     rules.push({
       kind: "repeat",
-      text: `Still nobody after the last step? Sidetone waits ${wait} and starts again from step 1${
+      text: `Still nobody after the last step? Pagewell waits ${wait} and starts again from step 1${
         loops === 1 ? ", once." : `, up to ${loops} times.`
       }`,
     });

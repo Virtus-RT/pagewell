@@ -2,7 +2,7 @@ import Intents
 import UIKit
 import UserNotifications
 
-/// Rewrites incoming Hark pushes into iOS communication notifications.
+/// Rewrites incoming Pagewell pushes into iOS communication notifications.
 ///
 /// The server sends (via the Expo Push Service) a payload whose `data` object
 /// carries `sourceName`, `avatarUrl`, `conversationId`, etc. On iOS, Expo
@@ -47,11 +47,11 @@ final class NotificationService: UNNotificationServiceExtension {
     }
 
     guard
-      let data = Self.extractHarkData(from: request.content.userInfo),
+      let data = Self.extractPagewellData(from: request.content.userInfo),
       let sourceName = data["sourceName"] as? String,
       !sourceName.isEmpty
     else {
-      // Not a Hark communication payload — deliver unchanged.
+      // Not a Pagewell communication payload — deliver unchanged.
       completeOnce(with: content)
       return
     }
@@ -59,7 +59,7 @@ final class NotificationService: UNNotificationServiceExtension {
     let conversationId =
       (data["conversationId"] as? String)
       ?? (data["serviceId"] as? String)
-      ?? "hark"
+      ?? "pagewell"
     let avatarUrl = (data["avatarUrl"] as? String).flatMap(URL.init(string:))
 
     downloadAvatar(avatarUrl) { [weak self] avatar in
@@ -81,7 +81,7 @@ final class NotificationService: UNNotificationServiceExtension {
 
   /// Expo delivers the push message's `data` dictionary at `userInfo["body"]`.
   /// Accepts that envelope first, a JSON string variant, then top-level keys.
-  static func extractHarkData(from userInfo: [AnyHashable: Any]) -> [String: Any]? {
+  static func extractPagewellData(from userInfo: [AnyHashable: Any]) -> [String: Any]? {
     if let body = userInfo["body"] as? [String: Any], body["sourceName"] != nil {
       return body
     }
@@ -106,7 +106,7 @@ final class NotificationService: UNNotificationServiceExtension {
 
   // MARK: - On-call pages
 
-  static let pageCategoryId = "HARK_PAGE_V1"
+  static let pageCategoryId = "PAGEWELL_PAGE_V1"
 
   /// Page ID of an on-call page alert (not the silent `page.claimed` command).
   static func pageId(from userInfo: [AnyHashable: Any]) -> String? {
@@ -184,14 +184,14 @@ final class NotificationService: UNNotificationServiceExtension {
     conversationId: String,
     avatar: INImage?
   ) {
-    let handle = INPersonHandle(value: "hark:\(conversationId)", type: .unknown)
+    let handle = INPersonHandle(value: "pagewell:\(conversationId)", type: .unknown)
     let sender = INPerson(
       personHandle: handle,
       nameComponents: nil,
       displayName: sourceName,
       image: avatar,
       contactIdentifier: nil,
-      customIdentifier: "hark:\(conversationId)"
+      customIdentifier: "pagewell:\(conversationId)"
     )
 
     let intent = INSendMessageIntent(
@@ -200,7 +200,7 @@ final class NotificationService: UNNotificationServiceExtension {
       content: content.body,
       speakableGroupName: nil,
       conversationIdentifier: conversationId,
-      serviceName: "Sidetone",
+      serviceName: "Pagewell",
       sender: sender,
       attachments: nil
     )
@@ -215,7 +215,7 @@ final class NotificationService: UNNotificationServiceExtension {
       }
       do {
         let updated = try content.updating(from: intent)
-        // Intent styling can replace the category, which would remove Hark's actions.
+        // Intent styling can replace the category, which would remove Pagewell's actions.
         let actionable =
           (updated.mutableCopy() as? UNMutableNotificationContent)
           ?? content

@@ -1,4 +1,4 @@
-import { type AppDto, type AppSummaryDto, appOrigin, type TeamRole } from "@hark/contracts";
+import { type AppDto, type AppSummaryDto, appOrigin, type TeamRole } from "@pagewell/contracts";
 import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { db } from "../db";
 import {

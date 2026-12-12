@@ -1,4 +1,4 @@
-import { type ApiTokenDto, type ApiTokenScope, apiTokenCreateSchema } from "@hark/contracts";
+import { type ApiTokenDto, type ApiTokenScope, apiTokenCreateSchema } from "@pagewell/contracts";
 import { and, count, desc, eq, gt, isNull, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";

@@ -1,11 +1,11 @@
-import type { ClientAnalyticsEventInput, ClientAnalyticsEventName } from "@hark/contracts";
+import type { ClientAnalyticsEventInput, ClientAnalyticsEventName } from "@pagewell/contracts";
 import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import { API_URL, getCookie } from "./auth";
 
-const INSTALLATION_ID_KEY = "hark.analytics.installationId";
-const ONBOARDED_KEY = "hark.analytics.onboarded";
+const INSTALLATION_ID_KEY = "pagewell.analytics.installationId";
+const ONBOARDED_KEY = "pagewell.analytics.onboarded";
 const sessionId = randomId();
 let installationId: Promise<string> | undefined;
 let onboardingCompletion: Promise<void> | undefined;

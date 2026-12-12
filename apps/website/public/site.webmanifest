@@ -1,11 +1,11 @@
 {
-  "name": "Sidetone",
-  "short_name": "Sidetone",
+  "name": "Pagewell",
+  "short_name": "Pagewell",
   "description": "The everything app for developer teams.",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#023F33",
-  "theme_color": "#023F33",
+  "background_color": "#1B1A18",
+  "theme_color": "#1B1A18",
   "icons": [
     { "src": "/favicon-32.png", "sizes": "32x32", "type": "image/png" },
     { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },

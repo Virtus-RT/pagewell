@@ -1,28 +1,28 @@
 #!/usr/bin/env bash
-# Deploy one Hark image on this host. Safe to re-run. CI runs it through the
-# HarkDeploy Run Command document; an operator can run it in a session.
-#   /opt/hark/deploy.sh <account>.dkr.ecr.<region>.amazonaws.com/hark:<sha>
+# Deploy one Pagewell image on this host. Safe to re-run. CI runs it through the
+# PagewellDeploy Run Command document; an operator can run it in a session.
+#   /opt/pagewell/deploy.sh <account>.dkr.ecr.<region>.amazonaws.com/pagewell:<sha>
 # If the new image does not become healthy, the previous image is started again
 # and the script fails; the failed container's log tail is kept in
-# /opt/hark/last-failed-deploy.log (not in the command output, which CI can read).
+# /opt/pagewell/last-failed-deploy.log (not in the command output, which CI can read).
 # A missing database with a non-empty replica is an error (a failed restore must
-# not start an empty database); HARK_ALLOW_EMPTY_DB=1 overrides that.
+# not start an empty database); PAGEWELL_ALLOW_EMPTY_DB=1 overrides that.
 set -euo pipefail
 
 image=${1:?usage: deploy.sh <image-uri>}
-HARK_DIR=/opt/hark
-PARAMETER_PATH=/hark/prod
-cd "$HARK_DIR"
+PAGEWELL_DIR=/opt/pagewell
+PARAMETER_PATH=/pagewell/prod
+cd "$PAGEWELL_DIR"
 
 # SSM Run Command does not always set HOME; docker login stores credentials there.
 export HOME=${HOME:-/root}
 
 # shellcheck source=/dev/null
-source "$HARK_DIR/instance.env"
+source "$PAGEWELL_DIR/instance.env"
 : "${LITESTREAM_BUCKET:?missing in instance.env}" "${AWS_REGION:?missing in instance.env}"
 
 compose() {
-  docker compose --env-file "$HARK_DIR/compose.env" -f "$HARK_DIR/compose.yaml" "$@"
+  docker compose --env-file "$PAGEWELL_DIR/compose.env" -f "$PAGEWELL_DIR/compose.yaml" "$@"
 }
 
 echo "==> Logging in to ECR"
@@ -31,8 +31,8 @@ aws ecr get-login-password --region "$AWS_REGION" |
 
 echo "==> Rendering environment from SSM ${PARAMETER_PATH}"
 umask 077
-env_tmp=$(mktemp "$HARK_DIR/.env.XXXXXX")
-tunnel_tmp=$(mktemp "$HARK_DIR/.cloudflared.env.XXXXXX")
+env_tmp=$(mktemp "$PAGEWELL_DIR/.env.XXXXXX")
+tunnel_tmp=$(mktemp "$PAGEWELL_DIR/.cloudflared.env.XXXXXX")
 trap 'rm -f "$env_tmp" "$tunnel_tmp"' EXIT
 # Values never reach stdout. Every value is single-quoted so compose takes it
 # literally (no ${} interpolation, no escapes, no inline comments).
@@ -70,21 +70,21 @@ with open(env_path, "w") as f:
 print("Rendered %d app parameters: %s" % (len(values), ", ".join(sorted(values))))
 ' "$PARAMETER_PATH" "$env_tmp" "$tunnel_tmp"
 chmod 600 "$env_tmp" "$tunnel_tmp"
-mv -f "$env_tmp" "$HARK_DIR/.env"
-mv -f "$tunnel_tmp" "$HARK_DIR/cloudflared.env"
+mv -f "$env_tmp" "$PAGEWELL_DIR/.env"
+mv -f "$tunnel_tmp" "$PAGEWELL_DIR/cloudflared.env"
 
 previous_image=
-if [[ -f "$HARK_DIR/compose.env" ]]; then
-  previous_image=$(sed -n 's/^HARK_IMAGE=//p' "$HARK_DIR/compose.env")
+if [[ -f "$PAGEWELL_DIR/compose.env" ]]; then
+  previous_image=$(sed -n 's/^PAGEWELL_IMAGE=//p' "$PAGEWELL_DIR/compose.env")
 fi
 
 write_compose_env() {
-  cat >"$HARK_DIR/compose.env.tmp" <<ENV
-HARK_IMAGE=${1}
+  cat >"$PAGEWELL_DIR/compose.env.tmp" <<ENV
+PAGEWELL_IMAGE=${1}
 LITESTREAM_BUCKET=${LITESTREAM_BUCKET}
 AWS_REGION=${AWS_REGION}
 ENV
-  mv -f "$HARK_DIR/compose.env.tmp" "$HARK_DIR/compose.env"
+  mv -f "$PAGEWELL_DIR/compose.env.tmp" "$PAGEWELL_DIR/compose.env"
 }
 write_compose_env "$image"
 umask 022
@@ -93,8 +93,8 @@ echo "==> Pulling images"
 compose pull --quiet
 
 # A brand-new volume takes its ownership from the first image mounted on it, so
-# let the hark image (where /data belongs to node) create it.
-compose run --rm --no-deps -T hark true </dev/null
+# let the pagewell image (where /data belongs to node) create it.
+compose run --rm --no-deps -T pagewell true </dev/null
 
 # On a fresh host (new or replaced instance) bring the database back from the
 # replica before the app can create an empty one. No-op when the DB exists or
@@ -102,29 +102,29 @@ compose run --rm --no-deps -T hark true </dev/null
 echo "==> Restoring database from replica if it is missing"
 compose run --rm --no-deps -T litestream \
   restore -config /etc/litestream.yml -if-db-not-exists -if-replica-exists \
-  -integrity-check quick /data/hark.sqlite \
+  -integrity-check quick /data/pagewell.sqlite \
   </dev/null
 
-if ! compose run --rm --no-deps -T hark test -e /data/hark.sqlite </dev/null; then
+if ! compose run --rm --no-deps -T pagewell test -e /data/pagewell.sqlite </dev/null; then
   replica_key=$(aws s3api list-objects-v2 --region "$AWS_REGION" --bucket "$LITESTREAM_BUCKET" \
-    --prefix hark.sqlite/ --max-items 1 --query 'Contents[0].Key' --output text)
-  if [[ "$replica_key" != "None" && "${HARK_ALLOW_EMPTY_DB:-}" != "1" ]]; then
+    --prefix pagewell.sqlite/ --max-items 1 --query 'Contents[0].Key' --output text)
+  if [[ "$replica_key" != "None" && "${PAGEWELL_ALLOW_EMPTY_DB:-}" != "1" ]]; then
     echo "No database after the restore step, but the replica is not empty; refusing to" >&2
-    echo "start an empty database. Fix the restore (restore.sh), or set HARK_ALLOW_EMPTY_DB=1." >&2
+    echo "start an empty database. Fix the restore (restore.sh), or set PAGEWELL_ALLOW_EMPTY_DB=1." >&2
     exit 1
   fi
-  echo "No replica yet; hark will create a new database"
+  echo "No replica yet; pagewell will create a new database"
 fi
 
 wait_healthy() {
   local container status=unknown
-  container=$(compose ps -q hark)
+  container=$(compose ps -q pagewell)
   for _ in $(seq 1 30); do
     status=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$container")
     [[ "$status" == "healthy" ]] && return 0
     sleep 2
   done
-  echo "hark is ${status} after 60s" >&2
+  echo "pagewell is ${status} after 60s" >&2
   return 1
 }
 
@@ -132,8 +132,8 @@ echo "==> Starting ${image}"
 compose up -d --remove-orphans
 
 if ! wait_healthy; then
-  (umask 077 && compose logs --no-color --tail=200 hark >"$HARK_DIR/last-failed-deploy.log" 2>&1) || true
-  echo "Log tail saved to $HARK_DIR/last-failed-deploy.log" >&2
+  (umask 077 && compose logs --no-color --tail=200 pagewell >"$PAGEWELL_DIR/last-failed-deploy.log" 2>&1) || true
+  echo "Log tail saved to $PAGEWELL_DIR/last-failed-deploy.log" >&2
   if [[ -n "$previous_image" && "$previous_image" != "$image" ]]; then
     echo "==> Rolling back to ${previous_image}" >&2
     umask 077
@@ -150,6 +150,6 @@ if ! wait_healthy; then
 fi
 
 compose ps
-# Remove images no container uses (previous hark builds); rollbacks pull from ECR.
+# Remove images no container uses (previous pagewell builds); rollbacks pull from ECR.
 docker image prune -af >/dev/null
 echo "==> Deployed ${image}"

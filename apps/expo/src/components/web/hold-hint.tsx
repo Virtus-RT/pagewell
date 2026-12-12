@@ -5,7 +5,7 @@ import { Animated, StyleSheet, View } from "react-native";
 import { Text } from "../../ui/text";
 import { colors, radius, space } from "../../ui/tokens";
 
-const HINT_COUNT_KEY = "hark.webApps.hintCount";
+const HINT_COUNT_KEY = "pagewell.webApps.hintCount";
 /** Shown on the first three opens of any web app. */
 const HINT_SHOWS = 3;
 const DELAY_MS = 600;
@@ -80,7 +80,7 @@ export function HoldHint({ top }: { top: number }) {
         style={[styles.capsule, { borderRadius: radius.capsule(height) }]}
       >
         <Animated.View
-          accessibilityLabel="Hold two fingers for Sidetone. Swipe from the left edge to go back"
+          accessibilityLabel="Hold two fingers for Pagewell. Swipe from the left edge to go back"
           accessibilityLiveRegion="polite"
           accessibilityRole="text"
           accessible
@@ -89,7 +89,7 @@ export function HoldHint({ top }: { top: number }) {
           <View style={styles.firstLine}>
             <View style={styles.dot} />
             <Text maxFontSizeMultiplier={1.3} variant="footnote" weight="600">
-              Hold two fingers for Sidetone
+              Hold two fingers for Pagewell
             </Text>
           </View>
           <Text align="center" maxFontSizeMultiplier={1.3} variant="footnote">

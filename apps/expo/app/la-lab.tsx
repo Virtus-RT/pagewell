@@ -3,7 +3,7 @@
  *
  * Deliberately unauthenticated and unlinked from the app's navigation so a
  * simulator can reach it without a Google sign-in:
- *   xcrun simctl openurl booted "hark://la-lab"
+ *   xcrun simctl openurl booted "pagewell://la-lab"
  *
  * Layout changes in src/widgets/live-activities/ are picked up on a Metro
  * reload — the style functions are re-serialized into the App Group every
@@ -16,7 +16,7 @@ import {
   type LiveActivityProps,
   type LiveActivitySymbol,
   liveActivityStyleSchema,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import * as Notifications from "expo-notifications";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -24,10 +24,10 @@ import type { LiveActivity } from "expo-widgets";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import HarkAgentActivity from "../src/widgets/HarkAgentActivity";
+import PagewellAgentActivity from "../src/widgets/PagewellAgentActivity";
 
 const PROGRESS_STEPS = [0, 0.25, 0.5, 0.75, 1] as const;
-const ACCENTS = ["#5ED8B7", "#FF9F0A", "#64D2FF", "#FF6B8A"] as const;
+const ACCENTS = ["#EB5E42", "#FF9F0A", "#64D2FF", "#FF6B8A"] as const;
 
 export default function LiveActivityLab() {
   if (!__DEV__) return <Redirect href="/" />;
@@ -87,7 +87,7 @@ function Lab() {
         // Delivered notifications stack under the activity on the Lock Screen
         // and shift it out of capture-la.sh's fixed crop.
         await Notifications.dismissAllNotificationsAsync();
-        const existing = HarkAgentActivity.getInstances();
+        const existing = PagewellAgentActivity.getInstances();
         const isInteractive =
           styleParam.data === "approval" ||
           styleParam.data === "shell" ||
@@ -104,7 +104,7 @@ function Lab() {
                 detail:
                   params.detail ??
                   (isInteractive
-                    ? "sidetone requests approval to deploy to production"
+                    ? "pagewell requests approval to deploy to production"
                     : "Compiling packages/website-runtime on raven-cobra"),
               }),
           ...(isInteractive || params.progress === "none"
@@ -144,7 +144,7 @@ function Lab() {
           }
           note(`auto-updated style ${styleParam.data}`);
         } else {
-          instance.current = await HarkAgentActivity.start(nextProps);
+          instance.current = await PagewellAgentActivity.start(nextProps);
           note(`auto-started style ${styleParam.data}`);
         }
       } catch (error) {
@@ -164,15 +164,15 @@ function Lab() {
 
   const start = async () => {
     try {
-      instance.current = await HarkAgentActivity.start(props());
-      note(`started (${HarkAgentActivity.getInstances().length} active)`);
+      instance.current = await PagewellAgentActivity.start(props());
+      note(`started (${PagewellAgentActivity.getInstances().length} active)`);
     } catch (error) {
       note(`start failed: ${String(error)}`);
     }
   };
 
   const update = async () => {
-    const active = instance.current ?? HarkAgentActivity.getInstances()[0] ?? null;
+    const active = instance.current ?? PagewellAgentActivity.getInstances()[0] ?? null;
     if (!active) return note("no active activity — press Start");
     instance.current = active;
     try {
@@ -184,7 +184,7 @@ function Lab() {
   };
 
   const end = async () => {
-    const active = instance.current ?? HarkAgentActivity.getInstances()[0] ?? null;
+    const active = instance.current ?? PagewellAgentActivity.getInstances()[0] ?? null;
     if (!active) return note("nothing to end");
     try {
       await active.end("immediate");
@@ -364,8 +364,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#22453D",
   },
-  btnSelected: { backgroundColor: "#1E5145", borderColor: "#5ED8B7" },
-  btnPrimary: { backgroundColor: "#08715D", borderColor: "#5ED8B7" },
+  btnSelected: { backgroundColor: "#262522", borderColor: "#EB5E42" },
+  btnPrimary: { backgroundColor: "#1B1A18", borderColor: "#EB5E42" },
   btnDanger: { backgroundColor: "#5A1F1F", borderColor: "#B4514F" },
   btnPressed: { opacity: 0.7 },
   btnText: { color: "#F2FBF8", fontSize: 13, fontWeight: "600" },

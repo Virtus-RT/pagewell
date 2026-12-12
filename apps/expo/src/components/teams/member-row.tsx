@@ -1,5 +1,5 @@
 import { Button as MenuButton } from "@expo/ui/swift-ui";
-import type { TeamMemberDto } from "@hark/contracts";
+import type { TeamMemberDto } from "@pagewell/contracts";
 import { type SFSymbol, SymbolView } from "expo-symbols";
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";

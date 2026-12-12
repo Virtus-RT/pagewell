@@ -1,4 +1,4 @@
-import type * as Contracts from "@hark/contracts";
+import type * as Contracts from "@pagewell/contracts";
 import type {
   AppDto,
   OncallGroupDto,
@@ -6,7 +6,7 @@ import type {
   TeamDto,
   TeamMemberDto,
   TeamRole,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { createContext, useContext } from "react";
 
 // Contract constants mirrored as typed literals; importing the values would

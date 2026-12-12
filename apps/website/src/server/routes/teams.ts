@@ -17,7 +17,7 @@ import {
   teamMemberUpdateSchema,
   teamUpdateSchema,
   USER_NAME_MAX_CHARS,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import {
   and,
   asc,
@@ -334,9 +334,9 @@ async function createInvite(actor: Actor, teamId: string, input: unknown): Promi
     ) {
       void sendNotice([invitee.id], {
         title: `${row.invitedByName} invited you to ${current.team.name}`,
-        body: `Tap to join ${current.team.name} on Sidetone.`,
-        sourceName: "Sidetone Teams",
-        url: `hark://join/${code}`,
+        body: `Tap to join ${current.team.name} on Pagewell.`,
+        sourceName: "Pagewell Teams",
+        url: `pagewell://join/${code}`,
         conversationKey: `team-${teamId}`,
       }).catch((error: unknown) => console.error("[teams] Invite notice failed", error));
     }

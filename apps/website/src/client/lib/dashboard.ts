@@ -8,7 +8,7 @@ import type {
   ServiceCreatedResponse,
   ServiceDto,
   TeamDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { createContext, useContext, useEffect, useRef } from "react";
 import type { OncallMeResponse } from "./api";
 
@@ -115,8 +115,8 @@ export function teamOpenCount(
 // Workspace: Personal, or one team. `/dashboard` opens the one used last.
 // ---------------------------------------------------------------------------
 
-const WORKSPACE_KEY = "hark.dashboard.workspace";
-export const TEAM_NAME_KEY = "hark.ui.team-names";
+const WORKSPACE_KEY = "pagewell.dashboard.workspace";
+export const TEAM_NAME_KEY = "pagewell.ui.team-names";
 export const PERSONAL_WORKSPACE = "personal";
 
 /** Drops cached team names so a prior user's team never flashes in shared browsers. */

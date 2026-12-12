@@ -3,8 +3,8 @@
  * screen can be held to zero. Shifts within half a second of a press or a
  * key are the user's own doing and are kept apart from the rest.
  *
- *   window.__harkShifts.summary()  ->  { unexpected, afterInput, count, worst }
- *   window.__harkShifts.reset()
+ *   window.__pagewellShifts.summary()  ->  { unexpected, afterInput, count, worst }
+ *   window.__pagewellShifts.reset()
  */
 interface ShiftRecord {
   value: number;
@@ -22,7 +22,7 @@ interface ShiftLog {
 
 declare global {
   interface Window {
-    __harkShifts?: ShiftLog;
+    __pagewellShifts?: ShiftLog;
   }
 }
 
@@ -65,7 +65,7 @@ export function watchLayoutShifts(): void {
     }
   }).observe({ type: "layout-shift", buffered: true });
 
-  window.__harkShifts = {
+  window.__pagewellShifts = {
     entries,
     reset: () => {
       entries.length = 0;

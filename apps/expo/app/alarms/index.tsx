@@ -2,9 +2,9 @@ import {
   type AlarmDto,
   type AlarmRepeatMinutes,
   type AlarmUrgency,
-  HARK_PAGE_SOUND_CATALOG,
-  type HarkPageSound,
-} from "@hark/contracts";
+  PAGEWELL_PAGE_SOUND_CATALOG,
+  type PagewellPageSound,
+} from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Redirect, Stack, useFocusEffect, useRouter } from "expo-router";
 import { type SFSymbol, SymbolView } from "expo-symbols";
@@ -56,7 +56,7 @@ type Loaded = "loading" | "ready" | "network" | "failed";
 /**
  * Alarms (1.4.3): a page sheet from Settings, with what will ring
  * (Upcoming) and what already did (History), and `+` for a quick alarm.
- * Agents create them too (`alarms_create`, `sidetone alarms create`).
+ * Agents create them too (`alarms_create`, `pagewell alarms create`).
  */
 export default function AlarmsScreen() {
   const router = useRouter();
@@ -184,7 +184,7 @@ export default function AlarmsScreen() {
           filter === "upcoming" ? (
             <EmptyState
               actionTitle="New Alarm"
-              message="Tap + to set one, or ask any connected agent: alarms_create in MCP, or sidetone alarms create."
+              message="Tap + to set one, or ask any connected agent: alarms_create in MCP, or pagewell alarms create."
               onAction={() => setCreating(true)}
               symbol="alarm"
               title="No Alarms Set"
@@ -412,7 +412,7 @@ function CreateAlarmSheet({
   const [when, setWhen] = useState<When>({ kind: "offset", minutes: 10 });
   const [minutesText, setMinutesText] = useState("10");
   const [urgency, setUrgency] = useState<AlarmUrgency>("time_sensitive");
-  const [sound, setSound] = useState<HarkPageSound | null>(null);
+  const [sound, setSound] = useState<PagewellPageSound | null>(null);
   const [repeat, setRepeat] = useState<RepeatChoice>("once");
   const [note, setNote] = useState("");
   const [link, setLink] = useState("");
@@ -619,39 +619,43 @@ function CreateAlarmSheet({
 
             <FormSection title="Sound">
               <View style={styles.card}>
-                {[null, ...HARK_PAGE_SOUND_CATALOG.map((entry) => entry.id)].map((id, index) => {
-                  const selected = sound === id;
-                  const meta = id ? HARK_PAGE_SOUND_CATALOG.find((entry) => entry.id === id) : null;
-                  return (
-                    <Pressable
-                      accessibilityLabel={spoken(soundLabel(id), meta?.description)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected, checked: selected }}
-                      key={id ?? "default"}
-                      onPress={() => setSound(id)}
-                      style={({ pressed }) => [
-                        styles.soundRow,
-                        index > 0 && styles.soundSeparator,
-                        pressed && styles.soundPressed,
-                      ]}
-                    >
-                      <View style={styles.flex}>
-                        <Text variant="body">{soundLabel(id)}</Text>
-                        <Text color="secondaryLabel" numberOfLines={1} variant="footnote">
-                          {meta?.description ?? "Your usual alarm sound"}
-                        </Text>
-                      </View>
-                      {selected ? (
-                        <SymbolView
-                          name="checkmark"
-                          size={17}
-                          tintColor={colors.accent}
-                          weight="semibold"
-                        />
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
+                {[null, ...PAGEWELL_PAGE_SOUND_CATALOG.map((entry) => entry.id)].map(
+                  (id, index) => {
+                    const selected = sound === id;
+                    const meta = id
+                      ? PAGEWELL_PAGE_SOUND_CATALOG.find((entry) => entry.id === id)
+                      : null;
+                    return (
+                      <Pressable
+                        accessibilityLabel={spoken(soundLabel(id), meta?.description)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected, checked: selected }}
+                        key={id ?? "default"}
+                        onPress={() => setSound(id)}
+                        style={({ pressed }) => [
+                          styles.soundRow,
+                          index > 0 && styles.soundSeparator,
+                          pressed && styles.soundPressed,
+                        ]}
+                      >
+                        <View style={styles.flex}>
+                          <Text variant="body">{soundLabel(id)}</Text>
+                          <Text color="secondaryLabel" numberOfLines={1} variant="footnote">
+                            {meta?.description ?? "Your usual alarm sound"}
+                          </Text>
+                        </View>
+                        {selected ? (
+                          <SymbolView
+                            name="checkmark"
+                            size={17}
+                            tintColor={colors.accent}
+                            weight="semibold"
+                          />
+                        ) : null}
+                      </Pressable>
+                    );
+                  },
+                )}
               </View>
             </FormSection>
 

@@ -1,27 +1,26 @@
-# Hark on AWS
+# Pagewell on AWS
 
 Production runs on one `t4g.small` in us-east-1, defined by the CDK stack in
-`lib/hark-stack.ts`. There are no inbound ports: a Cloudflare Tunnel connector
-on the host carries `hark.fyi` (and the original `hark.ryan.ceo`, which still
-serves the API and redirects browser pages) to the app, and operators get a shell
+`lib/pagewell-stack.ts`. There are no inbound ports: a Cloudflare Tunnel connector
+on the host carries `pagewell.xyz` to the app, and operators get a shell
 through SSM Session Manager.
 
 ```
-Cloudflare edge ── tunnel (outbound) ──> cloudflared ──> hark:8787 ──> /data/hark.sqlite
+Cloudflare edge ── tunnel (outbound) ──> cloudflared ──> pagewell:8787 ──> /data/pagewell.sqlite
                                                                   └── litestream ──> S3 (backups)
-GitHub Actions ── OIDC ──> ECR push, SSM Run Command (HarkDeploy) ──> /opt/hark/deploy.sh <image>
-cdk deploy ──> host bundle asset ── HarkUpdateHost (operator) ──> /opt/hark/*
+GitHub Actions ── OIDC ──> ECR push, SSM Run Command (PagewellDeploy) ──> /opt/pagewell/deploy.sh <image>
+cdk deploy ──> host bundle asset ── PagewellUpdateHost (operator) ──> /opt/pagewell/*
 ```
 
 | Piece | What it is |
 | --- | --- |
-| `lib/hark-stack.ts` | VPC (one public subnet, no NAT, flow logs, S3 gateway endpoint), egress-only security group, the instance, ECR `hark`, backups bucket, ask attachments bucket and its `hark-attachments` IAM user, `alias/hark-prod` key, the `HarkDeploy`/`HarkUpdateHost` Run Command documents, Session Manager logging, daily EBS snapshots, IAM roles, recover alarm, optional alerts and budget |
-| `host/` | The host bundle. The stack uploads it as an asset; first boot and `HarkUpdateHost` install it into `/opt/hark` |
-| `host/bootstrap.sh` | Host setup, safe to re-run: Docker, pinned compose plugin, `dnf-automatic`, kernel live patching, log rotation, the IMDS block for containers, the bundle into `/opt/hark` |
-| `host/compose.yaml` | `hark`, `cloudflared` and `litestream` containers, all read-only with no capabilities; only `litestream` (host network) can reach the instance role |
+| `lib/pagewell-stack.ts` | VPC (one public subnet, no NAT, flow logs, S3 gateway endpoint), egress-only security group, the instance, ECR `pagewell`, backups bucket, ask attachments bucket and its `pagewell-attachments` IAM user, `alias/pagewell-prod` key, the `PagewellDeploy`/`PagewellUpdateHost` Run Command documents, Session Manager logging, daily EBS snapshots, IAM roles, recover alarm, optional alerts and budget |
+| `host/` | The host bundle. The stack uploads it as an asset; first boot and `PagewellUpdateHost` install it into `/opt/pagewell` |
+| `host/bootstrap.sh` | Host setup, safe to re-run: Docker, pinned compose plugin, `dnf-automatic`, kernel live patching, log rotation, the IMDS block for containers, the bundle into `/opt/pagewell` |
+| `host/compose.yaml` | `pagewell`, `cloudflared` and `litestream` containers, all read-only with no capabilities; only `litestream` (host network) can reach the instance role |
 | `host/deploy.sh` | Renders `.env` from SSM, pulls, restores a missing DB, starts, waits for healthy, rolls back on failure |
 | `host/restore.sh` | Restores the DB from the Litestream replica |
-| `scripts/put-env.sh` | Uploads a local env file to SSM as SecureString parameters (key `alias/hark-prod`) |
+| `scripts/put-env.sh` | Uploads a local env file to SSM as SecureString parameters (key `alias/pagewell-prod`) |
 
 ## Cost
 
@@ -32,7 +31,7 @@ About **$18 per month**, on demand:
 | `t4g.small` on demand | ~$12.30 |
 | 20 GiB gp3 root volume | ~$1.60 |
 | Public IPv4 address | ~$3.60 |
-| KMS key `alias/hark-prod` | $1 |
+| KMS key `alias/pagewell-prod` | $1 |
 | 7 daily EBS snapshots (incremental) | ~$0.50 |
 | S3, ECR, SSM Parameter Store, CloudWatch alarm and logs | cents |
 | Ask attachments (S3 Standard, at most 2 GiB per account, kept 30 days after an ask closes) | cents at today's scale (about $0.023 per GiB-month; transfer goes through the instance and the tunnel) |
@@ -43,18 +42,18 @@ compute line. NAT gateways, load balancers and Elastic IPs are deliberately abse
 ## Configuration
 
 Everything the app reads lives in SSM Parameter Store as SecureString
-parameters under `/hark/prod/<NAME>`, encrypted with the stack's KMS key
-`alias/hark-prod`. Its key policy lets the account administer it and encrypt
+parameters under `/pagewell/prod/<NAME>`, encrypted with the stack's KMS key
+`alias/pagewell-prod`. Its key policy lets the account administer it and encrypt
 with it, but only the instance role (through SSM) can decrypt, and the instance
-role is denied every parameter outside `/hark/prod`. `deploy.sh` renders them to
-`/opt/hark/.env` (mode 600) on every deploy. `CLOUDFLARE_TUNNEL_TOKEN` goes only
-to `/opt/hark/cloudflared.env` (as `TUNNEL_TOKEN`), so the app never sees it.
+role is denied every parameter outside `/pagewell/prod`. `deploy.sh` renders them to
+`/opt/pagewell/.env` (mode 600) on every deploy. `CLOUDFLARE_TUNNEL_TOKEN` goes only
+to `/opt/pagewell/cloudflared.env` (as `TUNNEL_TOKEN`), so the app never sees it.
 
 Required, or the deploy fails:
 
 | Name | Value |
 | --- | --- |
-| `APP_URL` | `https://hark.fyi` |
+| `APP_URL` | `https://pagewell.xyz` |
 | `BETTER_AUTH_SECRET` | the existing production secret (sessions break if it changes) |
 | `CLOUDFLARE_TUNNEL_TOKEN` | the tunnel's connector token |
 
@@ -64,8 +63,7 @@ Required for correct production behaviour:
 | --- | --- |
 | `TRUSTED_CLIENT_IP_HEADER` | `cf-connecting-ip` (safe because the tunnel is the only way in) |
 | `APNS_ENVIRONMENT` | `production` |
-| `LEGACY_APP_URLS` | `https://hark.ryan.ceo,https://www.hark.fyi` (keep serving the API there; pages redirect to `APP_URL`) |
-| `APP_PASS_ISSUER` | `https://hark.ryan.ceo` (web apps pin the pass issuer; never change it) |
+| `APP_PASS_ISSUER` | `https://pagewell.xyz` (web apps pin the pass issuer; never change it) |
 
 Optional, as in the root `compose.yaml`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `APPLE_SIGN_IN_SERVICE_ID`, `APPLE_SIGN_IN_BUNDLE_ID`, `APPLE_SIGN_IN_KEY_ID`,
@@ -81,10 +79,10 @@ them), or base64. Values may not contain a single quote.
 ## Ask attachments
 
 Files agents attach to asks live in the private bucket
-`hark-attachments-<account>-us-east-1` (output `AttachmentsBucketName`). Hark streams
+`pagewell-attachments-<account>-us-east-1` (output `AttachmentsBucketName`). Pagewell streams
 them in and out itself; nothing is public and there are no presigned URLs. The
 app container can't use the instance role, so it uses the IAM user
-`hark-attachments` (output `AttachmentsUserName`): Put/Get/Delete on `asks/*`
+`pagewell-attachments` (output `AttachmentsUserName`): Put/Get/Delete on `asks/*`
 (no List, so it can't enumerate keys), and a bucket policy denies that user everything
 outside the VPC's S3 gateway endpoint, so its key is useless off the instance.
 The endpoint carries all of the subnet's S3 traffic (backups, ECR layers, the
@@ -116,7 +114,7 @@ and keeps attachments off.
   whatever the client sent. A request without the header holds no IP's slots.
 - **The `[limits]` lines page nobody.** Each limit, when hit, writes at most one
   line a minute, to journald only:
-  `journalctl CONTAINER_NAME=hark-hark-1 | grep '\[limits\]'`. To be told, use the
+  `journalctl CONTAINER_NAME=pagewell-pagewell-1 | grep '\[limits\]'`. To be told, use the
   host timer under "Disk alarm" (it posts them too), or ship journald to
   CloudWatch Logs with a metric filter and alarm on it.
 - **Counters reset on deploy:** these are in memory and start at zero after
@@ -141,15 +139,15 @@ and keeps attachments off.
       2. Give it a config that collects `disk` `used_percent` for `/` (it
          becomes `CWAgent` `disk_used_percent`).
       3. Attach the managed policy `CloudWatchAgentServerPolicy` to the
-         instance role in `lib/hark-stack.ts`.
+         instance role in `lib/pagewell-stack.ts`.
       4. Add an alarm at 80% on the alert topic.
     - **Or only what the host already has:** a systemd timer every 15 minutes
       that runs `df --output=pcent /` and
-      `journalctl CONTAINER_NAME=hark-hark-1 --since -15min | grep '\[limits\]'`.
+      `journalctl CONTAINER_NAME=pagewell-pagewell-1 --since -15min | grep '\[limits\]'`.
       When the disk is over 80% or there is any `[limits]` line, it posts them
-      with `curl` to `OPS_WEBHOOK_URL`: the Hark webhook the server already
+      with `curl` to `OPS_WEBHOOK_URL`: the Pagewell webhook the server already
       uses for its own error alerts (set it in the production env file if it
-      isn't). The post goes through Hark itself, so it can't report Hark being
+      isn't). The post goes through Pagewell itself, so it can't report Pagewell being
       down; the EC2 status-check alarm covers the host.
   - **Network alarm:** a CloudWatch alarm on the instance's `NetworkOut`, well
     below the t4g.small baseline. For example, more than 5 GB in an hour.
@@ -164,7 +162,7 @@ and keeps attachments off.
 
 To turn them on, after `cdk deploy` and the list above:
 
-1. `aws iam create-access-key --user-name hark-attachments` (the key is never in
+1. `aws iam create-access-key --user-name pagewell-attachments` (the key is never in
    CloudFormation).
 2. Add to the production env file and upload it with `infra/scripts/put-env.sh`:
 
@@ -177,18 +175,18 @@ To turn them on, after `cdk deploy` and the list above:
    | `ATTACHMENTS_SECRET_ACCESS_KEY` | from step 1 |
 
 3. Run **Production Update**, and check the log for `[env]` errors.
-4. First real upload (`harkctl ask upload` of a 10–50 MB file): it should succeed
-   and play on the phone. If harkctl gets 411 `length_required`, the edge dropped
+4. First real upload (`pagewellctl ask upload` of a 10–50 MB file): it should succeed
+   and play on the phone. If pagewellctl gets 411 `length_required`, the edge dropped
    `Content-Length` on the way in: set `ATTACHMENTS_ALLOW_CHUNKED=1` (bytes are still
    streamed and capped at the declared size) and update again. Also check that a
    deploy still pulls from ECR and Litestream still replicates (both now go
    through the endpoint). Without List, S3 answers 403 for a missing object and
-   Hark serves it as 404; if every attachment answers 404 and the log says "storage
+   Pagewell serves it as 404; if every attachment answers 404 and the log says "storage
    refused to read … object(s)", the key or the endpoint policy is wrong.
 
-**Rotate the key:** create a second key for `hark-attachments`, put it into SSM
+**Rotate the key:** create a second key for `pagewell-attachments`, put it into SSM
 with `put-env.sh`, run Production Update, then delete the old key
-(`aws iam delete-access-key --user-name hark-attachments --access-key-id <old>`).
+(`aws iam delete-access-key --user-name pagewell-attachments --access-key-id <old>`).
 A user has at most two keys.
 
 ## One-time setup
@@ -197,8 +195,8 @@ A user has at most two keys.
    `export AWS_PROFILE=inbound && aws sso login` (or however the profile
    authenticates), then check `aws sts get-caller-identity`.
 2. From the repo root: `pnpm install`, then
-   `pnpm --filter @hark/infra exec cdk bootstrap aws://<account-id>/us-east-1`.
-3. Deploy the stack: `pnpm --filter @hark/infra run deploy`. Add
+   `pnpm --filter @pagewell/infra exec cdk bootstrap aws://<account-id>/us-east-1`.
+3. Deploy the stack: `pnpm --filter @pagewell/infra run deploy`. Add
    `-- -c alertEmail=you@example.com` for the alarm email and the $30 budget, and
    `-c createGithubOidcProvider=false` if the account already has the GitHub OIDC
    provider. Note the outputs: `InstanceId`, `RepositoryUri`, `BackupsBucketName`,
@@ -206,7 +204,7 @@ A user has at most two keys.
    `AttachmentsUserName` (attachments: see "Ask attachments" above). The deploy role trusts only the
    `production` environment of `production-update.yml` on `main`, pinned to the
    numeric repository and owner ids in `cdk.json` (`githubRepositoryId`,
-   `githubRepositoryOwnerId`; from `gh api repos/R44VC0RP/hark --jq '.id, .owner.id'`).
+   `githubRepositoryOwnerId`; from `gh api repos/Virtus-RT/pagewell --jq '.id, .owner.id'`).
    The stack has termination protection and the instance has API termination
    protection; turn both off deliberately before replacing or destroying them.
 4. Create the tunnel in Cloudflare Zero Trust (Networks → Tunnels → Create, type
@@ -216,11 +214,11 @@ A user has at most two keys.
    where the file holds the production values plus `CLOUDFLARE_TUNNEL_TOKEN=...`,
    `TRUSTED_CLIENT_IP_HEADER=cf-connecting-ip` and `APNS_ENVIRONMENT=production`.
 6. In GitHub → Settings → Environments → `production` → Variables, add
-   `AWS_DEPLOY_ROLE_ARN` (the `GithubDeployRoleArn` output) and `HARK_INSTANCE_ID`
+   `AWS_DEPLOY_ROLE_ARN` (the `GithubDeployRoleArn` output) and `PAGEWELL_INSTANCE_ID`
    (the `InstanceId` output). The old `EXE_DEV_SSH_PRIVATE_KEY` and
    `EXE_DEV_KNOWN_HOSTS` secrets can be deleted after the cutover.
 7. Migrate the database (next section), then run the **Production Update**
-   workflow. Its last step checks `https://hark.fyi` and `https://hark.ryan.ceo`, so it only passes
+   workflow. Its last step checks `https://pagewell.xyz`, so it only passes
    after the cutover.
 
 The instance takes a few minutes after `cdk deploy` to finish `bootstrap.sh`;
@@ -228,16 +226,16 @@ check with `sudo cat /var/log/cloud-init-output.log` in a session.
 
 ## After a stack update
 
-1. **Parameters moved to the key:** parameters written before `alias/hark-prod`
+1. **Parameters moved to the key:** parameters written before `alias/pagewell-prod`
    existed are still encrypted with `aws/ssm`. Re-upload them once with
    `infra/scripts/put-env.sh <env-file>` (the full production file); check with
-   `aws ssm get-parameters-by-path --path /hark/prod --query 'Parameters[].Name'`
-   and `aws ssm describe-parameters --parameter-filters Key=Path,Values=/hark/prod --query 'Parameters[].[Name,KeyId]'`.
-2. **Host files changed** (anything in `host/`): run `HarkUpdateHost` (below).
+   `aws ssm get-parameters-by-path --path /pagewell/prod --query 'Parameters[].Name'`
+   and `aws ssm describe-parameters --parameter-filters Key=Path,Values=/pagewell/prod --query 'Parameters[].[Name,KeyId]'`.
+2. **Host files changed** (anything in `host/`): run `PagewellUpdateHost` (below).
    Changing `host/` also changes the instance's user data, which CloudFormation
    applies by stopping and starting the instance (a minute or two of downtime;
    the containers come back on their own, but the new files do not arrive until
-   `HarkUpdateHost` runs).
+   `PagewellUpdateHost` runs).
 3. Run the **Production Update** workflow so the containers pick up the new
    compose file.
 
@@ -250,43 +248,43 @@ the steps.
 ## Operations
 
 - **Shell:** `aws ssm start-session --target <InstanceId>`; then
-  `cd /opt/hark && sudo docker compose --env-file compose.env ps` (or `logs -f hark`).
+  `cd /opt/pagewell && sudo docker compose --env-file compose.env ps` (or `logs -f pagewell`).
 - **Deploy:** run the **Production Update** workflow. It builds the arm64 image,
   pushes `:<sha>` and `:latest` (`:<sha>` tags are immutable; a re-run for a pushed
-  sha reuses the image) and runs the `HarkDeploy` document, which accepts only
-  `<account>.dkr.ecr.us-east-1.amazonaws.com/hark:<40-hex sha>` and runs
-  `/opt/hark/deploy.sh <image>`. The workflow prints only the command status; read
+  sha reuses the image) and runs the `PagewellDeploy` document, which accepts only
+  `<account>.dkr.ecr.us-east-1.amazonaws.com/pagewell:<40-hex sha>` and runs
+  `/opt/pagewell/deploy.sh <image>`. The workflow prints only the command status; read
   the output with `aws ssm get-command-invocation --command-id <id> --instance-id <InstanceId>`.
-- **Update host files:** CI cannot change `/opt/hark`. After a `cdk deploy` that
+- **Update host files:** CI cannot change `/opt/pagewell`. After a `cdk deploy` that
   changed `host/`, run
-  `aws ssm send-command --document-name HarkUpdateHost --document-version '$LATEST' --instance-ids <InstanceId>`.
+  `aws ssm send-command --document-name PagewellUpdateHost --document-version '$LATEST' --instance-ids <InstanceId>`.
   It downloads the bundle this stack version uploaded and re-runs `bootstrap.sh`
-  (idempotent), which installs it into `/opt/hark`. Then deploy again.
+  (idempotent), which installs it into `/opt/pagewell`. Then deploy again.
 - **Roll back:** if the new image does not become healthy within 60 seconds,
   `deploy.sh` starts the previous image again and fails; the failed container's
-  log tail is in `/opt/hark/last-failed-deploy.log`. To go back to an older build
-  deliberately, in a session: `sudo /opt/hark/deploy.sh <RepositoryUri>:<older sha>`
+  log tail is in `/opt/pagewell/last-failed-deploy.log`. To go back to an older build
+  deliberately, in a session: `sudo /opt/pagewell/deploy.sh <RepositoryUri>:<older sha>`
   (images older than the last 30 are expired). Database migrations are not rolled
   back, so an older image must tolerate the newer schema.
 - **Rotate a secret:** `infra/scripts/put-env.sh <file>` (a file with just the
   changed keys is fine), then re-run the workflow. To remove a key:
-  `aws ssm delete-parameter --name /hark/prod/<NAME>`.
+  `aws ssm delete-parameter --name /pagewell/prod/<NAME>`.
 - **Backups:** Litestream streams every change to
-  `s3://<BackupsBucketName>/hark.sqlite`, with a daily snapshot. It never deletes
+  `s3://<BackupsBucketName>/pagewell.sqlite`, with a daily snapshot. It never deletes
   (retention is disabled and the instance role has no `s3:DeleteObject`); the
   bucket expires files after 35 days and noncurrent versions 7 days after that.
   Separately, Data Lifecycle Manager snapshots the instance's volume daily at
-  05:00 UTC (instances tagged `hark:snapshot=daily`) and keeps 7. To use one, create
+  05:00 UTC (instances tagged `pagewell:snapshot=daily`) and keeps 7. To use one, create
   a volume from the snapshot (EC2 → Snapshots), attach it to the instance or a
-  helper instance, and copy `/var/lib/docker/volumes/hark_hark-data/_data/hark.sqlite`.
-- **Restore:** in a session, `sudo /opt/hark/restore.sh --force` restores the
+  helper instance, and copy `/var/lib/docker/volumes/pagewell_pagewell-data/_data/pagewell.sqlite`.
+- **Restore:** in a session, `sudo /opt/pagewell/restore.sh --force` restores the
   latest state (the current files are moved aside, not deleted). Add
   `-timestamp 2026-10-22T10:00:00Z` for a point in time. The restore is
   integrity-checked (`-integrity-check quick`); if it fails, the moved-aside files
-  are put back and hark stays stopped. On a replaced or new instance, just deploy:
+  are put back and pagewell stays stopped. On a replaced or new instance, just deploy:
   `deploy.sh` restores automatically when the DB is missing, and refuses to start
   an empty database while the replica has data (override in a session with
-  `sudo HARK_ALLOW_EMPTY_DB=1 /opt/hark/deploy.sh <image>`).
+  `sudo PAGEWELL_ALLOW_EMPTY_DB=1 /opt/pagewell/deploy.sh <image>`).
 - **Audit logs:** VPC flow logs and Session Manager transcripts go to CloudWatch
   Logs (the stack's `FlowLogGroup` and `SessionLogGroup`). The session preferences
   document `SSM-SessionManagerRunShell` is region-wide: it applies to every
@@ -301,12 +299,12 @@ the steps.
 - **Bump compose, cloudflared or Litestream:** `COMPOSE_VERSION`/`COMPOSE_SHA256`
   in `host/bootstrap.sh`, and the image tag and its linux/arm64 digest in
   `host/compose.yaml` (`docker buildx imagetools inspect <image:tag>`); then
-  `cdk deploy`, `HarkUpdateHost`, deploy.
+  `cdk deploy`, `PagewellUpdateHost`, deploy.
 
 ## Checks
 
-`pnpm --filter @hark/infra synth` works offline for the production account (the
+`pnpm --filter @pagewell/infra synth` works offline for the production account (the
 AMI id is cached in `cdk.context.json`):
-`CDK_DEFAULT_ACCOUNT=375612485665 pnpm --filter @hark/infra synth`.
+`CDK_DEFAULT_ACCOUNT=640423781781 pnpm --filter @pagewell/infra synth`.
 If `us-east-1a` cannot launch `t4g.small` for this account, pass
 `-c availabilityZone=us-east-1b` (this replaces the VPC subnet and the instance).

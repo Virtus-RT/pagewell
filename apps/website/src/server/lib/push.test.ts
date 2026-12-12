@@ -14,34 +14,34 @@ const service = {
 };
 
 describe("buildWelcomePushMessages", () => {
-  it("builds Ryan's three-message onboarding sequence", () => {
+  it("builds Pagewell's three-message onboarding sequence", () => {
     const messages = buildWelcomePushMessages("ExponentPushToken[a]");
     expect(messages).toHaveLength(3);
     expect(messages[0]).toMatchObject({
       to: "ExponentPushToken[a]",
-      title: "Ryan",
-      body: "hey! my name is ryan and I made sidetone!",
+      title: "Pagewell",
+      body: "welcome to pagewell!",
       priority: "high",
       mutableContent: true,
       richContent: {
-        image: "https://pbs.twimg.com/profile_images/2070959207273082880/HZoVBuA2_400x400.jpg",
+        image: "https://pagewell.xyz/icon-512.png",
       },
       data: {
         v: 1,
-        sourceId: "ryan",
-        sourceName: "Ryan",
-        avatarUrl: "https://pbs.twimg.com/profile_images/2070959207273082880/HZoVBuA2_400x400.jpg",
-        url: "https://x.com/ryanvogel",
-        conversationId: "hark-welcome-ryan",
+        sourceId: "pagewell",
+        sourceName: "Pagewell",
+        avatarUrl: "https://pagewell.xyz/icon-512.png",
+        url: "https://pagewell.xyz",
+        conversationId: "pagewell-welcome",
       },
     });
     expect(messages[1]).toMatchObject({
       body: "easily send notifications via a webhook",
-      data: { url: "https://sidetone.page" },
+      data: { url: "https://pagewell.xyz" },
     });
     expect(messages[2]).toMatchObject({
       body: "get started here (click me)",
-      data: { url: "https://sidetone.page" },
+      data: { url: "https://pagewell.xyz" },
     });
   });
 });
@@ -116,13 +116,13 @@ describe("buildInteractionPushMessages", () => {
       actionDigest: "a".repeat(64),
     });
     expect(approval).toMatchObject({
-      categoryId: "HARK_APPROVAL_V1",
+      categoryId: "PAGEWELL_APPROVAL_V1",
       title: "Release",
       body: "Deploy production?",
       data: {
         interactionId: "int_1",
         interactionKind: "approval",
-        categoryId: "HARK_APPROVAL_V1",
+        categoryId: "PAGEWELL_APPROVAL_V1",
         actionDigest: "a".repeat(64),
       },
     });
@@ -135,7 +135,7 @@ describe("buildInteractionPushMessages", () => {
       prompt: "Release note?",
       actionDigest: "b".repeat(64),
     });
-    expect(reply?.categoryId).toBe("HARK_REPLY_V1");
+    expect(reply?.categoryId).toBe("PAGEWELL_REPLY_V1");
   });
 });
 
@@ -172,7 +172,7 @@ describe("buildPushMessages", () => {
         sourceName: "Acme CRM",
         avatarUrl: "https://example.com/a.png",
         url: "https://example.com/app",
-        conversationId: "hark-svc_1",
+        conversationId: "pagewell-svc_1",
       },
     });
   });
@@ -273,7 +273,7 @@ describe("buildPushMessages", () => {
           sourceName: "Acme CRM",
           avatarUrl: "https://example.com/a.png",
           url: "https://example.com/app",
-          conversationId: "hark-svc_1",
+          conversationId: "pagewell-svc_1",
         },
       }),
     );

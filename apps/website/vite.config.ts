@@ -43,7 +43,7 @@ function docsTextPlugin(): Plugin {
   };
 
   return {
-    name: "hark-docs-text",
+    name: "pagewell-docs-text",
     apply: "serve",
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {

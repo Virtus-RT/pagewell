@@ -6,9 +6,10 @@ const BAYER = [
   52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7,
   39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21,
 ];
-const BASE = [2, 63, 51] as const;
-const LIGHT = [3, 80, 65] as const;
-const DEEP = [1, 46, 37] as const;
+/** Virtus dark surfaces: ivory-95 (the ground), ivory-90 and the night ground. */
+const BASE = [27, 26, 24] as const;
+const LIGHT = [38, 37, 34] as const;
+const DEEP = [11, 11, 12] as const;
 /** CSS pixels per dither cell; the canvas is scaled up with `pixelated`. */
 const CELL = 3;
 
@@ -44,7 +45,7 @@ function draw(canvas: HTMLCanvasElement, width: number, height: number) {
 }
 
 /**
- * The site-wide backdrop: Hark green, ordered-dithered into a lighter glow at
+ * The site-wide backdrop: the Virtus ivory-95 ground, ordered-dithered into a lighter glow at
  * the top left and a deeper shade at the bottom right. It spans the whole
  * page, so long pages never run out of texture; it only redraws when the
  * page's size changes.
@@ -85,7 +86,7 @@ export function DitherBackground() {
   return (
     // Clipped to #root's box, so the canvas never makes the page taller.
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      <canvas className="hark-dither" ref={ref} />
+      <canvas className="pagewell-dither" ref={ref} />
     </div>
   );
 }

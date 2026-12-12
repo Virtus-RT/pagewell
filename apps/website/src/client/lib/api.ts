@@ -49,7 +49,7 @@ import type {
   TeamMemberDto,
   TeamMemberUpdateInput,
   TeamUpdateInput,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 
 export class ApiRequestError extends Error {
   status: number;
@@ -149,7 +149,7 @@ export const api = {
       body: JSON.stringify(input),
     }),
   deleteService: (id: string) => request<{ ok: true }>(`/api/services/${id}`, { method: "DELETE" }),
-  /** The newest requests a service received, and what Hark did with each. Owner and team admins only. */
+  /** The newest requests a service received, and what Pagewell did with each. Owner and team admins only. */
   listServiceReceived: (serviceId: string, limit = 20) =>
     request<{ received: ServiceReceivedDto[] }>(
       `/api/services/${id(serviceId)}/received?limit=${limit}`,
@@ -230,7 +230,7 @@ export const api = {
     send<{ group: OncallGroupDto }>(`/api/oncall/${id(groupId)}`, "PATCH", input),
   deleteOncallGroup: (groupId: string) => send<unknown>(`/api/oncall/${id(groupId)}`, "DELETE"),
   getMyOncall: () => request<OncallMeResponse>("/api/oncall/me"),
-  /** Rings only the caller's own devices, to prove Hark reaches them. It never pages anyone else. */
+  /** Rings only the caller's own devices, to prove Pagewell reaches them. It never pages anyone else. */
   ringMe: (groupId: string) =>
     send<OncallPageCreateResponse>("/api/oncall/test-page", "POST", { groupId }),
   /** The signed-in person's paging preferences; they apply in every group. */

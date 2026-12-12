@@ -1,4 +1,4 @@
-import type { AlarmDto, AlarmSnoozeMinutes } from "@hark/contracts";
+import type { AlarmDto, AlarmSnoozeMinutes } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { type SFSymbol, SymbolView } from "expo-symbols";

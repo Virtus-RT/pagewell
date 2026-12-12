@@ -1,6 +1,6 @@
 import { env } from "../env";
 
-/** APP_URL's origin: where Hark's website and dashboard live. */
+/** APP_URL's origin: where Pagewell's website and dashboard live. */
 export function canonicalOrigin(): string {
   return new URL(env.APP_URL).origin;
 }
@@ -21,7 +21,7 @@ export function legacyOrigins(): string[] {
     .filter((origin) => origin !== canonicalOrigin());
 }
 
-/** Every origin Hark answers on as itself. */
+/** Every origin Pagewell answers on as itself. */
 export function publicOrigins(): string[] {
   return [canonicalOrigin(), ...legacyOrigins()];
 }

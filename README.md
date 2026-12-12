@@ -1,11 +1,11 @@
-# Hark
+# Pagewell
 
 https://github.com/user-attachments/assets/74fd0670-2106-4af5-93c8-d31f99b33908
 
-Hark turns webhooks into clean, source-branded iPhone notifications. Connect CI jobs, agents,
+Pagewell turns webhooks into clean, source-branded iPhone notifications. Connect CI jobs, agents,
 scripts, monitoring tools, or anything else that can send an HTTP request.
 
-[Website](https://hark.fyi) | [Documentation](https://hark.fyi/docs)
+[Website](https://pagewell.xyz) | [Documentation](https://pagewell.xyz/docs)
 
 ## Quick Start
 
@@ -14,30 +14,30 @@ Requires [Node.js 22 or newer](https://nodejs.org/).
 1. Install the CLI:
 
    ```sh
-   npm install -g sidetone
+   npm install -g pagewell
    ```
 
-2. Authenticate it with your Hark account:
+2. Authenticate it with your Pagewell account:
 
    ```sh
-   sidetone auth login
+   pagewell auth login
    ```
 
 3. Ask your agent:
 
    ```text
-   What can Hark do?
+   What can Pagewell do?
    ```
 
 Your agent can now notify your iPhone, request approvals or text replies, show task progress with
 Live Activities, and create webhook services for external systems.
 
-MCP clients can skip the CLI: add `https://hark.fyi/mcp` and sign in with OAuth. Agents can read
-everything at [hark.fyi/agents.md](https://hark.fyi/agents.md), and the token API is described at
-[hark.fyi/api/agent/openapi.json](https://hark.fyi/api/agent/openapi.json). Report problems in
-[GitHub issues](https://github.com/R44VC0RP/hark/issues).
+MCP clients can skip the CLI: add `https://pagewell.xyz/mcp` and sign in with OAuth. Agents can read
+everything at [pagewell.xyz/agents.md](https://pagewell.xyz/agents.md), and the token API is described at
+[pagewell.xyz/api/agent/openapi.json](https://pagewell.xyz/api/agent/openapi.json). Report problems in
+[GitHub issues](https://github.com/Virtus-RT/pagewell/issues).
 
-## What Hark Does
+## What Pagewell Does
 
 - Sends rich iOS notifications from a simple webhook.
 - Gives each service its own name, avatar, destination URL, and secret endpoint.
@@ -46,19 +46,19 @@ everything at [hark.fyi/agents.md](https://hark.fyi/agents.md), and the token AP
 - Shows stateful task progress with Live Activities on the Lock Screen and Dynamic Island.
 - Shares web apps and on-call paging with your team.
 
-Hark is free.
+Pagewell is free.
 
 ## Webhook Setup
 
-1. Sign in at [hark.fyi](https://hark.fyi).
-2. Register your iPhone with [Hark for iPhone](https://apps.apple.com/us/app/hark-developer-notifications/id6794121509).
+1. Sign in at [pagewell.xyz](https://pagewell.xyz).
+2. Register your iPhone with [Pagewell for iPhone](https://pagewell.xyz).
 3. Create a service and copy its secret webhook URL.
 4. Send it a JSON request.
 
 ## Send a Notification
 
 ```sh
-curl -X POST 'https://hark.fyi/hooks/whk_your_token' \
+curl -X POST 'https://pagewell.xyz/hooks/whk_your_token' \
   -H 'Content-Type: application/json' \
   -d '{
     "title": "GitHub",
@@ -98,10 +98,10 @@ Use the returned event ID to request removal of a notification from registered i
 
 ```sh
 curl -X POST \
-  'https://hark.fyi/hooks/whk_your_token/events/evt_your_event/withdraw'
+  'https://pagewell.xyz/hooks/whk_your_token/events/evt_your_event/withdraw'
 ```
 
-Hark sends a silent background command to each active device and cancels any pending interactive
+Pagewell sends a silent background command to each active device and cancels any pending interactive
 response for the event. iOS treats background delivery as best effort, so a withdrawal can be
 delayed or skipped by the system.
 
@@ -120,7 +120,7 @@ notification; delivery alone does not launch an app or run a shortcut.
 Start a stateful Live Activity using the same service webhook token:
 
 ```sh
-curl -X POST 'https://hark.fyi/hooks/whk_your_token/live-activities' \
+curl -X POST 'https://pagewell.xyz/hooks/whk_your_token/live-activities' \
   -H 'Content-Type: application/json' \
   -d '{
     "title": "Deploy #184",
@@ -139,7 +139,7 @@ POST  /hooks/:token/live-activities/:activityId/end
 ```
 
 Updates accept partial state such as `status`, `detail`, `progress`, `symbol`, and `accentColor`.
-Hark allows one active task Live Activity per device; pass `replace: true` on start to silently end
+Pagewell allows one active task Live Activity per device; pass `replace: true` on start to silently end
 whatever task occupies the device and take the slot. Interactive approval activities may coexist
 with that task. Starting an activity may alert the user, but progress updates are silent by default.
 High-priority updates control delivery speed, not sound or haptics.
@@ -150,30 +150,30 @@ API, widget, CLI, and docs touchpoint, see
 
 ## Web Apps
 
-Open any HTTPS site you control full-screen in the Hark iPhone app. Hark hands the page a
-short-lived signed **Hark pass**, so the site can identify the viewer without its own login.
+Open any HTTPS site you control full-screen in the Pagewell iPhone app. Pagewell hands the page a
+short-lived signed **Pagewell pass**, so the site can identify the viewer without its own login.
 
 ```sh
-sidetone apps create --name "Ops dashboard" --url https://app.example.com
-sidetone notify "Nightly report is ready" --app app_... --url https://app.example.com/reports
+pagewell apps create --name "Ops dashboard" --url https://app.example.com
+pagewell notify "Nightly report is ready" --app app_... --url https://app.example.com/reports
 ```
 
-Registering the same URL again updates the app. The app appears in Hark on your iPhone; the first
+Registering the same URL again updates the app. The app appears in Pagewell on your iPhone; the first
 time it opens, you approve sign-in and choose whether your name (shared by default) and email (not
 shared by default) are included. Notifications sent with `--app` (or `appId` in a webhook payload)
 open the app when tapped; `url`, when given, must be on the app's origin.
 
-Inside Hark, the page calls `await window.hark.getToken()` to get a pass (`window.hark` exists only
-in the Hark app; `window.hark.close()` returns to Hark), sends it to its server, and verifies it:
+Inside Pagewell, the page calls `await window.pagewell.getToken()` to get a pass (`window.pagewell` exists only
+in the Pagewell app; `window.pagewell.close()` returns to Pagewell), sends it to its server, and verifies it:
 
 ```js
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const jwks = createRemoteJWKSet(new URL("https://hark.fyi/.well-known/jwks.json"));
+const jwks = createRemoteJWKSet(new URL("https://pagewell.xyz/.well-known/jwks.json"));
 const { payload } = await jwtVerify(token, jwks, {
-  issuer: "https://hark.ryan.ceo", // the pass issuer stays on the original domain
+  issuer: "https://pagewell.xyz", // the pass issuer stays on the original domain
   audience: "https://app.example.com",
-  typ: "hark-pass+jwt",
+  typ: "pagewell-pass+jwt",
   algorithms: ["ES256"],
 });
 // payload.sub is the stable per-app user ID; payload.name / payload.email only if the owner shares them
@@ -189,15 +189,15 @@ Create a team to share web apps and page whoever is on call. Roles are owner, ad
 Teams are free, with any number of members.
 
 ```sh
-sidetone teams create "Acme"
-sidetone teams invite team_... --email teammate@example.com   # returns a 7-day join link
-sidetone apps share app_... --team team_...
-sidetone oncall create --team team_... --name Primary --members user_a,user_b --period weekly
-sidetone page ocg_... "API error rate above 20%" --dedup-key api-5xx
-sidetone services create --title "Grafana" --oncall ocg_...   # a webhook URL that pages the group
+pagewell teams create "Acme"
+pagewell teams invite team_... --email teammate@example.com   # returns a 7-day join link
+pagewell apps share app_... --team team_...
+pagewell oncall create --team team_... --name Primary --members user_a,user_b --period weekly
+pagewell page ocg_... "API error rate above 20%" --dedup-key api-5xx
+pagewell services create --title "Grafana" --oncall ocg_...   # a webhook URL that pages the group
 ```
 
-Every member approves sign-in to a team app for themselves; the Hark pass then includes `team_id`
+Every member approves sign-in to a team app for themselves; the Pagewell pass then includes `team_id`
 and `team_role`, and removing someone from the team stops their passes immediately. A page goes to
 the person on call (rotations hand off at a local time and follow DST), then escalates to the next
 person and the whole group until someone acknowledges from the lock screen or the website.
@@ -208,40 +208,40 @@ the tool's recovery report resolves it. Other JSON, form posts, and plain text a
 best-effort basis. Your own code pages by adding `"oncall": "ocg_..."` to the payload; add
 `"urgency": "low"` for a single quiet alert with no ringing or escalation (the default, `high`, rings
 until acknowledged). Acknowledging is human-only; agents can raise and resolve pages. See the
-[Teams](https://hark.fyi/docs#teams) and [On-call](https://hark.fyi/docs#oncall) docs.
+[Teams](https://pagewell.xyz/docs#teams) and [On-call](https://pagewell.xyz/docs#oncall) docs.
 
 ## Agent Workflows
 
-The [`sidetone`](./packages/harkctl) CLI can send one-shot notifications, ask for approvals or short
+The [`pagewell`](./packages/pagewellctl) CLI can send one-shot notifications, ask for approvals or short
 replies, and manage Live Activities from scripts or AI agents.
 
 ```sh
-sidetone auth login
-sidetone notify "Deploy finished ✅" --title "Deploy bot"
-sidetone notify ask "Deploy production?" --approval --wait
-sidetone notify ask "Send the email?" --approval --live-activity \
+pagewell auth login
+pagewell notify "Deploy finished ✅" --title "Deploy bot"
+pagewell notify ask "Deploy production?" --approval --wait
+pagewell notify ask "Send the email?" --approval --live-activity \
   --primary-label Send --secondary-label Deny --wait
-sidetone activity start --title "Release" --status "Building" --progress 0.1
+pagewell activity start --title "Release" --status "Building" --progress 0.1
 ```
 
-`sidetone` can route permission requests from Claude Code, Codex, OpenCode V1, and OpenCode V2 to
-Hark with one setup command:
+`pagewell` can route permission requests from Claude Code, Codex, OpenCode V1, and OpenCode V2 to
+Pagewell with one setup command:
 
 ```sh
-npm install --global sidetone
-sidetone auth login --client-name "Coding agent permissions"
-sidetone permissions setup all
+npm install --global pagewell
+pagewell auth login --client-name "Coding agent permissions"
+pagewell permissions setup all
 ```
 
-See the [coding-agent permission setup guide](https://hark.fyi/docs#cli-permissions) for
+See the [coding-agent permission setup guide](https://pagewell.xyz/docs#cli-permissions) for
 Claude Code, Codex, OpenCode V1, and OpenCode V2 details.
 
 Only an explicit phone approval allows a request. Other outcomes deny it, and raw commands, patches,
-prompts, file contents, and absolute paths are not sent to Hark.
+prompts, file contents, and absolute paths are not sent to Pagewell.
 
 ## MCP
 
-Hark runs a remote [MCP](https://modelcontextprotocol.io) server at `https://hark.fyi/mcp`
+Pagewell runs a remote [MCP](https://modelcontextprotocol.io) server at `https://pagewell.xyz/mcp`
 (Streamable HTTP). Add the URL to your client; it signs in with OAuth, so there is no token to
 paste.
 
@@ -251,7 +251,7 @@ OpenCode (`opencode.json`):
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "hark": { "type": "remote", "url": "https://hark.fyi/mcp" }
+    "pagewell": { "type": "remote", "url": "https://pagewell.xyz/mcp" }
   }
 }
 ```
@@ -259,7 +259,7 @@ OpenCode (`opencode.json`):
 Claude Code:
 
 ```sh
-claude mcp add --transport http hark https://hark.fyi/mcp
+claude mcp add --transport http pagewell https://pagewell.xyz/mcp
 ```
 
 Cursor (`~/.cursor/mcp.json`):
@@ -267,17 +267,17 @@ Cursor (`~/.cursor/mcp.json`):
 ```json
 {
   "mcpServers": {
-    "hark": { "url": "https://hark.fyi/mcp" }
+    "pagewell": { "url": "https://pagewell.xyz/mcp" }
   }
 }
 ```
 
-The first tool call opens a browser: sign in to Hark, review the permissions the client asks for
+The first tool call opens a browser: sign in to Pagewell, review the permissions the client asks for
 (untick any you do not want), and approve. Under the hood this is OAuth 2.1 per the MCP
 authorization spec: protected resource metadata at `/.well-known/oauth-protected-resource/mcp`,
 authorization server metadata at `/.well-known/oauth-authorization-server`, dynamic client
 registration for public clients, PKCE (S256) required, tokens bound to the `/mcp` resource,
-one-hour access tokens, and refresh tokens when you allow "Stay connected". Hark remembers your
+one-hour access tokens, and refresh tokens when you allow "Stay connected". Pagewell remembers your
 consent per client and permission set. Connected clients are listed on the dashboard, where
 **Disconnect** revokes their access and refresh tokens immediately; agents with `tokens:manage` see
 them as `kind: "oauth"` entries in `GET /api/agent/tokens`.
@@ -293,31 +293,31 @@ inbox, web apps, teams, on-call, and pages, plus `ask`, which sends a prompt and
 minutes for your answer, with progress updates. Each tool runs through the same handler, validation,
 and scope check as its `/api/agent` route. Human-only actions are never tools: answering prompts,
 acknowledging or escalating pages, accepting team invites, approving app sign-in, changing app
-sharing or issuing Hark passes, and creating tokens.
+sharing or issuing Pagewell passes, and creating tokens.
 
 ## Agent API
 
 Everything you can do in the dashboard or the phone inbox is also available to a scoped agent token
-(`Authorization: Bearer hark_…`) under `/api/agent`, and through `sidetone`: services (get, update,
+(`Authorization: Bearer pagewell_…`) under `/api/agent`, and through `pagewell`: services (get, update,
 rotate, remove), devices, the project inbox (list, read, unread, read-all), the activity feed,
 pending prompts, notification withdrawal, web app metadata and sign-out, billing, token
 list/revoke, teams, on-call groups, and pages.
 
 ```sh
-sidetone inbox list --unread
-sidetone interaction list
-sidetone notify withdraw anot_...
-sidetone services rotate svc_...
+pagewell inbox list --unread
+pagewell interaction list
+pagewell notify withdraw anot_...
+pagewell services rotate svc_...
 ```
 
 A few actions stay human-only on purpose: answering prompts, creating API tokens, approving app
 sign-in or changing what an app may see, registering devices, accepting team
 invites, and acknowledging or escalating pages. Every route,
 its scopes, and its request and response schemas are described by the public OpenAPI document at
-[`/api/agent/openapi.json`](https://hark.fyi/api/agent/openapi.json); see the
-[Agent API docs](https://hark.fyi/docs#agent-api).
+[`/api/agent/openapi.json`](https://pagewell.xyz/api/agent/openapi.json); see the
+[Agent API docs](https://pagewell.xyz/docs#agent-api).
 
 ## License
 
-Hark is source-available under the
+Pagewell is source-available under the
 [MIT License](./LICENSE).

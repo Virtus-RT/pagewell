@@ -3,7 +3,7 @@ import type {
   OncallPageDto,
   OncallPersonDto,
   TeamInviteDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
@@ -477,7 +477,7 @@ function Summary({ now }: { now: number }) {
   );
 }
 
-/** Whether Hark can reach the viewer's own iPhone. Other people's readiness needs an API. */
+/** Whether Pagewell can reach the viewer's own iPhone. Other people's readiness needs an API. */
 function Readiness() {
   const { oncall } = useDashboard();
   const settings = oncall?.settings;

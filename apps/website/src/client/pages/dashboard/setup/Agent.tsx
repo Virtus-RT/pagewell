@@ -1,4 +1,4 @@
-import type { InboxActivityDto } from "@hark/contracts";
+import type { InboxActivityDto } from "@pagewell/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { InlineCode, nameList, relativeTime } from "../../../components/DashboardKit";
@@ -14,7 +14,7 @@ import { useDashboard, usePoll } from "../../../lib/dashboard";
 import { buttonStyles, CopyField, SegmentedControl } from "../../../ui";
 import { agentNames, isAgentNotification } from "./progress";
 
-const TEST_PROMPT = "Send me a test notification with Sidetone.";
+const TEST_PROMPT = "Send me a test notification with Pagewell.";
 
 /**
  * `/dashboard/setup/agent`: connect an agent, then have it send a
@@ -59,7 +59,7 @@ export function AgentRecipe() {
               title: "Connect your agent",
               done: connected,
               summary:
-                "Give it Sidetone's MCP server or the sidetone command line, then approve it here.",
+                "Give it Pagewell's MCP server or the pagewell command line, then approve it here.",
               result: `Connected: ${nameList(names)}.`,
               content: <ConnectAgent />,
             },
@@ -103,7 +103,7 @@ export function AgentRecipe() {
 
       <AskAgent
         note="Paste this to your agent and it does the setup itself. You only approve the connection."
-        prompt={`Set up Sidetone so you can reach me on my iPhone. If you have the Sidetone MCP server at ${window.location.origin}/mcp, connect to it; otherwise run "sidetone auth login" and wait while I approve it in the browser. Then send me a notification that says "Sidetone is connected".`}
+        prompt={`Set up Pagewell so you can reach me on my iPhone. If you have the Pagewell MCP server at ${window.location.origin}/mcp, connect to it; otherwise run "pagewell auth login" and wait while I approve it in the browser. Then send me a notification that says "Pagewell is connected".`}
       />
     </RecipePage>
   );
@@ -134,12 +134,12 @@ function ConnectAgent() {
         ) : (
           <>
             <div className="space-y-3">
-              <CopyField label="Install command" value="npm install -g sidetone" />
-              <CopyField label="Sign-in command" value="sidetone auth login" />
+              <CopyField label="Install command" value="npm install -g pagewell" />
+              <CopyField label="Sign-in command" value="pagewell auth login" />
             </div>
             <p className="mt-2 text-small text-pretty text-fg-muted">
-              <InlineCode>sidetone auth login</InlineCode> opens a page here that asks for your
-              approval. Agents that can run commands can then use <InlineCode>sidetone</InlineCode>.
+              <InlineCode>pagewell auth login</InlineCode> opens a page here that asks for your
+              approval. Agents that can run commands can then use <InlineCode>pagewell</InlineCode>.
             </p>
           </>
         )}

@@ -23,7 +23,7 @@ import {
   sanitizeDisplayText,
   type UploadCreateInput,
   type UploadDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
 import { db } from "../db";
 import {
@@ -46,7 +46,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** Upload and stream limits (SPEC 2.5). Free and Pro get the same. Ryan's numbers to change. */
+/** Upload and stream limits (SPEC 2.5). Free and Pro get the same. Pagewell's limits to change. */
 export const ASK_QUOTAS = {
   /** Ready (and in-progress) bytes stored per account. */
   storedBytes: 2 * 1024 ** 3,
@@ -116,7 +116,7 @@ export const UPLOAD_PACE: UploadPace = {
 };
 
 /**
- * Attachment downloads (security review H1, N1). The real reader is the Hark
+ * Attachment downloads (security review H1, N1). The real reader is the Pagewell
  * app: a strip of up to 10 image thumbnails at once, then a video or PDF,
  * each downloaded whole (no Range resume) and retried by the person. So:
  * - 12 at once per account (10 thumbnails and a file), 24 per client IP (two
@@ -197,7 +197,7 @@ export const ASK_RETENTION = {
 
 /**
  * Days after which the bucket's lifecycle rule deletes any object
- * (infra/lib/hark-stack.ts). It must stay longer than the longest an object
+ * (infra/lib/pagewell-stack.ts). It must stay longer than the longest an object
  * can be needed: an upload is attached at most attachMaxAge after it was
  * created, the ask lives at most 7 days, and its files are kept 30 days
  * after it closes (7 + 7 + 30 = 44 days). Checked below at load.
@@ -993,10 +993,13 @@ export function generateUploadToken(): string {
 }
 
 export function hashUploadToken(token: string): string {
-  return createHash("sha256").update("hark:upload-token:v1\0", "utf8").update(token).digest("hex");
+  return createHash("sha256")
+    .update("pagewell:upload-token:v1\0", "utf8")
+    .update(token)
+    .digest("hex");
 }
 
-export const UPLOAD_TOKEN_PATTERN = /^hark_upl_[A-Za-z0-9_-]{43}$/;
+export const UPLOAD_TOKEN_PATTERN = /^pagewell_upl_[A-Za-z0-9_-]{43}$/;
 
 /** Who an upload request acts for: an upload grant, or an API token (grantId null). */
 export interface UploadOwner {

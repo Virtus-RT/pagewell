@@ -1,4 +1,4 @@
-import type { AppDto } from "@hark/contracts";
+import type { AppDto } from "@pagewell/contracts";
 import { Stack } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -20,7 +20,7 @@ import { colors, space } from "../../ui/tokens";
 import { AppIcon } from "../app-icon";
 
 /**
- * Asks once before Hark signs you in to a web app (DESIGN.md 5.11): who
+ * Asks once before Pagewell signs you in to a web app (DESIGN.md 5.11): who
  * asks, what a pass is, what it shares, then Continue or Not Now. The
  * screen's header (transparent, no title) is set by the web app screen; this
  * adds its Close button. The answers stay inline at the bottom, not in a
@@ -92,12 +92,12 @@ export function ConsentView({
             </View>
           </View>
           <Text style={styles.body} variant="body">
-            {`Sidetone gives ${app.name} a one-time pass that proves it’s you. It only works on this site and expires in 2 minutes.`}
+            {`Pagewell gives ${app.name} a one-time pass that proves it’s you. It only works on this site and expires in 2 minutes.`}
           </Text>
           <Section title={`Shared with ${app.name}`}>
             <Row
               subtitle="A private ID made just for this app"
-              title="Sidetone ID"
+              title="Pagewell ID"
               value="Always"
             />
             <SwitchRow

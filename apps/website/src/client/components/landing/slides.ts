@@ -8,7 +8,7 @@ import type { Avatar } from "./Phone";
 
 /** What iOS shows for a push: no extra chrome, only these fields. */
 export interface NoteCopy {
-  /** The sender's picture (a communication notification); else the Sidetone icon. */
+  /** The sender's picture (a communication notification); else the Pagewell icon. */
   avatar?: Avatar;
   title: string;
   subtitle?: string;
@@ -38,7 +38,7 @@ export interface AppCopy {
   glyph: string;
   bg: string;
   fg: string;
-  /** Who Sidetone signed in, as the app shows it. */
+  /** Who Pagewell signed in, as the app shows it. */
   signedInAs: string;
   kicker: string;
   headline: string;
@@ -73,7 +73,7 @@ export const SCENE_STEPS: Record<SceneKind, number[]> = {
   // It lands, rings again (a second notification stacks on it), then the
   // page's notification updates to who claimed it.
   page: [400, 1300, 1300, 2000],
-  // Sidetone's Apps screen, a tap, then the app opens signed in.
+  // Pagewell's Apps screen, a tap, then the app opens signed in.
   app: [900, 450, 3650],
   // The question lands; pressed and held, it shows its actions and Approve
   // is tapped; then the agent's follow-up arrives.
@@ -108,7 +108,7 @@ export const STEPS: Step[] = [
         avatar: { text: "G", bg: "#24292F" },
         title: "GitHub",
         subtitle: "Deployed to production",
-        body: "acme/api is live. 3 commits by Ryan, all checks passed.",
+        body: "acme/api is live. 3 commits by Riley, all checks passed.",
       },
     },
   },
@@ -138,7 +138,7 @@ export const STEPS: Step[] = [
         glyph: "$",
         bg: "#635BFF",
         fg: "#fff",
-        signedInAs: "Ryan",
+        signedInAs: "Riley",
         kicker: "Today",
         headline: "$1,284 in sales",
         rows: [
@@ -169,11 +169,11 @@ export const STEPS: Step[] = [
       note: {
         avatar: { img: "/agents/claude.png" },
         title: "Claude Code",
-        body: "Deploy sidetone to production? 3 commits, all tests passing.",
+        body: "Deploy pagewell to production? 3 commits, all tests passing.",
         approval: {
           approve: "Approve",
           deny: "Deny",
-          result: "Approved. Deploying sidetone now.",
+          result: "Approved. Deploying pagewell now.",
         },
       },
     },

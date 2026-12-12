@@ -1,4 +1,4 @@
-import type { EventDto } from "@hark/contracts";
+import type { EventDto } from "@pagewell/contracts";
 import { memo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { formatListDate } from "../lib/dates";
@@ -40,7 +40,7 @@ export function deliveryStatus(event: EventDto): string {
 }
 
 /**
- * One webhook Hark received and what happened to it (DESIGN.md 5.17), in Set
+ * One webhook Pagewell received and what happened to it (DESIGN.md 5.17), in Set
  * Up's grouped section and in Settings › Recent Deliveries' plain list. Rows
  * with a body expand on tap to show all of it.
  */

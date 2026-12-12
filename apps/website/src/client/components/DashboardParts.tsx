@@ -1,4 +1,4 @@
-import type { DeviceDto, EventDto } from "@hark/contracts";
+import type { DeviceDto, EventDto } from "@pagewell/contracts";
 import { CopyField, type Tone, StatusDot as UiStatusDot } from "../ui";
 
 /** Pieces shared by the dashboard's Overview and its other tabs. */

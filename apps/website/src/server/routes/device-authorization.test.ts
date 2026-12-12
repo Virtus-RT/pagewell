@@ -137,7 +137,7 @@ describe("device authorization", () => {
     const issued = await poll(started.deviceCode);
     expect(issued.status).toBe(200);
     const body = (await issued.json()) as { accessToken: string; token: { id: string } };
-    expect(body.accessToken).toMatch(/^hark_/);
+    expect(body.accessToken).toMatch(/^pagewell_/);
 
     const { eq } = await import("drizzle-orm");
     const storedRequest = db
@@ -254,7 +254,7 @@ describe("device authorization", () => {
         userId: "user_device_auth_capped",
         name: `Cap ${index}`,
         tokenHash: `device_auth_cap_hash_${index}`,
-        prefix: `hark_cap_${index}`,
+        prefix: `pagewell_cap_${index}`,
         scopes: ["services:read"],
         createdAt: now,
       })),

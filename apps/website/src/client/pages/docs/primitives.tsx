@@ -148,7 +148,7 @@ export function RouteTable({ caption, rows }: { caption: string; rows: DocRouteR
               className="py-3 pr-5 align-top font-mono text-[13px] font-normal text-white"
               scope="row"
             >
-              <span className="text-mint">{row.method}</span> {row.path}
+              <span className="text-brand">{row.method}</span> {row.path}
             </th>
             <td className="py-3 align-top text-sm leading-relaxed text-ink-muted">
               <Inlines source={row.detail} />
@@ -169,7 +169,7 @@ const LA = {
   base: "#0B1512",
   primary: "#F4FBF9",
   secondary: "#B8C9C4",
-  accent: "#5ED8B7",
+  accent: "#EB5E42",
   track: "rgba(255,255,255,0.16)",
   progress: 0.65,
 } as const;
@@ -285,7 +285,7 @@ function LaPreviewCard({ name }: { name: string }) {
         <LaCard name={name}>
           <div className="flex flex-col gap-1.5 px-4 py-3.5 font-mono">
             <span className="flex items-center gap-2">
-              <span className="text-xs font-semibold">hark-deploy</span>
+              <span className="text-xs font-semibold">pagewell-deploy</span>
               <span className="flex-1" />
               <span
                 className="size-[7px] rounded-full"
@@ -374,7 +374,7 @@ function LaPreviewCard({ name }: { name: string }) {
       return (
         <LaCard name={name}>
           <div className="flex flex-col items-center gap-2.5 bg-[#1c1c1e] px-4 py-3.5">
-            <span className="text-xs font-semibold">“Sidetone” requests approval</span>
+            <span className="text-xs font-semibold">“Pagewell” requests approval</span>
             <span className="w-full border-b border-white/10 pb-2 text-center text-xs text-[#ebebf5]">
               Deploy build #184?
             </span>

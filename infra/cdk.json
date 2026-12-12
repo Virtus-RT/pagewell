@@ -1,8 +1,8 @@
 {
-  "app": "tsx bin/hark.ts",
+  "app": "tsx bin/pagewell.ts",
   "context": {
-    "createGithubOidcProvider": true,
-    "githubRepositoryId": "1310428322",
-    "githubRepositoryOwnerId": "89211796"
+    "createGithubOidcProvider": false,
+    "githubRepositoryId": "1493461268",
+    "githubRepositoryOwnerId": "356069149"
   }
 }

@@ -11,7 +11,7 @@ interface CredentialInput {
 
 function interactionCredential(input: CredentialInput): string {
   return createHmac("sha256", env.BETTER_AUTH_SECRET)
-    .update("hark:live-activity-interaction:v1\0", "utf8")
+    .update("pagewell:live-activity-interaction:v1\0", "utf8")
     .update(input.interactionId, "utf8")
     .update("\0", "utf8")
     .update(input.deliveryId, "utf8")

@@ -8,10 +8,10 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://sidetone.page",
+        "EXPO_PUBLIC_API_URL": "https://pagewell.xyz",
         "EXPO_PUBLIC_APNS_ENVIRONMENT": "sandbox",
-        "HARK_CRITICAL_ALERTS": "1",
-        "HARK_ASSOCIATED_DOMAINS": "1"
+        "PAGEWELL_CRITICAL_ALERTS": "1",
+        "PAGEWELL_ASSOCIATED_DOMAINS": "1"
       }
     },
     "development-simulator": {
@@ -21,10 +21,10 @@
         "simulator": true
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://sidetone.page",
+        "EXPO_PUBLIC_API_URL": "https://pagewell.xyz",
         "EXPO_PUBLIC_APNS_ENVIRONMENT": "sandbox",
-        "HARK_CRITICAL_ALERTS": "1",
-        "HARK_ASSOCIATED_DOMAINS": "1"
+        "PAGEWELL_CRITICAL_ALERTS": "1",
+        "PAGEWELL_ASSOCIATED_DOMAINS": "1"
       }
     },
     "production": {
@@ -34,22 +34,19 @@
         "buildConfiguration": "Release"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://sidetone.page",
+        "EXPO_PUBLIC_API_URL": "https://pagewell.xyz",
         "EXPO_PUBLIC_APNS_ENVIRONMENT": "production",
-        "HARK_CRITICAL_ALERTS": "1",
-        "HARK_ASSOCIATED_DOMAINS": "1"
+        "PAGEWELL_CRITICAL_ALERTS": "1",
+        "PAGEWELL_ASSOCIATED_DOMAINS": "1"
       }
     }
   },
   "submit": {
     "production": {
       "ios": {
-        "appleTeamId": "9G68SMNHEU",
-        "appName": "Sidetone - On-Call & Alerts",
-        "ascAppId": "6794121509",
-        "bundleIdentifier": "ceo.ryan.hark",
-        "language": "en-US",
-        "sku": "000005"
+        "appName": "Pagewell",
+        "bundleIdentifier": "xyz.pagewell.app",
+        "language": "en-US"
       }
     }
   }

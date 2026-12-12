@@ -1,4 +1,4 @@
-import { tapDestinationUrlSchema } from "@hark/contracts";
+import { tapDestinationUrlSchema } from "@pagewell/contracts";
 import { lexer, type Token, type Tokens } from "marked";
 
 /**
@@ -90,13 +90,13 @@ function decodeEntities(text: string): string {
   return text.replace(/&([a-z]+);/gi, (match, name: string) => NAMED_ENTITIES[name] ?? match);
 }
 
-/** Schemes that re-enter Hark or its dev launcher: never a link (like `openExternalLink`). */
+/** Schemes that re-enter Pagewell or its dev launcher: never a link (like `openExternalLink`). */
 const SELF_SCHEMES = new Set([
-  "sidetone:",
-  "hark:",
-  "page.sidetone.app:",
-  "ceo.ryan.hark:",
-  "exp+hark:",
+  "pagewell:",
+  "pagewell:",
+  "xyz.pagewell.app:",
+  "xyz.pagewell.app:",
+  "exp+pagewell:",
   "exp:",
   "exps:",
 ]);

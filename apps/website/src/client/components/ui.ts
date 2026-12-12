@@ -5,7 +5,7 @@
 
 /** White pill with green type: the one primary action per view. */
 export const primaryButton =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-5 text-[15px] font-medium text-green transition-[background-color,transform] duration-150 hover:bg-white/90 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-5 text-[15px] font-medium text-on-accent transition-[background-color,transform] duration-150 hover:bg-white/90 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50";
 
 /** Quiet pill for secondary actions in lists and dialogs. */
 export const secondaryButton =

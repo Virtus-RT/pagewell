@@ -13,11 +13,11 @@ import {
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import type { LiveActivityLayout } from "expo-widgets";
-import type { HarkLiveActivityEnvironment, HarkLiveActivityProps } from "./types";
+import type { PagewellLiveActivityEnvironment, PagewellLiveActivityProps } from "./types";
 
 export function SignalLiveActivityStyle(
-  props: HarkLiveActivityProps,
-  environment: HarkLiveActivityEnvironment,
+  props: PagewellLiveActivityProps,
+  environment: PagewellLiveActivityEnvironment,
   approval: LiveActivityLayout,
 ): LiveActivityLayout {
   "widget";
@@ -28,28 +28,28 @@ export function SignalLiveActivityStyle(
   const header = isPending ? "Guarded action" : status;
   const prompt = isPending && interaction ? interaction.prompt : (detail ?? status);
   const previewInteraction = props.labInteractionPreview === true;
-  const harkInteractionId =
-    environment.harkInteractionId ??
+  const pagewellInteractionId =
+    environment.pagewellInteractionId ??
     (previewInteraction && interaction ? interaction.id : undefined);
-  const harkInteractionCredential =
-    environment.harkInteractionCredential ?? (previewInteraction ? "preview" : undefined);
-  const harkInteractionDeviceId =
-    environment.harkInteractionDeviceId ?? (previewInteraction ? "lab-device" : undefined);
-  const harkInteractionDeliveryId =
-    environment.harkInteractionDeliveryId ?? (previewInteraction ? "lab-delivery" : undefined);
+  const pagewellInteractionCredential =
+    environment.pagewellInteractionCredential ?? (previewInteraction ? "preview" : undefined);
+  const pagewellInteractionDeviceId =
+    environment.pagewellInteractionDeviceId ?? (previewInteraction ? "lab-device" : undefined);
+  const pagewellInteractionDeliveryId =
+    environment.pagewellInteractionDeliveryId ?? (previewInteraction ? "lab-delivery" : undefined);
   const canRespond =
     isPending &&
-    harkInteractionId !== undefined &&
-    harkInteractionCredential !== undefined &&
-    harkInteractionDeviceId !== undefined &&
-    harkInteractionDeliveryId !== undefined;
+    pagewellInteractionId !== undefined &&
+    pagewellInteractionCredential !== undefined &&
+    pagewellInteractionDeviceId !== undefined &&
+    pagewellInteractionDeliveryId !== undefined;
   const primaryButtonProps = interaction
     ? ({
         target: interaction.primaryAction,
-        harkInteractionId,
-        harkInteractionCredential,
-        harkInteractionDeviceId,
-        harkInteractionDeliveryId,
+        pagewellInteractionId,
+        pagewellInteractionCredential,
+        pagewellInteractionDeviceId,
+        pagewellInteractionDeliveryId,
         modifiers: [
           buttonStyle("borderedProminent"),
           buttonBorderShape("roundedRectangle", 8),
@@ -63,10 +63,10 @@ export function SignalLiveActivityStyle(
     ? ({
         target: interaction.secondaryAction,
         role: "cancel",
-        harkInteractionId,
-        harkInteractionCredential,
-        harkInteractionDeviceId,
-        harkInteractionDeliveryId,
+        pagewellInteractionId,
+        pagewellInteractionCredential,
+        pagewellInteractionDeviceId,
+        pagewellInteractionDeliveryId,
         modifiers: [
           buttonStyle("bordered"),
           buttonBorderShape("roundedRectangle", 8),

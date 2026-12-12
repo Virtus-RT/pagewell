@@ -1,4 +1,4 @@
-import type { AppDto, OncallPersonDto } from "@hark/contracts";
+import type { AppDto, OncallPersonDto } from "@pagewell/contracts";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
@@ -19,7 +19,7 @@ export { errorMessage, relativeTime, useNow } from "../lib/format";
 
 /**
  * Shared dashboard adapters backed directly by `src/client/ui/`.
- * All colour, radius, border, shadow and motion comes from Hark UI tokens.
+ * All colour, radius, border, shadow and motion comes from Pagewell UI tokens.
  */
 
 /** Flat dark panel holding hairline-separated rows. */
@@ -90,7 +90,7 @@ const BADGE_TONE: Record<
   ok: { tone: "ok", dot: true },
 };
 
-/** Small-caps Hark UI badge adapter. */
+/** Small-caps Pagewell UI badge adapter. */
 export function Badge({
   children,
   tone = "quiet",
@@ -106,7 +106,7 @@ export function Badge({
   );
 }
 
-/** Hark UI toggle switch adapter. */
+/** Pagewell UI toggle switch adapter. */
 export function Switch({
   checked,
   disabled,

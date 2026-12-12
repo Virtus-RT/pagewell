@@ -68,9 +68,9 @@ let encryptLiveActivityToken: typeof import("../lib/token")["encryptLiveActivity
 let decryptLiveActivityToken: typeof import("../lib/token")["decryptLiveActivityToken"];
 let hashApiToken: typeof import("../lib/token")["hashApiToken"];
 
-const WRITE_SECRET = `hark_${"l".repeat(43)}`;
-const READ_SECRET = `hark_${"m".repeat(43)}`;
-const OTHER_SECRET = `hark_${"n".repeat(43)}`;
+const WRITE_SECRET = `pagewell_${"l".repeat(43)}`;
+const READ_SECRET = `pagewell_${"m".repeat(43)}`;
+const OTHER_SECRET = `pagewell_${"n".repeat(43)}`;
 
 beforeAll(async () => {
   ({ app } = await import("../app"));
@@ -443,7 +443,7 @@ describe("Live Activity agent routes", () => {
     expect(decryptLiveActivityToken(delivery?.token ?? "")).toBe("34".repeat(32));
   });
 
-  it("rejects a second active Hark activity on the same device", async () => {
+  it("rejects a second active Pagewell activity on the same device", async () => {
     const first = await start({
       title: "Associated",
       status: "Starting",

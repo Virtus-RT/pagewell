@@ -122,13 +122,13 @@ describe("notification withdrawals", () => {
       {
         request: {
           identifier: "page-1",
-          content: { data: { categoryId: "HARK_PAGE_V1", pageId: "page_1", v: 1 } },
+          content: { data: { categoryId: "PAGEWELL_PAGE_V1", pageId: "page_1", v: 1 } },
         },
       },
       {
         request: {
           identifier: "page-2",
-          content: { data: { categoryId: "HARK_PAGE_V1", pageId: "page_2", v: 1 } },
+          content: { data: { categoryId: "PAGEWELL_PAGE_V1", pageId: "page_2", v: 1 } },
         },
       },
       {

@@ -8,12 +8,12 @@ import type {
   InboxNotificationDetailDto,
   InboxNotificationPageDto,
   InboxProjectsDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 
 process.env.NODE_ENV = "test";
 process.env.DATABASE_URL = ":memory:";
-const ATTACHMENTS_DIR = mkdtempSync(join(tmpdir(), "hark-inbox-api-"));
+const ATTACHMENTS_DIR = mkdtempSync(join(tmpdir(), "pagewell-inbox-api-"));
 process.env.ATTACHMENTS_DIR = ATTACHMENTS_DIR;
 afterAll(() => rmSync(ATTACHMENTS_DIR, { recursive: true, force: true }));
 
@@ -108,7 +108,7 @@ beforeAll(async () => {
       userId: "user_a",
       name: "Release agent",
       tokenHash: "tok-hash-a",
-      prefix: "hark_a",
+      prefix: "pagewell_a",
       scopes: ["notifications:send"],
       createdAt: now,
     },
@@ -117,7 +117,7 @@ beforeAll(async () => {
       userId: "user_b",
       name: "Foreign agent",
       tokenHash: "tok-hash-b",
-      prefix: "hark_b",
+      prefix: "pagewell_b",
       scopes: ["notifications:send"],
       createdAt: now,
     },

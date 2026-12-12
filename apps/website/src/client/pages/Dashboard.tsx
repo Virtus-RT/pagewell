@@ -8,7 +8,7 @@ import type {
   ServiceCreatedResponse,
   ServiceDto,
   TeamDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { AppsSection } from "../components/AppsSection";
@@ -100,7 +100,7 @@ function agentPrompt(webhookUrl: string, devices: DeviceDto[]): string {
   };
 
   return [
-    "Configure an integration that sends notifications through this Sidetone webhook.",
+    "Configure an integration that sends notifications through this Pagewell webhook.",
     "",
     `Webhook endpoint: ${webhookUrl}`,
     "Method: POST",
@@ -547,7 +547,7 @@ export function NotificationsTab() {
       <section aria-label="Webhooks">
         <ServiceList services={services} />
         <p className="mt-3 text-small text-fg-muted">
-          The API and <InlineCode>sidetone</InlineCode> call a webhook a service.
+          The API and <InlineCode>pagewell</InlineCode> call a webhook a service.
         </p>
       </section>
 
@@ -593,7 +593,7 @@ export function AppsTab() {
             Add an app
           </Link>
         }
-        description="Web apps that open in Sidetone, already signed in. Each gets a private Sidetone ID, plus only what you choose to share."
+        description="Web apps that open in Pagewell, already signed in. Each gets a private Pagewell ID, plus only what you choose to share."
         title="Apps"
       />
       <AppsSection
@@ -639,18 +639,18 @@ function ConnectAgentSection() {
         <Card className="flex flex-col p-5">
           <CardTitle>MCP server</CardTitle>
           <p className="mt-1 mb-4 flex-1 text-small text-fg-muted">
-            Add this URL as a remote MCP server. Sidetone asks for your approval here first.
+            Add this URL as a remote MCP server. Pagewell asks for your approval here first.
           </p>
           <CopyLine label="MCP server URL" value={mcpUrl} />
         </Card>
         <Card className="flex flex-col p-5">
           <CardTitle>Command line</CardTitle>
           <p className="mt-1 mb-4 flex-1 text-small text-fg-muted">
-            Install <InlineCode>sidetone</InlineCode>, then sign in once from your terminal.
+            Install <InlineCode>pagewell</InlineCode>, then sign in once from your terminal.
           </p>
           <div className="space-y-2.5">
-            <CopyLine label="Install command" value="npm install -g sidetone" />
-            <CopyLine label="Sign-in command" value="sidetone auth login" />
+            <CopyLine label="Install command" value="npm install -g pagewell" />
+            <CopyLine label="Sign-in command" value="pagewell auth login" />
           </div>
         </Card>
       </div>
@@ -695,7 +695,7 @@ function AgentTokens({
       <SectionTitle
         hint={
           <>
-            Created by <InlineCode>sidetone auth login</InlineCode>. Revoke one to sign that agent
+            Created by <InlineCode>pagewell auth login</InlineCode>. Revoke one to sign that agent
             out.
           </>
         }
@@ -705,7 +705,7 @@ function AgentTokens({
       {tokens === null ? <p className="py-4 text-small text-fg-muted">Loading tokens…</p> : null}
       {tokens !== null && activeTokens.length === 0 ? (
         <EmptyState title="No command-line agents yet">
-          Run <InlineCode>sidetone auth login</InlineCode> and approve it here, or follow{" "}
+          Run <InlineCode>pagewell auth login</InlineCode> and approve it here, or follow{" "}
           <Link className="link" to="/dashboard/setup/agent">
             the steps
           </Link>
@@ -976,7 +976,7 @@ function Devices({ devices, onRemoved }: { devices: DeviceDto[] | null; onRemove
   const remove = async (device: DeviceDto) => {
     const confirmed = await confirm({
       title: "Remove iPhone",
-      message: `Remove ${device.deviceName ?? "this iPhone"} from Sidetone? It stops receiving notifications until it signs in from the app again.`,
+      message: `Remove ${device.deviceName ?? "this iPhone"} from Pagewell? It stops receiving notifications until it signs in from the app again.`,
       confirmLabel: "Remove",
       destructive: true,
     });

@@ -13,15 +13,15 @@ import {
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import type { LiveActivityLayout } from "expo-widgets";
-import type { HarkLiveActivityEnvironment, HarkLiveActivityProps } from "./types";
+import type { PagewellLiveActivityEnvironment, PagewellLiveActivityProps } from "./types";
 
 export function ApprovalLiveActivityStyle(
-  props: HarkLiveActivityProps,
-  environment: HarkLiveActivityEnvironment,
+  props: PagewellLiveActivityProps,
+  environment: PagewellLiveActivityEnvironment,
   standard: LiveActivityLayout,
 ): LiveActivityLayout {
   "widget";
-  const accent = props.accentColor ?? "#5ED8B7";
+  const accent = props.accentColor ?? "#EB5E42";
   const primary = "#F4FBF9";
   const secondary = "#B8C9C4";
   const title = props.privacyMode === "private" ? "Agent task" : props.title;
@@ -39,28 +39,28 @@ export function ApprovalLiveActivityStyle(
             ? "exclamationmark.triangle.fill"
             : "terminal.fill";
   const previewInteraction = props.labInteractionPreview === true;
-  const harkInteractionId =
-    environment.harkInteractionId ??
+  const pagewellInteractionId =
+    environment.pagewellInteractionId ??
     (previewInteraction && interaction ? interaction.id : undefined);
-  const harkInteractionCredential =
-    environment.harkInteractionCredential ?? (previewInteraction ? "preview" : undefined);
-  const harkInteractionDeviceId =
-    environment.harkInteractionDeviceId ?? (previewInteraction ? "lab-device" : undefined);
-  const harkInteractionDeliveryId =
-    environment.harkInteractionDeliveryId ?? (previewInteraction ? "lab-delivery" : undefined);
+  const pagewellInteractionCredential =
+    environment.pagewellInteractionCredential ?? (previewInteraction ? "preview" : undefined);
+  const pagewellInteractionDeviceId =
+    environment.pagewellInteractionDeviceId ?? (previewInteraction ? "lab-device" : undefined);
+  const pagewellInteractionDeliveryId =
+    environment.pagewellInteractionDeliveryId ?? (previewInteraction ? "lab-delivery" : undefined);
   const canRespond =
     interaction?.state === "pending" &&
-    harkInteractionId !== undefined &&
-    harkInteractionCredential !== undefined &&
-    harkInteractionDeviceId !== undefined &&
-    harkInteractionDeliveryId !== undefined;
+    pagewellInteractionId !== undefined &&
+    pagewellInteractionCredential !== undefined &&
+    pagewellInteractionDeviceId !== undefined &&
+    pagewellInteractionDeliveryId !== undefined;
   const primaryButtonProps = interaction
     ? ({
         target: interaction.primaryAction,
-        harkInteractionId,
-        harkInteractionCredential,
-        harkInteractionDeviceId,
-        harkInteractionDeliveryId,
+        pagewellInteractionId,
+        pagewellInteractionCredential,
+        pagewellInteractionDeviceId,
+        pagewellInteractionDeliveryId,
         modifiers: [
           buttonStyle("borderedProminent"),
           buttonBorderShape("roundedRectangle", 8),
@@ -74,10 +74,10 @@ export function ApprovalLiveActivityStyle(
     ? ({
         target: interaction.secondaryAction,
         role: "cancel",
-        harkInteractionId,
-        harkInteractionCredential,
-        harkInteractionDeviceId,
-        harkInteractionDeliveryId,
+        pagewellInteractionId,
+        pagewellInteractionCredential,
+        pagewellInteractionDeviceId,
+        pagewellInteractionDeliveryId,
         modifiers: [
           buttonStyle("bordered"),
           buttonBorderShape("roundedRectangle", 8),

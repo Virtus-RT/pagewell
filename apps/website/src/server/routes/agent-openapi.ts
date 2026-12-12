@@ -23,7 +23,6 @@ import {
   FEEDBACK_LIMIT_PER_DAY,
   FEEDBACK_LIMIT_PER_HOUR,
   feedbackCreateSchema,
-  HARK_PAGE_SOUNDS,
   INBOUND_FORMATS,
   INBOX_ACTIVITY_KINDS,
   INBOX_PAGE_MAX_LIMIT,
@@ -48,6 +47,7 @@ import {
   oncallPageCreateSchema,
   oncallPageResolveSchema,
   oncallSettingsUpdateSchema,
+  PAGEWELL_PAGE_SOUNDS,
   SERVICE_RECEIVED_ACTIONS,
   SERVICE_RECEIVED_OUTCOMES,
   serviceCreateSchema,
@@ -58,7 +58,7 @@ import {
   teamMemberUpdateSchema,
   teamUpdateSchema,
   uploadCreateSchema,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { Hono } from "hono";
 import { z } from "zod";
 import { canonicalOrigin } from "../lib/origins";
@@ -68,7 +68,7 @@ import { canonicalOrigin } from "../lib/origins";
  *
  * Request bodies are generated from the zod contracts the routes validate
  * with, so they cannot drift from the server's parsing. Response shapes are
- * written by hand from the DTOs in `@hark/contracts`. `agent-openapi.test.ts`
+ * written by hand from the DTOs in `@pagewell/contracts`. `agent-openapi.test.ts`
  * fails when a registered agent route is missing here (or vice versa).
  */
 
@@ -181,7 +181,7 @@ const schemas: Record<string, JsonSchema> = {
     format: {
       enum: [...INBOUND_FORMATS],
       description:
-        "Formats Sidetone recognises on a service's webhook URL. `hark` is Sidetone's own JSON; `generic` is any other request, read on a best-effort basis.",
+        "Formats Pagewell recognises on a service's webhook URL. `pagewell` is Pagewell's own JSON; `generic` is any other request, read on a best-effort basis.",
     },
     action: {
       enum: [...SERVICE_RECEIVED_ACTIONS],
@@ -434,7 +434,7 @@ const schemas: Record<string, JsonSchema> = {
   ),
   AppPreview: {
     ...object({ name: nullableStr, iconUrl: nullableStr }),
-    description: "What Sidetone read from the site; either may be null when the site does not say.",
+    description: "What Pagewell read from the site; either may be null when the site does not say.",
   },
   AppSummary: object({ id: str, name: str, origin: str, iconUrl: nullableStr }),
   App: {
@@ -554,7 +554,7 @@ const schemas: Record<string, JsonSchema> = {
           description: "When the person last acknowledged their own test page; null when never.",
         },
       }),
-      description: "Whether Sidetone can reach a team member, for the People list.",
+      description: "Whether Pagewell can reach a team member, for the People list.",
     },
   }),
   TeamInvite: object({
@@ -691,7 +691,7 @@ const schemas: Record<string, JsonSchema> = {
       description: "Personal repeat interval; null uses each group's.",
     },
     pageSound: {
-      enum: [...HARK_PAGE_SOUNDS],
+      enum: [...PAGEWELL_PAGE_SOUNDS],
       description: "Bundled alarm sound key for on-call pages.",
     },
     criticalVolume: {
@@ -736,8 +736,8 @@ const schemas: Record<string, JsonSchema> = {
     url: nullableStr,
     fireAt: dateTime,
     nextRingAt: nullableDateTime,
-    sound: { anyOf: [{ type: "string", enum: [...HARK_PAGE_SOUNDS] }, { type: "null" }] },
-    effectiveSound: { type: "string", enum: [...HARK_PAGE_SOUNDS] },
+    sound: { anyOf: [{ type: "string", enum: [...PAGEWELL_PAGE_SOUNDS] }, { type: "null" }] },
+    effectiveSound: { type: "string", enum: [...PAGEWELL_PAGE_SOUNDS] },
     urgency: ref("AlarmUrgency"),
     volume: { type: ["number", "null"], minimum: 0.2, maximum: 1 },
     repeatEveryMinutes: { anyOf: [{ enum: [...ALARM_REPEAT_MINUTES] }, { type: "null" }] },
@@ -798,7 +798,7 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       scopes: ["tokens:manage"],
       response: wrap("tokens", arrayOf(ref("ApiToken"))),
       description:
-        'Connected MCP/OAuth clients appear as `kind: "oauth"`; revoking one signs that client out (access and refresh tokens). There is no create route: an agent token cannot mint tokens, so it can never escalate its own scopes or outlive its revocation. Create tokens from a signed-in session or `sidetone auth login`.',
+        'Connected MCP/OAuth clients appear as `kind: "oauth"`; revoking one signs that client out (access and refresh tokens). There is no create route: an agent token cannot mint tokens, so it can never escalate its own scopes or outlive its revocation. Create tokens from a signed-in session or `pagewell auth login`.',
     },
   },
   "/tokens/{id}": {
@@ -814,12 +814,12 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       summary: "List registered devices",
       scopes: ["devices:read"],
       response: wrap("devices", arrayOf(ref("Device"))),
-      description: "Registration is phone-only: only the Sidetone app holds a push token.",
+      description: "Registration is phone-only: only the Pagewell app holds a push token.",
     },
   },
   "/devices/{id}": {
     delete: {
-      summary: "Remove a device; it registers again when Sidetone next opens on it",
+      summary: "Remove a device; it registers again when Pagewell next opens on it",
       scopes: ["devices:write"],
       params: [idParam()],
       response: ok,
@@ -864,7 +864,7 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
   },
   "/services/{id}/received": {
     get: {
-      summary: "List what Sidetone received on a service's webhook URL, newest first",
+      summary: "List what Pagewell received on a service's webhook URL, newest first",
       scopes: ["services:read"],
       params: [
         idParam(),
@@ -983,7 +983,7 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       status: 201,
       response: ref("AskCreated"),
       description:
-        "Returns at once. The answer arrives as the MCP event `ask.closed` (arguments `{ askId }`), or read it with `GET /asks/{id}` or `GET /asks/{id}/wait`. Attach files by uploading them first (`POST /asks/upload-token`, then `sidetone ask upload`) and passing the upload ids (any ready upload of this account younger than 7 days, from any of its tokens: upload with sidetone logged in, ask through MCP). `replaces` withdraws an earlier pending ask and links the two (409 `ask_answered` if the earlier one was answered). Defaults: priority `soon`, expiry 1 day (at most 7).",
+        "Returns at once. The answer arrives as the MCP event `ask.closed` (arguments `{ askId }`), or read it with `GET /asks/{id}` or `GET /asks/{id}/wait`. Attach files by uploading them first (`POST /asks/upload-token`, then `pagewell ask upload`) and passing the upload ids (any ready upload of this account younger than 7 days, from any of its tokens: upload with pagewell logged in, ask through MCP). `replaces` withdraws an earlier pending ask and links the two (409 `ask_answered` if the earlier one was answered). Defaults: priority `soon`, expiry 1 day (at most 7).",
     },
   },
   "/asks/upload-token": {
@@ -992,7 +992,7 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       scopes: ["interactions:create"],
       status: 201,
       response: ref("UploadToken"),
-      description: `Run \`command\` with the file paths appended (sidetone streams them to Sidetone). The token uploads up to 20 files and 500 MB within 15 minutes and works on no other route. Files are at most ${ASK_LIMITS.fileBytes} bytes each. 503 \`uploads_unavailable\` when this server has no attachment storage; 429 \`quota_exceeded\` past 30 tokens an hour.`,
+      description: `Run \`command\` with the file paths appended (pagewell streams them to Pagewell). The token uploads up to 20 files and 500 MB within 15 minutes and works on no other route. Files are at most ${ASK_LIMITS.fileBytes} bytes each. 503 \`uploads_unavailable\` when this server has no attachment storage; 429 \`quota_exceeded\` past 30 tokens an hour.`,
     },
   },
   "/asks/{id}": {
@@ -1026,28 +1026,28 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
   },
   "/uploads": {
     post: {
-      summary: "Start an upload for an ask (sidetone does this)",
+      summary: "Start an upload for an ask (pagewell does this)",
       scopes: ["interactions:create"],
       request: uploadCreateSchema,
       status: 201,
       response: object({ upload: ref("Upload"), needsContent: bool }),
       description:
-        "Also accepts an upload token (`Bearer hark_upl_…`). An earlier upload is reused (`needsContent: false`, `reused: true`) only when the same token sends the same file name, SHA-256 and size, and that upload is ready and either attached to an ask or less than 23 hours old. 429 `quota_exceeded` (`limit`: storage or daily), 409 `token_limit`, 413 `file_too_large`.",
+        "Also accepts an upload token (`Bearer pagewell_upl_…`). An earlier upload is reused (`needsContent: false`, `reused: true`) only when the same token sends the same file name, SHA-256 and size, and that upload is ready and either attached to an ask or less than 23 hours old. 429 `quota_exceeded` (`limit`: storage or daily), 409 `token_limit`, 413 `file_too_large`.",
     },
   },
   "/uploads/{id}/content": {
     post: {
-      summary: "Send an upload's bytes (sidetone does this)",
+      summary: "Send an upload's bytes (pagewell does this)",
       scopes: ["interactions:create"],
       params: [idParam()],
       rawBody: {
         contentType: "application/octet-stream",
         description:
-          "Exactly the declared number of bytes with a matching Content-Length (no chunked encoding). Sidetone checks the size and SHA-256 and decides the served type from the bytes.",
+          "Exactly the declared number of bytes with a matching Content-Length (no chunked encoding). Pagewell checks the size and SHA-256 and decides the served type from the bytes.",
       },
       response: wrap("upload", ref("Upload")),
       description:
-        "Only the credential that started the upload. 400 `size_mismatch` / `checksum_mismatch`, 408 `upload_too_slow` (stalled 30 s, under 64 KiB/s after the first minute, or over 15 minutes), 409 `upload_in_progress` (another request is sending it; start a new upload) or `upload_not_pending`, 411 `length_required`, 429/503 `uploads_busy` (Retry-After), 503 `storage_unavailable` (Sidetone couldn't store it; upload it again after Retry-After).",
+        "Only the credential that started the upload. 400 `size_mismatch` / `checksum_mismatch`, 408 `upload_too_slow` (stalled 30 s, under 64 KiB/s after the first minute, or over 15 minutes), 409 `upload_in_progress` (another request is sending it; start a new upload) or `upload_not_pending`, 411 `length_required`, 429/503 `uploads_busy` (Retry-After), 503 `storage_unavailable` (Pagewell couldn't store it; upload it again after Retry-After).",
     },
   },
   "/activities": {
@@ -1102,7 +1102,7 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       request: appCreateSchema,
       status: 201,
       description:
-        "A new personal app sends its owner one notification that opens it in Sidetone. A new team app (`teamId`) notifies the team's other members instead.",
+        "A new personal app sends its owner one notification that opens it in Pagewell. A new team app (`teamId`) notifies the team's other members instead.",
       response: object({ app: ref("App"), created: bool, message: str }, ["message"]),
     },
   },
@@ -1135,7 +1135,7 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       scopes: ["apps:write"],
       params: [idParam()],
       response: wrap("app", ref("App")),
-      description: "Agents can reduce access but never grant it: Sidetone passes are phone-only.",
+      description: "Agents can reduce access but never grant it: Pagewell passes are phone-only.",
     },
   },
   "/apps/{id}/share": {
@@ -1509,12 +1509,12 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       scopes: ["billing:read"],
       response: ref("Billing"),
       description:
-        "Sidetone is free, so this is the same for everyone: `plan` is `free`, `features.deviceRouting` is true, and there is no device or monthly limit (`limits.devices` and `usage.notificationsRemaining` are null; `limits.notificationsPerMonth` is 0 and unused). `servicePerMinute` and `accountPerMinute` are the per-minute rate limits.",
+        "Pagewell is free, so this is the same for everyone: `plan` is `free`, `features.deviceRouting` is true, and there is no device or monthly limit (`limits.devices` and `usage.notificationsRemaining` are null; `limits.notificationsPerMonth` is 0 and unused). `servicePerMinute` and `accountPerMinute` are the per-minute rate limits.",
     },
   },
   "/feedback": {
     post: {
-      summary: "Report a Sidetone bug or send feedback to the Sidetone team",
+      summary: "Report a Pagewell bug or send feedback to the Pagewell team",
       scopes: [],
       request: feedbackCreateSchema,
       status: 201,
@@ -1522,7 +1522,7 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
         feedback: object({ id: str, kind: str, createdAt: str }),
         message: str,
       }),
-      description: `For problems with Sidetone itself (errors, wrong or confusing behaviour, docs that do not match, missing features), not with the user's own apps. Put what happened in \`message\` and the tool or command, the request and the exact error text in \`context\`. Never include secrets, tokens, webhook URLs or other people's personal data. The Sidetone team reads every report; there is no reply through the API, so tell the user they can also email support@sidetone.page. Limited to ${FEEDBACK_LIMIT_PER_HOUR} an hour and ${FEEDBACK_LIMIT_PER_DAY} a day per account (\`429\`, code \`rate_limited\`).`,
+      description: `For problems with Pagewell itself (errors, wrong or confusing behaviour, docs that do not match, missing features), not with the user's own apps. Put what happened in \`message\` and the tool or command, the request and the exact error text in \`context\`. Never include secrets, tokens, webhook URLs or other people's personal data. The Pagewell team reads every report; there is no reply through the API, so tell the user they can also email support@pagewell.xyz. Limited to ${FEEDBACK_LIMIT_PER_HOUR} an hour and ${FEEDBACK_LIMIT_PER_DAY} a day per account (\`429\`, code \`rate_limited\`).`,
     },
   },
 };
@@ -1542,7 +1542,7 @@ function toPathItem(path: string): Record<string, unknown> {
       ...(operation.description ? { description: operation.description } : {}),
       operationId: `${method}${path.replace(/[{}]/g, "").replace(/[/-](\w)/g, (_, c: string) => c.toUpperCase())}`,
       security: [{ bearer: operation.scopes }],
-      "x-hark-scopes": operation.scopes,
+      "x-pagewell-scopes": operation.scopes,
       ...(operation.params
         ? {
             parameters: operation.params.map((param) => ({
@@ -1590,10 +1590,10 @@ export const AGENT_API_PREFIX = "/api/agent";
 export const agentOpenApiDocument = {
   openapi: "3.1.0",
   info: {
-    title: "Sidetone Agent API",
+    title: "Pagewell Agent API",
     version: "1.0.0",
     description:
-      "Scoped bearer-token API for agents and scripts (`Authorization: Bearer hark_…`). Docs for agents: https://sidetone.page/agents.md. Sidetone is free. Every route is owner-scoped: resources of other accounts return 404. Human-only actions are deliberately absent: answering prompts, approving app sign-in or issuing Sidetone passes, changing app sharing, creating API tokens, registering devices, accepting team invites, and acknowledging or escalating on-call pages.",
+      "Scoped bearer-token API for agents and scripts (`Authorization: Bearer pagewell_…`). Docs for agents: https://pagewell.xyz/agents.md. Pagewell is free. Every route is owner-scoped: resources of other accounts return 404. Human-only actions are deliberately absent: answering prompts, approving app sign-in or issuing Pagewell passes, changing app sharing, creating API tokens, registering devices, accepting team invites, and acknowledging or escalating on-call pages.",
   },
   /** Relative here; the route below serves it absolute on the canonical origin. */
   servers: [{ url: AGENT_API_PREFIX }],
@@ -1602,13 +1602,13 @@ export const agentOpenApiDocument = {
       bearer: {
         type: "http",
         scheme: "bearer",
-        description: "A Sidetone agent token from `sidetone auth login` or the dashboard.",
+        description: "A Pagewell agent token from `pagewell auth login` or the dashboard.",
       },
     },
     schemas,
   },
   paths: Object.fromEntries(Object.keys(agentOperations).map((path) => [path, toPathItem(path)])),
-  "x-hark-scopes": [...API_TOKEN_SCOPES],
+  "x-pagewell-scopes": [...API_TOKEN_SCOPES],
 };
 
 /**

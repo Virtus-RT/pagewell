@@ -14,10 +14,10 @@ import {
   type AlarmUrgency,
   alarmStatusSchema,
   alarmUrgencySchema,
-  type HarkPageSound,
-  harkPageSoundFile,
-  harkPageSoundSchema,
-} from "@hark/contracts";
+  type PagewellPageSound,
+  pagewellPageSoundFile,
+  pagewellPageSoundSchema,
+} from "@pagewell/contracts";
 import { and, asc, count, desc, eq, inArray, isNotNull, lt, lte, sql } from "drizzle-orm";
 import { db } from "../db";
 import { alarm, device, oncallPreference } from "../db/schema";
@@ -53,7 +53,7 @@ function generateAlarmResponseToken(): string {
 
 export function hashAlarmResponseToken(token: string): string {
   return createHash("sha256")
-    .update("hark:alarm-response:v1\0", "utf8")
+    .update("pagewell:alarm-response:v1\0", "utf8")
     .update(token, "utf8")
     .digest("hex");
 }
@@ -67,14 +67,14 @@ function verifyAlarmResponseToken(storedHash: string | null, candidate: string):
   return timingSafeEqual(a, b);
 }
 
-function resolvePageSound(value: string | null | undefined): HarkPageSound {
-  const parsed = harkPageSoundSchema.safeParse(value);
+function resolvePageSound(value: string | null | undefined): PagewellPageSound {
+  const parsed = pagewellPageSoundSchema.safeParse(value);
   return parsed.success ? parsed.data : "classic";
 }
 
-function parseSoundOrNull(value: string | null | undefined): HarkPageSound | null {
+function parseSoundOrNull(value: string | null | undefined): PagewellPageSound | null {
   if (!value) return null;
-  const parsed = harkPageSoundSchema.safeParse(value);
+  const parsed = pagewellPageSoundSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
 }
 
@@ -163,7 +163,7 @@ async function clearAlarmOnDevices(userId: string, alarmId: string): Promise<voi
   }
 }
 
-export function toAlarmDto(row: AlarmRow, userPageSound: HarkPageSound): AlarmDto {
+export function toAlarmDto(row: AlarmRow, userPageSound: PagewellPageSound): AlarmDto {
   const sound = parseSoundOrNull(row.sound);
   return {
     id: row.id,
@@ -736,7 +736,7 @@ export async function processAlarmWork(nowMs = Date.now()): Promise<number> {
       if (targets.length === 0) continue;
 
       const soundKey = parseSoundOrNull(claimed.sound) ?? resolvePageSound(pref?.pageSound);
-      const soundFile = harkPageSoundFile(soundKey);
+      const soundFile = pagewellPageSoundFile(soundKey);
       const criticalVolume = claimed.volume ?? pref?.criticalVolume ?? 1;
       const body =
         claimed.body ?? (claimed.source ? `Alarm from ${claimed.source}` : "Scheduled alarm");

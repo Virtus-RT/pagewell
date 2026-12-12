@@ -24,7 +24,7 @@ const TILE = 64;
  * Get Ready for Pages: the paging steps of Set Up as a sheet, for people
  * who skipped them, turned notifications on later, or were added to a
  * rotation after Set Up. Opened from the Teams tab's Finish Paging Setup row
- * and from the rotation notice (`hark://oncall?setup=1`). Steps already done
+ * and from the rotation notice (`pagewell://oncall?setup=1`). Steps already done
  * show as done; Done closes it at any point.
  */
 export default function PagingSetupSheet() {
@@ -133,7 +133,7 @@ export default function PagingSetupSheet() {
                   ready
                     ? `On. This ${deviceNoun} is registered.`
                     : readiness.notifications === "denied"
-                      ? "Notifications are off. Turn them on in Settings › Notifications › Sidetone."
+                      ? "Notifications are off. Turn them on in Settings › Notifications › Pagewell."
                       : `Pages reach this ${deviceNoun}.`
                 }
                 symbol="bell.badge"

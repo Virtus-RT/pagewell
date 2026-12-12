@@ -8,9 +8,9 @@ import {
   type AlarmStatus,
   type AlarmUpdateInput,
   type AlarmUrgency,
-  HARK_PAGE_SOUND_CATALOG,
-  type HarkPageSound,
-} from "@hark/contracts";
+  PAGEWELL_PAGE_SOUND_CATALOG,
+  type PagewellPageSound,
+} from "@pagewell/contracts";
 import * as Notifications from "expo-notifications";
 import { ApiError, apiErrorFromBody } from "./api-error";
 import { API_URL, getCookie } from "./auth";
@@ -243,9 +243,9 @@ export function ringBadge(alarm: AlarmDto): string | null {
   return `Ring ${Math.min(alarm.ringCount, alarm.maxRings)} of ${alarm.maxRings}`;
 }
 
-export function soundLabel(sound: HarkPageSound | null | undefined): string {
+export function soundLabel(sound: PagewellPageSound | null | undefined): string {
   if (!sound) return "Default";
-  return HARK_PAGE_SOUND_CATALOG.find((entry) => entry.id === sound)?.label ?? "Default";
+  return PAGEWELL_PAGE_SOUND_CATALOG.find((entry) => entry.id === sound)?.label ?? "Default";
 }
 
 export const URGENCY_LABELS: Record<AlarmUrgency, string> = {
@@ -278,8 +278,8 @@ export const STATUS_LABELS: Record<AlarmStatus, string> = {
 export const STATUS_TONES: Record<AlarmStatus, { fg: string; bg: string }> = {
   ringing: { fg: "#C93B2C", bg: "#FBEAE7" },
   snoozed: { fg: "#9A6209", bg: "#FBF1DF" },
-  scheduled: { fg: "#035B49", bg: "#E7F0ED" },
-  fired: { fg: "#6B6A63", bg: "#F0EEE9" },
-  dismissed: { fg: "#6B6A63", bg: "#F0EEE9" },
-  canceled: { fg: "#6B6A63", bg: "#F0EEE9" },
+  scheduled: { fg: "#141413", bg: "#E8E0D2" },
+  fired: { fg: "#696761", bg: "#E8E0D2" },
+  dismissed: { fg: "#696761", bg: "#E8E0D2" },
+  canceled: { fg: "#696761", bg: "#E8E0D2" },
 };

@@ -1,4 +1,4 @@
-import type { PendingTeamInviteDto } from "@hark/contracts";
+import type { PendingTeamInviteDto } from "@pagewell/contracts";
 import { useRef, useState } from "react";
 import { ApiError, api } from "../../lib/api";
 import { haptic } from "../../lib/haptics";
@@ -8,7 +8,7 @@ import { StepRow } from "./step-row";
 
 /**
  * Invites sent to the signed-in person's address, for someone who installed
- * Hark without opening the link (Set Up, right after sign-in) or is already
+ * Pagewell without opening the link (Set Up, right after sign-in) or is already
  * past Set Up (the Teams tab, `prominent` like its other headers). Join accepts
  * one by its ID (codes are stored hashed, so there is no link to open) and
  * the row goes away; `onChange` gets what is left and whether a team was

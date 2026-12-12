@@ -1,12 +1,12 @@
-const webhookUrl = process.env.HARK_WEBHOOK_URL;
+const webhookUrl = process.env.PAGEWELL_WEBHOOK_URL;
 if (!webhookUrl) {
-  throw new Error("Set HARK_WEBHOOK_URL to the destination webhook before sending.");
+  throw new Error("Set PAGEWELL_WEBHOOK_URL to the destination webhook before sending.");
 }
 
-const origin = process.env.HARK_PUBLIC_URL ?? "https://hark.fyi";
-const delayMs = Number(process.env.HARK_TEASER_DELAY_MS ?? 2000);
+const origin = process.env.PAGEWELL_PUBLIC_URL ?? "https://pagewell.xyz";
+const delayMs = Number(process.env.PAGEWELL_TEASER_DELAY_MS ?? 2000);
 if (!Number.isFinite(delayMs) || delayMs < 0) {
-  throw new Error("HARK_TEASER_DELAY_MS must be a positive number.");
+  throw new Error("PAGEWELL_TEASER_DELAY_MS must be a positive number.");
 }
 
 const sequence = [
@@ -22,10 +22,10 @@ for (const [index, notification] of sequence.entries()) {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      "Idempotency-Key": `hark-teaser-${runId}-${index}`,
+      "Idempotency-Key": `pagewell-teaser-${runId}-${index}`,
     },
     body: JSON.stringify({
-      title: "hark",
+      title: "pagewell",
       body: notification.body,
       imageUrl: `${origin}/teaser/${notification.image}`,
     }),

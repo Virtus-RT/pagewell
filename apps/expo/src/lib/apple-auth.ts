@@ -74,7 +74,7 @@ export async function signInWithApple(): Promise<"signed-in" | "cancelled"> {
       body: JSON.stringify({
         authorizationCode: credential.authorizationCode,
         identityToken: credential.identityToken,
-        bundleId: Constants.expoConfig?.ios?.bundleIdentifier ?? "page.sidetone.app",
+        bundleId: Constants.expoConfig?.ios?.bundleIdentifier ?? "xyz.pagewell.app",
       }),
     });
     if (!response.ok) {

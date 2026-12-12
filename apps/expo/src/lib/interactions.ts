@@ -1,23 +1,23 @@
 import {
-  HARK_ACKNOWLEDGE_ACTION_ID,
-  HARK_APPROVAL_CATEGORY_ID,
-  HARK_APPROVE_ACTION_ID,
-  HARK_DENY_ACTION_ID,
-  HARK_ESCALATE_ACTION_ID,
-  HARK_NO_ACTION_ID,
-  HARK_PAGE_CATEGORY_ID,
-  HARK_REPLY_ACTION_ID,
-  HARK_REPLY_CATEGORY_ID,
-  HARK_YES_ACTION_ID,
-  HARK_YES_NO_CATEGORY_ID,
   type InteractionCredentialResponseInput,
   type InteractionResponseInput,
-  SIDETONE_ALARM_CATEGORY_ID,
-  SIDETONE_ALARM_DISMISS_ACTION_ID,
-  SIDETONE_ALARM_SNOOZE_5_ACTION_ID,
-  SIDETONE_ALARM_SNOOZE_15_ACTION_ID,
+  PAGEWELL_ACKNOWLEDGE_ACTION_ID,
+  PAGEWELL_ALARM_CATEGORY_ID,
+  PAGEWELL_ALARM_DISMISS_ACTION_ID,
+  PAGEWELL_ALARM_SNOOZE_5_ACTION_ID,
+  PAGEWELL_ALARM_SNOOZE_15_ACTION_ID,
+  PAGEWELL_APPROVAL_CATEGORY_ID,
+  PAGEWELL_APPROVE_ACTION_ID,
+  PAGEWELL_DENY_ACTION_ID,
+  PAGEWELL_ESCALATE_ACTION_ID,
+  PAGEWELL_NO_ACTION_ID,
+  PAGEWELL_PAGE_CATEGORY_ID,
+  PAGEWELL_REPLY_ACTION_ID,
+  PAGEWELL_REPLY_CATEGORY_ID,
+  PAGEWELL_YES_ACTION_ID,
+  PAGEWELL_YES_NO_CATEGORY_ID,
   tapDestinationUrlSchema,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { Directory, Paths } from "expo-file-system";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
@@ -37,8 +37,8 @@ import { getCookie } from "./auth";
 import { compositeIdForPushEvent, openTopLevelDestination } from "./inbox-body";
 import { claimedPageId, joinCodeFromUrl, pagePushData } from "./teams";
 
-export const DEVICE_ID_KEY = "hark.device.serverId";
-const RETRY_QUEUE_KEY = "hark.interaction.responseQueue.v1";
+export const DEVICE_ID_KEY = "pagewell.device.serverId";
+const RETRY_QUEUE_KEY = "pagewell.interaction.responseQueue.v1";
 const MAX_QUEUED_RESPONSES = 20;
 /** Per-request timeout while draining background queues so one stalled socket cannot block the rest. */
 const QUEUE_REQUEST_TIMEOUT_MS = 15_000;
@@ -357,7 +357,7 @@ export async function clearInteractionResponses(): Promise<void> {
 
 // On-call page acknowledgements from the lock screen use their own queue so
 // the interaction queue's shape (and its stored data) stays unchanged.
-const PAGE_ACK_QUEUE_KEY = "hark.page.ackQueue.v1";
+const PAGE_ACK_QUEUE_KEY = "pagewell.page.ackQueue.v1";
 
 interface QueuedPageAck {
   pageId: string;
@@ -466,64 +466,64 @@ export async function registerInteractionCategories(): Promise<void> {
     opensAppToForeground: true,
   };
   await Promise.all([
-    Notifications.setNotificationCategoryAsync(HARK_APPROVAL_CATEGORY_ID, [
+    Notifications.setNotificationCategoryAsync(PAGEWELL_APPROVAL_CATEGORY_ID, [
       {
-        identifier: HARK_APPROVE_ACTION_ID,
+        identifier: PAGEWELL_APPROVE_ACTION_ID,
         buttonTitle: "Approve",
         options: opensAuthenticatedApp,
       },
       {
-        identifier: HARK_DENY_ACTION_ID,
+        identifier: PAGEWELL_DENY_ACTION_ID,
         buttonTitle: "Deny",
         options: { ...opensAuthenticatedApp, isDestructive: true },
       },
     ]),
-    Notifications.setNotificationCategoryAsync(HARK_REPLY_CATEGORY_ID, [
+    Notifications.setNotificationCategoryAsync(PAGEWELL_REPLY_CATEGORY_ID, [
       {
-        identifier: HARK_REPLY_ACTION_ID,
+        identifier: PAGEWELL_REPLY_ACTION_ID,
         buttonTitle: "Reply",
         textInput: { submitButtonTitle: "Send", placeholder: "Reply" },
         options: opensAuthenticatedApp,
       },
     ]),
-    Notifications.setNotificationCategoryAsync(HARK_YES_NO_CATEGORY_ID, [
+    Notifications.setNotificationCategoryAsync(PAGEWELL_YES_NO_CATEGORY_ID, [
       {
-        identifier: HARK_YES_ACTION_ID,
+        identifier: PAGEWELL_YES_ACTION_ID,
         buttonTitle: "Yes",
         options: opensAuthenticatedApp,
       },
       {
-        identifier: HARK_NO_ACTION_ID,
+        identifier: PAGEWELL_NO_ACTION_ID,
         buttonTitle: "No",
         options: { ...opensAuthenticatedApp, isDestructive: true },
       },
     ]),
-    Notifications.setNotificationCategoryAsync(HARK_PAGE_CATEGORY_ID, [
+    Notifications.setNotificationCategoryAsync(PAGEWELL_PAGE_CATEGORY_ID, [
       {
-        identifier: HARK_ACKNOWLEDGE_ACTION_ID,
+        identifier: PAGEWELL_ACKNOWLEDGE_ACTION_ID,
         buttonTitle: "Acknowledge",
         options: opensAuthenticatedApp,
       },
       {
-        identifier: HARK_ESCALATE_ACTION_ID,
+        identifier: PAGEWELL_ESCALATE_ACTION_ID,
         buttonTitle: "Escalate",
         options: opensAuthenticatedApp,
       },
     ]),
     // Alarms answer like a page's Acknowledge: authenticated, in the app.
-    Notifications.setNotificationCategoryAsync(SIDETONE_ALARM_CATEGORY_ID, [
+    Notifications.setNotificationCategoryAsync(PAGEWELL_ALARM_CATEGORY_ID, [
       {
-        identifier: SIDETONE_ALARM_DISMISS_ACTION_ID,
+        identifier: PAGEWELL_ALARM_DISMISS_ACTION_ID,
         buttonTitle: "Dismiss",
         options: opensAuthenticatedApp,
       },
       {
-        identifier: SIDETONE_ALARM_SNOOZE_5_ACTION_ID,
+        identifier: PAGEWELL_ALARM_SNOOZE_5_ACTION_ID,
         buttonTitle: "Snooze 5 min",
         options: opensAuthenticatedApp,
       },
       {
-        identifier: SIDETONE_ALARM_SNOOZE_15_ACTION_ID,
+        identifier: PAGEWELL_ALARM_SNOOZE_15_ACTION_ID,
         buttonTitle: "Snooze 15 min",
         options: opensAuthenticatedApp,
       },
@@ -603,7 +603,7 @@ async function handlePageResponse(response: Notifications.NotificationResponse):
   }
   const page = pagePushData(response.notification.request.content.data);
   if (!page) return false;
-  if (response.actionIdentifier === HARK_ACKNOWLEDGE_ACTION_ID) {
+  if (response.actionIdentifier === PAGEWELL_ACKNOWLEDGE_ACTION_ID) {
     void trackAppEvent("notification_opened", { path: "/pages", properties: {} });
     await submitPageAcknowledgement(page);
     return true;
@@ -611,7 +611,7 @@ async function handlePageResponse(response: Notifications.NotificationResponse):
   // Escalating changes who gets woken up, so it is confirmed on the page screen.
   openPage(
     page.pageId,
-    response.actionIdentifier === HARK_ESCALATE_ACTION_ID ? "escalate" : undefined,
+    response.actionIdentifier === PAGEWELL_ESCALATE_ACTION_ID ? "escalate" : undefined,
   );
   void trackAppEvent("notification_opened", { path: "/pages", properties: {} });
   return true;
@@ -620,9 +620,9 @@ async function handlePageResponse(response: Notifications.NotificationResponse):
 // --- Alarms ------------------------------------------------------------------
 
 const ALARM_ACTIONS: Record<string, AlarmResponseAction> = {
-  [SIDETONE_ALARM_DISMISS_ACTION_ID]: { action: "dismiss" },
-  [SIDETONE_ALARM_SNOOZE_5_ACTION_ID]: { action: "snooze", minutes: 5 },
-  [SIDETONE_ALARM_SNOOZE_15_ACTION_ID]: { action: "snooze", minutes: 15 },
+  [PAGEWELL_ALARM_DISMISS_ACTION_ID]: { action: "dismiss" },
+  [PAGEWELL_ALARM_SNOOZE_5_ACTION_ID]: { action: "snooze", minutes: 5 },
+  [PAGEWELL_ALARM_SNOOZE_15_ACTION_ID]: { action: "snooze", minutes: 15 },
 };
 
 function openAlarm(alarmId: string): void {
@@ -751,7 +751,7 @@ export async function handleNotificationResponse(
       openJoin(joinCode);
       return;
     }
-    // App notifications open inside Hark, signed in; the web view only honors
+    // App notifications open inside Pagewell, signed in; the web view only honors
     // `url` when it belongs to the app origin.
     if (typeof data?.appId === "string" && /^app_[A-Za-z0-9_-]{8,64}$/.test(data.appId)) {
       void trackAppEvent("notification_opened", { path: "/web", properties: {} });
@@ -775,7 +775,7 @@ export async function handleNotificationResponse(
       properties: { destinationHost },
     });
     // A custom tap URL always wins; it opens with the shared link policy
-    // (http(s) directly, other apps after confirmation, Hark's own schemes never).
+    // (http(s) directly, other apps after confirmation, Pagewell's own schemes never).
     if (destination.success) {
       await openTopLevelDestination(destination.data);
       return;
@@ -789,19 +789,19 @@ export async function handleNotificationResponse(
   if (!data?.interactionId || !data.actionDigest) return;
 
   let input: InteractionActionInput | undefined;
-  if (response.actionIdentifier === HARK_APPROVE_ACTION_ID) {
+  if (response.actionIdentifier === PAGEWELL_APPROVE_ACTION_ID) {
     input = { action: "approve", actionDigest: data.actionDigest };
-  } else if (response.actionIdentifier === HARK_DENY_ACTION_ID) {
+  } else if (response.actionIdentifier === PAGEWELL_DENY_ACTION_ID) {
     input = { action: "deny", actionDigest: data.actionDigest };
-  } else if (response.actionIdentifier === HARK_REPLY_ACTION_ID && response.userText?.trim()) {
+  } else if (response.actionIdentifier === PAGEWELL_REPLY_ACTION_ID && response.userText?.trim()) {
     input = {
       action: "reply",
       response: response.userText.trim(),
       actionDigest: data.actionDigest,
     };
-  } else if (response.actionIdentifier === HARK_YES_ACTION_ID) {
+  } else if (response.actionIdentifier === PAGEWELL_YES_ACTION_ID) {
     input = { action: "yes", actionDigest: data.actionDigest };
-  } else if (response.actionIdentifier === HARK_NO_ACTION_ID) {
+  } else if (response.actionIdentifier === PAGEWELL_NO_ACTION_ID) {
     input = { action: "no", actionDigest: data.actionDigest };
   }
   if (input) {

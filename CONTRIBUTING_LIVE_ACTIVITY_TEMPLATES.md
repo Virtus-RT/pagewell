@@ -1,16 +1,16 @@
 # Contributing a Live Activity template
 
 This guide is written so it can be handed directly to a coding agent. A template contribution adds
-a genuinely new Hark Live Activity layout that users select through the public `style` field. It is
+a genuinely new Pagewell Live Activity layout that users select through the public `style` field. It is
 not a color preset or an alias for one of the existing layouts. Classify it before editing:
 
-- A **task-progress style** is used by `harkctl activity start/update` and inherits from `standard`.
-- An **interactive approval style** is used by `harkctl notify ask --live-activity` and inherits its
+- A **task-progress style** is used by `pagewellctl activity start/update` and inherits from `standard`.
+- An **interactive approval style** is used by `pagewellctl notify ask --live-activity` and inherits its
   non-banner surfaces and interaction routing from `approval`.
 
 You can implement and semantically test a template without Xcode, an Apple account, an iOS
 simulator, or a physical device. Browser and unit tests cannot reproduce SwiftUI pixel layout, so a
-Hark maintainer performs the final on-device visual check before release.
+Pagewell maintainer performs the final on-device visual check before release.
 
 ## Before editing
 
@@ -19,21 +19,21 @@ Read these files:
 - `packages/contracts/src/index.ts` — public style IDs and Live Activity payload limits.
 - `apps/expo/src/widgets/live-activities/` — one production style per file, including all of its
   presentation choices.
-- `apps/expo/src/widgets/HarkAgentActivity.tsx` — the style registry.
-- `apps/expo/src/widgets/HarkAgentActivity.test.ts` — the local widget-runtime test harness.
-- `packages/harkctl/src/cli.mjs` — CLI style validation and help text.
+- `apps/expo/src/widgets/PagewellAgentActivity.tsx` — the style registry.
+- `apps/expo/src/widgets/PagewellAgentActivity.test.ts` — the local widget-runtime test harness.
+- `packages/pagewellctl/src/cli.mjs` — CLI style validation and help text.
 - `apps/website/src/shared/docs/content.ts` — API documentation and style metadata.
 - `apps/website/src/client/pages/docs/primitives.tsx` — small documentation previews.
 - `apps/expo/app/la-lab.tsx` — optional simulator/device test screen.
 
 Choose a short, permanent, lower-case style ID such as `orbit` or `scoreboard`. A merged ID becomes
-part of Hark's public API and must not be renamed later. State whether it is task-progress or
+part of Pagewell's public API and must not be renamed later. State whether it is task-progress or
 interactive approval in the PR description.
 
 ## Critical widget constraint
 
 Live Activity style functions are not normal React components. Expo serializes every function
-marked with the `"widget"` directive to a string. `HarkAgentActivity.tsx` composes those sources,
+marked with the `"widget"` directive to a string. `PagewellAgentActivity.tsx` composes those sources,
 and JavaScriptCore evaluates the resulting layout inside the widget extension before converting its
 nodes to SwiftUI.
 
@@ -85,7 +85,7 @@ file must return the complete `LiveActivityLayout`; explicitly select inherited 
 presentation decisions remain visible in one place. Task-progress styles receive `standard` as
 their base. Interactive styles receive `approval`, must preserve device-bound action credentials,
 and must never hardcode approval targets without those credentials. Then import the function and add
-its branch to both registry paths in `apps/expo/src/widgets/HarkAgentActivity.tsx`.
+its branch to both registry paths in `apps/expo/src/widgets/PagewellAgentActivity.tsx`.
 
 Use the existing privacy-safe derived values rather than raw payload fields:
 
@@ -149,18 +149,18 @@ Design requirements:
 - Preserve contrast with caller-provided accent colors.
 - Keep compact and minimal presentations glanceable; do not shrink full banner content into them.
 
-## 3. Update `harkctl`
+## 3. Update `pagewellctl`
 
-For a task-progress style, add the ID to `ACTIVITY_STYLES` in `packages/harkctl/src/cli.mjs` and
+For a task-progress style, add the ID to `ACTIVITY_STYLES` in `packages/pagewellctl/src/cli.mjs` and
 update both `activity start` and `activity update` help. For an interactive style, add it to
 `INTERACTIVE_ACTIVITY_STYLES` and update `notify ask --live-activity` help instead.
 
 Add or update a CLI test so `--style orbit` is accepted and an unknown value remains a usage error.
-Do not publish a new npm version from a contributor PR; maintainers release `harkctl` after merge.
+Do not publish a new npm version from a contributor PR; maintainers release `pagewellctl` after merge.
 
 ## 4. Add local no-simulator tests
 
-Extend `apps/expo/src/widgets/HarkAgentActivity.test.ts`.
+Extend `apps/expo/src/widgets/PagewellAgentActivity.test.ts`.
 
 At minimum:
 
@@ -178,7 +178,7 @@ At minimum:
 Run the test without Apple tooling:
 
 ```bash
-pnpm --filter @hark/expo test
+pnpm --filter @pagewell/expo test
 ```
 
 This executes the layout with mocked Expo widget globals and inspects the resulting node tree. It
@@ -199,7 +199,7 @@ maintainer adds `apps/website/public/live-activities/<style>.webp` and removes t
 Run the docs parity tests:
 
 ```bash
-pnpm --filter @hark/website exec vitest run src/shared/docs/docs.test.ts
+pnpm --filter @pagewell/website exec vitest run src/shared/docs/docs.test.ts
 ```
 
 ## 6. Optional native verification
@@ -210,7 +210,7 @@ the docs `nativeScreenshot: false` fallback.
 Start the style directly through the reusable lab deep link, then run:
 
 ```sh
-xcrun simctl openurl booted "hark://la-lab?style=orbit&ts=$(date +%s)"
+xcrun simctl openurl booted "pagewell://la-lab?style=orbit&ts=$(date +%s)"
 /Users/vogel/dev/experiments/2026-07-30-la-captures/capture-la.sh orbit
 cwebp -quiet -q 82 -resize 900 0 \
   /Users/vogel/dev/experiments/2026-07-30-la-captures/orbit.png \
@@ -230,7 +230,7 @@ From the repository root:
 pnpm typecheck
 pnpm test
 pnpm lint
-pnpm --filter @hark/website build
+pnpm --filter @pagewell/website build
 git diff --check
 ```
 
@@ -240,7 +240,7 @@ Do not update generated iOS files, provisioning profiles, credentials, or deploy
 
 Include this checklist in the PR description:
 
-- [ ] The style ID is short, permanent, and added to contracts and `harkctl`.
+- [ ] The style ID is short, permanent, and added to contracts and `pagewellctl`.
 - [ ] The contribution contains a genuinely new layout rather than a renamed existing style.
 - [ ] All eight presentation slots resolve to valid nodes.
 - [ ] Missing detail and absent/zero/partial/complete progress are handled.
@@ -255,7 +255,7 @@ Include this checklist in the PR description:
 
 ## Review expectations
 
-Hark maintainers may adjust spacing, typography, naming, or slot reuse before accepting a template.
+Pagewell maintainers may adjust spacing, typography, naming, or slot reuse before accepting a template.
 Acceptance also depends on clarity at a glance, accessibility, privacy, bundle complexity, and
 whether the design adds a meaningfully different presentation. Passing unit tests does not
 guarantee that Apple will render every size exactly like a browser or mocked node tree.

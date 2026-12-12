@@ -1,4 +1,4 @@
-import type { CriticalAlertState, TeamDto } from "@hark/contracts";
+import type { CriticalAlertState, TeamDto } from "@pagewell/contracts";
 import * as Notifications from "expo-notifications";
 import { useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -21,13 +21,13 @@ import { currentShift } from "./teams";
  */
 
 /** "Skip for Now" on the paging steps: Set Up no longer waits for them. */
-const PAGING_SKIPPED_KEY = "hark.setup.pagingSkipped";
+const PAGING_SKIPPED_KEY = "pagewell.setup.pagingSkipped";
 /** "Continue Without Notifications": the app opens although Set Up isn't done. */
-const WITHOUT_NOTIFICATIONS_KEY = "hark.setup.withoutNotifications";
+const WITHOUT_NOTIFICATIONS_KEY = "pagewell.setup.withoutNotifications";
 /** When this device's test page was acknowledged (ISO): it is proven to ring. */
-const TESTED_AT_KEY = "hark.setup.testedAt";
+const TESTED_AT_KEY = "pagewell.setup.testedAt";
 /** The test page this device sent and is waiting on, across launches. */
-const TEST_PAGE_KEY = "hark.setup.testPageId";
+const TEST_PAGE_KEY = "pagewell.setup.testPageId";
 
 export type NotificationPermission = "undetermined" | "granted" | "denied";
 

@@ -11,11 +11,11 @@ import { PageHeader } from "../DashboardKit";
 export interface RecipeStepState {
   key: string;
   title: string;
-  /** Sidetone has seen this happen. */
+  /** Pagewell has seen this happen. */
   done: boolean;
   /** One line under the title while it isn't done. */
   summary: string;
-  /** One line under the title once it is: what Sidetone saw. */
+  /** One line under the title once it is: what Pagewell saw. */
   result?: React.ReactNode;
   /** The step's controls; shown while it is open. */
   content?: React.ReactNode;
@@ -225,8 +225,8 @@ export function CopyButton({ value, label = "Copy" }: { value: string; label?: s
 }
 
 /**
- * The same setup as a prompt for an agent. It works with the Sidetone skill, the
- * MCP server or sidetone, whichever the agent has.
+ * The same setup as a prompt for an agent. It works with the Pagewell skill, the
+ * MCP server or pagewell, whichever the agent has.
  */
 export function AskAgent({ prompt, note }: { prompt: string; note?: React.ReactNode }) {
   return (
@@ -237,7 +237,7 @@ export function AskAgent({ prompt, note }: { prompt: string; note?: React.ReactN
         </h2>
         <p className="mt-0.5 text-small text-pretty text-fg-muted">
           {note ??
-            "Paste this to an agent that has the Sidetone skill, the MCP server or sidetone."}
+            "Paste this to an agent that has the Pagewell skill, the MCP server or pagewell."}
         </p>
       </div>
       <CodeBlock

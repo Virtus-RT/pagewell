@@ -1,4 +1,4 @@
-import type { OncallGroupDto, OncallPersonDto } from "@hark/contracts";
+import type { OncallGroupDto, OncallPersonDto } from "@pagewell/contracts";
 // The server's schedule math is pure and has no imports, so the dashboard
 // draws timelines with the very functions the API uses for `current` and
 // `upcoming`, DST handling included, instead of keeping a second copy.

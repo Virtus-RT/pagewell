@@ -3,7 +3,7 @@ import {
   API_TOKEN_SCOPES,
   type ApiTokenScope,
   OAUTH_OFFLINE_ACCESS_SCOPE,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { useEffect, useMemo, useState } from "react";
 import { AppleButton } from "../components/AppleButton";
 import { GoogleButton } from "../components/GoogleButton";
@@ -137,7 +137,7 @@ export function OAuthConsent() {
       </header>
 
       <main className="mx-auto flex w-full max-w-lg flex-1 items-center px-6 pb-20">
-        <section className="hark-glass w-full rounded-3xl p-5 sm:p-8">
+        <section className="pagewell-glass w-full rounded-3xl p-5 sm:p-8">
           {!request || request.expired ? (
             <>
               <h1 className="text-[26px] leading-[1.15] font-medium tracking-[-0.015em] text-balance text-white">
@@ -157,7 +157,7 @@ export function OAuthConsent() {
               ) : !session ? (
                 <div className="mt-6">
                   <p className="mb-5 text-[15px] leading-relaxed text-ink-muted">
-                    Sign in to choose what {clientName} may do with your Sidetone account. Signing
+                    Sign in to choose what {clientName} may do with your Pagewell account. Signing
                     in does not connect it.
                   </p>
                   <div className="flex flex-wrap gap-3">
@@ -270,13 +270,13 @@ function ClientHeader({
           width={48}
         />
       ) : (
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white text-lg font-medium text-green">
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white text-lg font-medium text-on-accent">
           {name.slice(0, 1).toUpperCase()}
         </div>
       )}
       <div className="min-w-0">
         <h1 className="break-words text-[22px] leading-[1.2] font-medium tracking-[-0.01em] text-balance text-white">
-          Connect {name} to Sidetone
+          Connect {name} to Pagewell
         </h1>
         <p className="mt-1 text-[13px] leading-5 text-ink-faint">
           {redirectHost ? (

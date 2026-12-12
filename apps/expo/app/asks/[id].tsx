@@ -1,4 +1,4 @@
-import type { AskAttachmentDto } from "@hark/contracts";
+import type { AskAttachmentDto } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import {
   type NativeStackNavigationProp,

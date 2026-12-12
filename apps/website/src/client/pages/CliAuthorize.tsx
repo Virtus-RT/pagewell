@@ -2,7 +2,7 @@ import {
   API_TOKEN_SCOPE_DESCRIPTIONS,
   type ApiTokenScope,
   type DeviceAuthorizationRequestDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { useEffect, useState } from "react";
 import { AppleButton } from "../components/AppleButton";
 import { GoogleButton } from "../components/GoogleButton";
@@ -97,7 +97,7 @@ export function CliAuthorize() {
       </header>
 
       <main className="mx-auto flex w-full max-w-lg flex-1 items-center px-6 pb-20">
-        <section className="hark-glass w-full rounded-3xl p-5 sm:p-8">
+        <section className="pagewell-glass w-full rounded-3xl p-5 sm:p-8">
           <h1 className="text-[26px] leading-[1.15] font-medium tracking-[-0.015em] text-balance text-white">
             Authorize a command-line client
           </h1>
@@ -110,7 +110,7 @@ export function CliAuthorize() {
               <input
                 autoCapitalize="characters"
                 autoComplete="one-time-code"
-                className="hark-field mt-2 min-h-12 px-4 font-mono text-lg tracking-[0.12em] uppercase"
+                className="pagewell-field mt-2 min-h-12 px-4 font-mono text-lg tracking-[0.12em] uppercase"
                 id="device-code"
                 maxLength={9}
                 onChange={(event) => setCode(event.target.value)}
@@ -126,7 +126,7 @@ export function CliAuthorize() {
           ) : !session ? (
             <div className="mt-6">
               <p className="mb-5 text-[15px] leading-relaxed text-ink-muted">
-                Sign in to choose whether this client may access your Sidetone account. Signing in
+                Sign in to choose whether this client may access your Pagewell account. Signing in
                 does not authorize it.
               </p>
               <div className="flex flex-wrap gap-3">
@@ -209,9 +209,9 @@ function AuthorizationDetails({
   return (
     <div className="mt-6">
       <p className="mb-4 text-[15px] leading-relaxed text-ink-muted">
-        This gives a program on another computer access to your Sidetone account. Only continue if
+        This gives a program on another computer access to your Pagewell account. Only continue if
         you started it yourself, just now, with{" "}
-        <span className="font-mono">sidetone auth login</span>.
+        <span className="font-mono">pagewell auth login</span>.
       </p>
       <div className="rounded-2xl bg-panel p-4">
         <p className="text-[13px] text-ink-faint">Program asking for access</p>
@@ -288,7 +288,7 @@ function AuthorizationDetails({
             type="checkbox"
           />
           <span>
-            I ran <span className="font-mono">sidetone auth login</span> myself and the code{" "}
+            I ran <span className="font-mono">pagewell auth login</span> myself and the code{" "}
             <span className="font-mono text-white">{request.userCode}</span> is on my screen.
           </span>
         </label>

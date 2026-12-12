@@ -89,7 +89,7 @@ function v2Body(payload: Record<string, unknown>): string {
   return lines.join("\n");
 }
 
-/** A v2 trigger or resolve, as a Hark alert. */
+/** A v2 trigger or resolve, as a Pagewell alert. */
 function v2Alert(body: Record<string, unknown>, action: "trigger" | "resolve"): InboundAlert {
   const payload = recordOf(body.payload);
   const summary = text(payload.summary);
@@ -105,7 +105,7 @@ function v2Alert(body: Record<string, unknown>, action: "trigger" | "resolve"): 
   });
 }
 
-/** A v1 generic event trigger or resolve, as a Hark alert. */
+/** A v1 generic event trigger or resolve, as a Pagewell alert. */
 function v1Alert(body: Record<string, unknown>, action: "trigger" | "resolve"): InboundAlert {
   const description = text(body.description);
   return makeAlert({
@@ -122,7 +122,7 @@ function v1Alert(body: Record<string, unknown>, action: "trigger" | "resolve"): 
 /**
  * PagerDuty's Events API v2 and the older generic events of v1: a trigger
  * opens a page and a resolve closes it, while an acknowledge is ignored
- * because Hark pages are acknowledged by the person paged.
+ * because Pagewell pages are acknowledged by the person paged.
  */
 export const pagerduty: InboundAdapter = {
   format: "pagerduty",
@@ -136,7 +136,7 @@ export const pagerduty: InboundAdapter = {
     if (event.action === "acknowledge") {
       return {
         kind: "ignored",
-        reason: "Sidetone pages are acknowledged by a person, not by an event.",
+        reason: "Pagewell pages are acknowledged by a person, not by an event.",
       };
     }
     const alert =

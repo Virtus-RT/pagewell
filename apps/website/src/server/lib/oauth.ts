@@ -7,7 +7,7 @@ import {
   OAUTH_OFFLINE_ACCESS_SCOPE,
   OAUTH_SCOPES,
   type OAuthClientGrantDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../db";
 import {
@@ -22,15 +22,15 @@ import { newId } from "./id";
 import { canonicalOrigin, publicOrigins } from "./origins";
 
 /**
- * Hark is its own OAuth 2.1 authorization server (Better Auth's
+ * Pagewell is its own OAuth 2.1 authorization server (Better Auth's
  * `@better-auth/oauth-provider`) for exactly one protected resource: the
  * remote MCP server at `/mcp`. Access tokens are opaque and stored hashed,
  * so revoking a client takes effect on its very next request.
  */
 
 /** Prefixes make leaked tokens recognizable to secret scanners. Never stored. */
-export const OAUTH_ACCESS_TOKEN_PREFIX = "hark_mat_";
-export const OAUTH_REFRESH_TOKEN_PREFIX = "hark_mrt_";
+export const OAUTH_ACCESS_TOKEN_PREFIX = "pagewell_mat_";
+export const OAUTH_REFRESH_TOKEN_PREFIX = "pagewell_mrt_";
 
 /** Short-lived access; clients with `offline_access` refresh silently. */
 export const OAUTH_ACCESS_TOKEN_TTL_SECONDS = 3600;
@@ -78,7 +78,7 @@ export function protectedResourceMetadata(origin = appOrigin()) {
     authorization_servers: [oauthIssuerUrl()],
     scopes_supported: [...OAUTH_SCOPES],
     bearer_methods_supported: ["header"],
-    resource_name: "Sidetone",
+    resource_name: "Pagewell",
     resource_documentation: `${appOrigin()}/docs#mcp`,
   };
 }
@@ -122,7 +122,7 @@ function parseScopes(value: unknown): string[] {
   }
 }
 
-/** Keeps only Hark API scopes, in their canonical order. */
+/** Keeps only Pagewell API scopes, in their canonical order. */
 export function apiScopesOf(scopes: readonly string[]): ApiTokenScope[] {
   const granted = new Set(scopes);
   return API_TOKEN_SCOPES.filter((scope) => granted.has(scope) && API_SCOPE_SET.has(scope));
@@ -160,7 +160,7 @@ export type OAuthAuthResult =
   | { ok: true; caller: OAuthCaller }
   | { ok: false; reason: "missing" | "invalid" };
 
-/** Resolves an `Authorization: Bearer hark_mat_…` header to the calling grant. */
+/** Resolves an `Authorization: Bearer pagewell_mat_…` header to the calling grant. */
 export async function authenticateOAuthBearer(
   authorization: string | undefined,
 ): Promise<OAuthAuthResult> {

@@ -1,5 +1,5 @@
 /**
- * Hark UI: the components and tokens every dashboard screen is built from.
+ * Pagewell UI: the components and tokens every dashboard screen is built from.
  * Nothing here imports from the app. Screens take everything visual from
  * this folder: no colour, radius, shadow, duration or easing of their own.
  */

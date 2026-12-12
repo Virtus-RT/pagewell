@@ -1,4 +1,4 @@
-import type { OncallGroupDto } from "@hark/contracts";
+import type { OncallGroupDto } from "@pagewell/contracts";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { SectionTitle, useNarrowScreen, useNow } from "../../components/DashboardKit";

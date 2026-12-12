@@ -1,0 +1,43 @@
+{
+  "name": "pagewell",
+  "version": "0.10.0",
+  "description": "CLI for Pagewell agent approvals and replies",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Virtus-RT/pagewell.git",
+    "directory": "packages/pagewellctl"
+  },
+  "homepage": "https://github.com/Virtus-RT/pagewell#readme",
+  "keywords": [
+    "pagewell",
+    "approval",
+    "notifications",
+    "agents",
+    "cli"
+  ],
+  "type": "module",
+  "bin": {
+    "pagewell": "bin/pagewell.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node --check src/cli.mjs && node --check bin/pagewell.mjs && node --check src/permissions/cli.mjs && node --check src/permissions/pagewell.mjs && node --check src/permissions/hook.mjs && node --check src/permissions/install.mjs && node --check src/permissions/opencode-v1.mjs && node --check src/permissions/opencode-v2.mjs",
+    "typecheck": "pnpm build",
+    "test": "node --test",
+    "prepublishOnly": "pnpm test && pnpm build"
+  },
+  "dependencies": {
+    "@opencode-ai/client": "0.0.0-next-16562"
+  },
+  "license": "MIT"
+}

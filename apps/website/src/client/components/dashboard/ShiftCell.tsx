@@ -1,4 +1,4 @@
-import type { OncallShiftDto } from "@hark/contracts";
+import type { OncallShiftDto } from "@pagewell/contracts";
 import { Avatar, Badge, cn } from "../../ui";
 import { formatDateTime, relativeFuture } from "../DashboardKit";
 

@@ -1,4 +1,4 @@
-import type { OncallPageDto } from "@hark/contracts";
+import type { OncallPageDto } from "@pagewell/contracts";
 import { Link } from "expo-router";
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";

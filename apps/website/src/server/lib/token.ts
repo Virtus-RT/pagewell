@@ -12,7 +12,7 @@ type EncryptionPurpose =
 
 function encryptionKey(purpose: EncryptionPurpose): Buffer {
   return createHash("sha256")
-    .update(`hark:${purpose}:v1\0`, "utf8")
+    .update(`pagewell:${purpose}:v1\0`, "utf8")
     .update(env.BETTER_AUTH_SECRET, "utf8")
     .digest();
 }
@@ -62,7 +62,7 @@ export function hashWebhookToken(token: string): string {
 
 /** Generates a non-recoverable agent token with 256 bits of entropy. */
 export function generateApiToken(): string {
-  return `hark_${randomBytes(32).toString("base64url")}`;
+  return `pagewell_${randomBytes(32).toString("base64url")}`;
 }
 
 export function apiTokenPrefix(token: string): string {
@@ -70,7 +70,7 @@ export function apiTokenPrefix(token: string): string {
 }
 
 export function hashApiToken(token: string): string {
-  return createHash("sha256").update("hark:api-token:v1\0", "utf8").update(token).digest("hex");
+  return createHash("sha256").update("pagewell:api-token:v1\0", "utf8").update(token).digest("hex");
 }
 
 export const MAX_ACTIVE_API_TOKENS = 25;
@@ -82,7 +82,7 @@ export function generateDeviceCode(): string {
 
 export function hashDeviceCode(code: string): string {
   return createHash("sha256")
-    .update("hark:device-authorization:v1\0", "utf8")
+    .update("pagewell:device-authorization:v1\0", "utf8")
     .update(code, "utf8")
     .digest("hex");
 }
@@ -140,7 +140,7 @@ export function decryptAppleRefreshToken(value: string): string {
   return decryptToken(value, "apple-refresh-token");
 }
 
-/** Encrypts a Hark pass signing key (private JWK JSON) at rest. */
+/** Encrypts a Pagewell pass signing key (private JWK JSON) at rest. */
 export function encryptAppSigningKey(privateJwk: string): string {
   return encryptToken(privateJwk, "app-signing-key");
 }
@@ -151,7 +151,7 @@ export function decryptAppSigningKey(value: string): string {
 
 export function hashAppleAuthorizationCode(code: string): string {
   return createHash("sha256")
-    .update("hark:apple-authorization-code:v1\0", "utf8")
+    .update("pagewell:apple-authorization-code:v1\0", "utf8")
     .update(code, "utf8")
     .digest("hex");
 }
@@ -167,7 +167,7 @@ export function generateTeamInviteCode(): string {
 
 export function hashTeamInviteCode(code: string): string {
   return createHash("sha256")
-    .update("hark:team-invite:v1\0", "utf8")
+    .update("pagewell:team-invite:v1\0", "utf8")
     .update(code, "utf8")
     .digest("hex");
 }
@@ -179,14 +179,14 @@ export function generatePageResponseToken(): string {
 
 export function hashPageResponseToken(token: string): string {
   return createHash("sha256")
-    .update("hark:page-response:v1\0", "utf8")
+    .update("pagewell:page-response:v1\0", "utf8")
     .update(token, "utf8")
     .digest("hex");
 }
 
 export function hashInteractionResponseToken(token: string): string {
   return createHash("sha256")
-    .update("hark:interaction-response:v1\0", "utf8")
+    .update("pagewell:interaction-response:v1\0", "utf8")
     .update(token, "utf8")
     .digest("hex");
 }

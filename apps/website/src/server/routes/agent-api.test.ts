@@ -16,13 +16,13 @@ import type {
   InboxNotificationPageDto,
   InboxProjectsDto,
   ServiceCreatedResponse,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 process.env.NODE_ENV = "test";
 process.env.DATABASE_URL = ":memory:";
-const ATTACHMENTS_DIR = mkdtempSync(join(tmpdir(), "hark-agent-api-"));
+const ATTACHMENTS_DIR = mkdtempSync(join(tmpdir(), "pagewell-agent-api-"));
 process.env.ATTACHMENTS_DIR = ATTACHMENTS_DIR;
 afterAll(() => rmSync(ATTACHMENTS_DIR, { recursive: true, force: true }));
 
@@ -62,11 +62,11 @@ let db: typeof import("../db")["db"];
 let schema: typeof import("../db/schema");
 let openApi: typeof import("./agent-openapi");
 
-const FULL = `hark_${"f".repeat(43)}`;
-const READ_ONLY = `hark_${"r".repeat(43)}`;
-const NONE = `hark_${"n".repeat(43)}`;
-const VICTIM = `hark_${"v".repeat(43)}`;
-const FOREIGN = `hark_${"x".repeat(43)}`;
+const FULL = `pagewell_${"f".repeat(43)}`;
+const READ_ONLY = `pagewell_${"r".repeat(43)}`;
+const NONE = `pagewell_${"n".repeat(43)}`;
+const VICTIM = `pagewell_${"v".repeat(43)}`;
+const FOREIGN = `pagewell_${"x".repeat(43)}`;
 
 const BASE = Date.parse("2026-09-01T12:00:00.000Z");
 
@@ -87,7 +87,7 @@ beforeAll(async () => {
   schema = await import("../db/schema");
   openApi = await import("./agent-openapi");
   const { hashApiToken } = await import("../lib/token");
-  const { API_TOKEN_SCOPES } = await import("@hark/contracts");
+  const { API_TOKEN_SCOPES } = await import("@pagewell/contracts");
   const { runMigrations } = await import("../db/migrate");
   runMigrations();
 
@@ -266,7 +266,7 @@ describe("agent OpenAPI document", () => {
     const document = (await response.json()) as {
       openapi: string;
       servers: { url: string }[];
-      paths: Record<string, Record<string, { "x-hark-scopes": string[] }>>;
+      paths: Record<string, Record<string, { "x-pagewell-scopes": string[] }>>;
     };
     expect(document.openapi).toBe("3.1.0");
     expect(document.servers[0]?.url).toMatch(/^https?:\/\/[^/]+\/api\/agent$/);
@@ -608,7 +608,7 @@ describe("agent apps", () => {
     expect(first[0]).toMatchObject({
       userId: "user_a",
       title: "Personal Board is ready",
-      sourceName: "Sidetone",
+      sourceName: "Pagewell",
       appId: body.app.id,
     });
 
@@ -684,7 +684,7 @@ describe("agent feedback", () => {
   it("stores reports from any token and limits them per account", async () => {
     const created = await call("POST", "/api/agent/feedback", FOREIGN, {
       message: "notify returned 500",
-      context: "sidetone notify --stdin",
+      context: "pagewell notify --stdin",
     });
     expect(created.status).toBe(201);
     const body = (await created.json()) as { feedback: { id: string; kind: string } };
@@ -779,11 +779,11 @@ describe("ask uploads", () => {
       maxFileBytes: number;
       expiresAt: string;
     };
-    expect(issued.uploadToken).toMatch(/^hark_upl_[A-Za-z0-9_-]{43}$/);
+    expect(issued.uploadToken).toMatch(/^pagewell_upl_[A-Za-z0-9_-]{43}$/);
     expect(issued).toMatchObject({ maxFiles: 20, maxBytes: 524_288_000, maxFileBytes: 52_428_800 });
     expect(issued.command).toMatch(
       new RegExp(
-        `^HARK_API_URL=https?://\\S+ HARK_UPLOAD_TOKEN=${issued.uploadToken} sidetone ask upload$`,
+        `^PAGEWELL_API_URL=https?://\\S+ PAGEWELL_UPLOAD_TOKEN=${issued.uploadToken} pagewell ask upload$`,
       ),
     );
     expect(Date.parse(issued.expiresAt) - Date.now()).toBeLessThanOrEqual(15 * 60_000);
@@ -809,7 +809,7 @@ describe("ask uploads", () => {
     const token = await uploadToken();
     const created = await startUpload(token, "../shots/before.png", PNG, {
       contentType: "text/html",
-      context: { repo: "hark", branch: "asks", sessionId: "ses_upload01" },
+      context: { repo: "pagewell", branch: "asks", sessionId: "ses_upload01" },
     });
     expect(created.status).toBe(201);
     const { upload, needsContent } = (await created.json()) as {
@@ -888,14 +888,14 @@ describe("ask uploads", () => {
       },
     ]);
     expect(detail.interaction.ask.context).toMatchObject({
-      repo: "hark",
+      repo: "pagewell",
       branch: "asks",
       sessionId: "ses_upload01",
     });
     expect(detail.interaction.ask.context).not.toHaveProperty("openUrl");
     expect(detail.interaction.ask.context).not.toHaveProperty("serverKey");
     // Upload context.repo auto-buckets the ask into the matching project.
-    expect(created2.projectName).toBe("hark");
+    expect(created2.projectName).toBe("pagewell");
   });
 
   it("refuses bad content before or while reading it, and keeps the upload retryable", async () => {
@@ -1142,7 +1142,7 @@ describe("ask uploads", () => {
 
   it("stores with the disk driver atomically and reads ranges", async () => {
     const { createDiskBlobStore, BlobMismatchError } = await import("../lib/blob-store");
-    const root = mkdtempSync(join(tmpdir(), "hark-disk-"));
+    const root = mkdtempSync(join(tmpdir(), "pagewell-disk-"));
     try {
       const store = createDiskBlobStore(root);
       const bytes = Buffer.from("0123456789");
@@ -2023,7 +2023,7 @@ describe("startup with attachment settings", () => {
         Object.assign(process.env, {
           NODE_ENV: "production",
           BETTER_AUTH_SECRET: "x".repeat(32),
-          APP_URL: "https://hark.example",
+          APP_URL: "https://pagewell.example",
           ...settings,
         });
         const path = `../env?startup=${index}`;
@@ -2072,7 +2072,7 @@ describe("startup with attachment settings", () => {
     try {
       Object.assign(envMod.env, {
         ATTACHMENTS_DRIVER: "s3" as const,
-        ATTACHMENTS_BUCKET: "hark-attachments",
+        ATTACHMENTS_BUCKET: "pagewell-attachments",
         ATTACHMENTS_REGION: "us-east-1",
         ATTACHMENTS_ENDPOINT: endpoint,
         ATTACHMENTS_ACCESS_KEY_ID: "test-key",
@@ -2081,7 +2081,7 @@ describe("startup with attachment settings", () => {
       blobMod.setBlobStoreForTests(undefined);
       const result = await blobMod.blobStore()?.get("asks/user_a/upl_test_1");
       expect(result).toBeNull();
-      expect(seen).toEqual(["GET /hark-attachments/asks/user_a/upl_test_1"]);
+      expect(seen).toEqual(["GET /pagewell-attachments/asks/user_a/upl_test_1"]);
     } finally {
       Object.assign(envMod.env, saved);
       blobMod.setBlobStoreForTests(prevStore);
@@ -2282,7 +2282,7 @@ describe("agent scheduled alarms", () => {
       (msg) => (msg.data as { alarmId?: string } | undefined)?.alarmId === oneShot.id,
     );
     expect(oneShotPush).toMatchObject({
-      categoryId: "SIDETONE_ALARM_V1",
+      categoryId: "PAGEWELL_ALARM_V1",
       interruptionLevel: "active",
       sound: "default",
     });
@@ -2331,8 +2331,8 @@ describe("agent scheduled alarms", () => {
     );
     expect(ring1Push).toMatchObject({
       interruptionLevel: "critical",
-      categoryId: "SIDETONE_ALARM_V1",
-      collapseId: `sidetone-alarm-${rep.id}`,
+      categoryId: "PAGEWELL_ALARM_V1",
+      collapseId: `pagewell-alarm-${rep.id}`,
     });
     const token1 = (ring1Push?.data as { responseToken?: string } | undefined)?.responseToken;
     expect(token1).toMatch(/^[a-zA-Z0-9_-]{43}$/);

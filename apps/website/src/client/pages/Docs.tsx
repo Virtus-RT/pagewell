@@ -24,8 +24,8 @@ export function Docs() {
   }, [hash]);
 
   return (
-    /* `hark-docs` scopes the smooth anchor scrolling in index.css to this page. */
-    <div className="hark-docs flex min-h-dvh flex-col">
+    /* `pagewell-docs` scopes the smooth anchor scrolling in index.css to this page. */
+    <div className="pagewell-docs flex min-h-dvh flex-col">
       <div className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-md">
         <SiteHeader current="docs" />
       </div>

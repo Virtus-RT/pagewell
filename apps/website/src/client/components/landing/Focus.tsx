@@ -89,7 +89,7 @@ function sceneLabel(scene: Scene): string {
     case "page":
       return `A page from ${scene.page.title} rings until ${scene.page.claimedBy} claims it.`;
     case "app":
-      return `The ${scene.app.name} app opens inside Sidetone, already signed in.`;
+      return `The ${scene.app.name} app opens inside Pagewell, already signed in.`;
     case "approve":
       return `${scene.note.title} asks for approval on the Lock Screen; it is pressed and approved.`;
     case "team":
@@ -259,14 +259,14 @@ export function Focus({ cta, hint }: { cta: ReactNode; hint: ReactNode }) {
   const still = choice === null && !rotating;
 
   return (
-    <div className={`hark-focus ${moving ? "" : "is-paused"}`}>
-      <div className="hark-focus-copy">
-        <h1 className="hark-focus-title">
+    <div className={`pagewell-focus ${moving ? "" : "is-paused"}`}>
+      <div className="pagewell-focus-copy">
+        <h1 className="pagewell-focus-title">
           The everything app for{" "}
-          <span className="hark-focus-phrases">
+          <span className="pagewell-focus-phrases">
             {/* Every phrase, invisible, in one grid cell: the longest sets the size. */}
             {slides.map((s) => (
-              <span aria-hidden="true" className="hark-focus-phrase" key={s.id}>
+              <span aria-hidden="true" className="pagewell-focus-phrase" key={s.id}>
                 {s.phrase}
               </span>
             ))}
@@ -274,17 +274,17 @@ export function Focus({ cta, hint }: { cta: ReactNode; hint: ReactNode }) {
             <span className="sr-only">{current.phrase}</span>
           </span>
         </h1>
-        <p className="hark-focus-line" key={`${current.id}-${story.epoch}`}>
+        <p className="pagewell-focus-line" key={`${current.id}-${story.epoch}`}>
           {current.line}
         </p>
       </div>
 
-      <div className="hark-focus-cta">{cta}</div>
+      <div className="pagewell-focus-cta">{cta}</div>
 
-      <div className="hark-focus-nav">
+      <div className="pagewell-focus-nav">
         <div
-          aria-label="Who Sidetone is for"
-          className="hark-focus-tabs"
+          aria-label="Who Pagewell is for"
+          className="pagewell-focus-tabs"
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
           }}
@@ -300,7 +300,7 @@ export function Focus({ cta, hint }: { cta: ReactNode; hint: ReactNode }) {
               <button
                 aria-controls={panelId}
                 aria-selected={selected}
-                className={`hark-focus-tab ${selected ? "is-selected" : ""}`}
+                className={`pagewell-focus-tab ${selected ? "is-selected" : ""}`}
                 id={tabId(s.id)}
                 key={s.id}
                 onClick={() => select(index, false)}
@@ -312,8 +312,8 @@ export function Focus({ cta, hint }: { cta: ReactNode; hint: ReactNode }) {
                 tabIndex={selected ? 0 : -1}
                 type="button"
               >
-                <span className="hark-focus-tab-label">{s.label}</span>
-                <span aria-hidden="true" className="hark-focus-tab-track">
+                <span className="pagewell-focus-tab-label">{s.label}</span>
+                <span aria-hidden="true" className="pagewell-focus-tab-track">
                   {selected ? (
                     <i
                       className={still || reduced ? "is-full" : ""}
@@ -328,7 +328,7 @@ export function Focus({ cta, hint }: { cta: ReactNode; hint: ReactNode }) {
         </div>
         <button
           aria-label={rotating ? "Pause" : "Play"}
-          className="hark-focus-play"
+          className="pagewell-focus-play"
           onClick={togglePlay}
           type="button"
         >
@@ -338,14 +338,14 @@ export function Focus({ cta, hint }: { cta: ReactNode; hint: ReactNode }) {
 
       <div
         aria-labelledby={tabId(current.id)}
-        className={`hark-focus-stage ${fit?.cropped ? "is-cropped" : ""} ${story.instant ? "is-instant" : ""}`}
+        className={`pagewell-focus-stage ${fit?.cropped ? "is-cropped" : ""} ${story.instant ? "is-instant" : ""}`}
         id={panelId}
         ref={stageRef}
         role="tabpanel"
         {...hover}
       >
         {fit ? (
-          <div className="hark-focus-stage-inner">
+          <div className="pagewell-focus-stage-inner">
             <div aria-label={sceneLabel(current.scene)} role="img">
               <PhoneFrame cropped={fit.cropped} scale={fit.scale}>
                 <PhoneStage id={`${current.id}-${story.epoch}`} scene={current.scene} step={step} />
@@ -355,7 +355,7 @@ export function Focus({ cta, hint }: { cta: ReactNode; hint: ReactNode }) {
         ) : null}
       </div>
 
-      <div className="hark-focus-hint">{hint}</div>
+      <div className="pagewell-focus-hint">{hint}</div>
     </div>
   );
 }

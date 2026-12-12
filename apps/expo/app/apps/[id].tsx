@@ -1,4 +1,4 @@
-import type { AppDto, TeamDto } from "@hark/contracts";
+import type { AppDto, TeamDto } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -36,7 +36,7 @@ type LoadFailure = "network" | "other" | "missing";
 
 /**
  * App Info (DESIGN.md 5.9): a form sheet from an app's long-press menu, the
- * web app's Hark menu or its iPad bar. Who added the app and when, what it
+ * web app's Pagewell menu or its iPad bar. Who added the app and when, what it
  * may know about you, and sharing, sign-in and removal. Teams come from the
  * shared directory, so the sheet makes one request: the app itself.
  */
@@ -127,7 +127,7 @@ export default function AppInfoSheet() {
     if (!app) return;
     Alert.alert(
       `Stop Signing In to ${app.name}?`,
-      `Sidetone will stop sending passes to ${hostOf(app.origin)}. You’ll be asked again the next time you open it.`,
+      `Pagewell will stop sending passes to ${hostOf(app.origin)}. You’ll be asked again the next time you open it.`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -222,7 +222,7 @@ export default function AppInfoSheet() {
       app.team ? `Remove ${app.name} from ${app.team.name}?` : `Remove ${app.name}?`,
       app.team
         ? `It disappears for everyone on ${app.team.name}. Agents can add it again later.`
-        : "It disappears from Sidetone on every device. Agents can add it again later.",
+        : "It disappears from Pagewell on every device. Agents can add it again later.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -297,7 +297,7 @@ export default function AppInfoSheet() {
                 </View>
               </View>
               <Button
-                accessibilityHint="Opens the app, signed in with Sidetone"
+                accessibilityHint="Opens the app, signed in with Pagewell"
                 accessibilityLabel={`Open ${app.name}`}
                 onPress={open}
                 style={stacked ? styles.openStacked : null}
@@ -320,15 +320,15 @@ export default function AppInfoSheet() {
               />
               <LabeledRow
                 label="Sign-In"
-                value={consented ? "Signed in with Sidetone" : "Asks before signing in"}
+                value={consented ? "Signed in with Pagewell" : "Asks before signing in"}
               />
             </Section>
 
             <Section
-              footer={`Sidetone gives ${app.name} a private ID made just for this app. Name and email are shared only when they are on.`}
+              footer={`Pagewell gives ${app.name} a private ID made just for this app. Name and email are shared only when they are on.`}
               title={`Shared with ${app.name}`}
             >
-              <LabeledRow label="Sidetone ID" value="Always" />
+              <LabeledRow label="Pagewell ID" value="Always" />
               <SwitchRow
                 disabled={saving}
                 onValueChange={(value) => void updateSharing({ shareName: value })}

@@ -11,7 +11,7 @@ import {
   requireScopes,
 } from "../middleware";
 
-/** Hark is free: kept for shipped clients, always the same free, unlimited payload. */
+/** Pagewell is free: kept for shipped clients, always the same free, unlimited payload. */
 export const billingRoute = new Hono<AuthedEnv>()
   .use("*", requireAuth)
   .get("/", (c) => c.json(getBilling()));

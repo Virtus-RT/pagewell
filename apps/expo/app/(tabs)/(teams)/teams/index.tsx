@@ -1,4 +1,4 @@
-import type { PendingTeamInviteDto, TeamDto } from "@hark/contracts";
+import type { PendingTeamInviteDto, TeamDto } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -173,7 +173,7 @@ export default function TeamsScreen() {
           )
         ) : teams === null ? (
           <EmptyState
-            message="This Sidetone server doesn’t support teams yet."
+            message="This Pagewell server doesn’t support teams yet."
             symbol="person.2"
             title="Teams Aren’t Available"
           />

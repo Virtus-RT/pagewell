@@ -19,12 +19,12 @@ COPY patches ./patches
 COPY apps/website/package.json apps/website/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/website-runtime/package.json packages/website-runtime/
-RUN pnpm install --frozen-lockfile --filter hark --filter @hark/website --filter @hark/contracts --filter @hark/website-runtime
+RUN pnpm install --frozen-lockfile --filter pagewell --filter @pagewell/website --filter @pagewell/contracts --filter @pagewell/website-runtime
 COPY packages ./packages
 COPY apps/website ./apps/website
-RUN pnpm --filter @hark/website build
+RUN pnpm --filter @pagewell/website build
 # Legacy deploy switches the workspace to production-only, so it must run after compilation.
-RUN pnpm --filter @hark/website-runtime deploy --prod --legacy /out
+RUN pnpm --filter @pagewell/website-runtime deploy --prod --legacy /out
 
 # ---------------------------------------------------------------------------
 # Runtime: single process serving the API and the static SPA.
@@ -33,7 +33,7 @@ RUN pnpm --filter @hark/website-runtime deploy --prod --legacy /out
 FROM node:22-trixie-slim@sha256:8eb619e402eaede1748a3c8173bffab391592812e85136452f781741c7242ddf AS runtime
 ENV NODE_ENV=production
 ENV PORT=8787
-ENV DATABASE_URL=/data/hark.sqlite
+ENV DATABASE_URL=/data/pagewell.sqlite
 # The pinned base can lag Debian security fixes (glibc, zlib, ...); take them at build time.
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 WORKDIR /app

@@ -1,5 +1,5 @@
 import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider";
-import { MCP_PATH, type OAuthClientGrantListResponse } from "@hark/contracts";
+import { MCP_PATH, type OAuthClientGrantListResponse } from "@pagewell/contracts";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { auth } from "../auth";

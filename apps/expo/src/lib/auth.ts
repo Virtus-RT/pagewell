@@ -10,10 +10,10 @@ import { AppState, Platform } from "react-native";
  * simulator can reach the Hono API, e.g. EXPO_PUBLIC_API_URL=http://192.168.1.20:8787
  */
 const DEFAULT_API_URL =
-  typeof __DEV__ !== "undefined" && __DEV__ ? "http://localhost:8787" : "https://sidetone.page";
+  typeof __DEV__ !== "undefined" && __DEV__ ? "http://localhost:8787" : "https://pagewell.xyz";
 export const API_URL = process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_URL;
 
-const STORAGE_PREFIX = "hark";
+const STORAGE_PREFIX = "pagewell";
 const COOKIE_KEY = `${STORAGE_PREFIX}_cookie`;
 const SESSION_DATA_KEY = `${STORAGE_PREFIX}_session_data`;
 const MIGRATED_KEY = `${STORAGE_PREFIX}_auth_kc_v1`;
@@ -199,14 +199,14 @@ function readCachedSession(): { user: SessionUser } | null {
 /**
  * Aborts `/get-session` before hitting the network if the Keychain was locked
  * when reading the cookie, so Better Auth never sends a cookie-less request
- * that returns `200 null` and wipes `hark_session_data`.
+ * that returns `200 null` and wipes `pagewell_session_data`.
  */
 const lockedKeychainGuard = {
-  id: "hark-keychain-guard",
+  id: "pagewell-keychain-guard",
   fetchPlugins: [
     {
-      id: "hark-keychain-guard",
-      name: "HarkKeychainGuard",
+      id: "pagewell-keychain-guard",
+      name: "PagewellKeychainGuard",
       async init(url: string, options?: RequestInit) {
         if (url.includes("/get-session") && lastCookieReadLocked) {
           throw new Error("Keychain unavailable while device is locked");
@@ -221,7 +221,7 @@ const lockedKeychainGuard = {
 // better-auth's BetterAuthClientPlugin (see better-auth #2031); the plugin is
 // correct at runtime.
 const expoPlugin = expoClient({
-  scheme: "hark",
+  scheme: "pagewell",
   storagePrefix: STORAGE_PREFIX,
   storage: authStorage,
 }) as unknown as BetterAuthClientPlugin;

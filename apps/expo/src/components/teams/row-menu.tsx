@@ -48,7 +48,7 @@ export interface RowMenuProps {
  * button, instead of an anchored action sheet (a popover on iPad). The React
  * Native view underneath only draws; a clear SwiftUI menu label covers it and
  * takes the touch. The tap that closes the menu never reaches the content
- * under it (`modules/hark-menu-gate`).
+ * under it (`modules/pagewell-menu-gate`).
  */
 export function RowMenu({
   label,

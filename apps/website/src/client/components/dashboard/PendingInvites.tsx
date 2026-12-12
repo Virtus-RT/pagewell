@@ -1,4 +1,4 @@
-import type { PendingTeamInviteDto } from "@hark/contracts";
+import type { PendingTeamInviteDto } from "@pagewell/contracts";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { ApiRequestError, api } from "../../lib/api";

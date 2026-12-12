@@ -5,7 +5,7 @@ import {
   type WebhookRequest,
   type WebhookResponse,
   webhookRequestSchema,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, count, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
@@ -46,7 +46,7 @@ type EventRow = typeof event.$inferSelect;
  */
 export function interactionDeviceResponseToken(interactionId: string, deviceId: string): string {
   return createHmac("sha256", env.BETTER_AUTH_SECRET)
-    .update("hark:interaction-device-response:v1\0", "utf8")
+    .update("pagewell:interaction-device-response:v1\0", "utf8")
     .update(interactionId, "utf8")
     .update("\0", "utf8")
     .update(deviceId, "utf8")
@@ -67,10 +67,10 @@ function hashRequest(payload: unknown): string {
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
 
-/** What a recognised tool's notification adds to its answer; Hark's own JSON adds nothing. */
+/** What a recognised tool's notification adds to its answer; Pagewell's own JSON adds nothing. */
 function notifiedAs(format: string | null): { format?: InboundFormat; action?: "notify" } {
   const known = INBOUND_FORMATS.find((candidate) => candidate === format);
-  return known && known !== "hark" ? { format: known, action: "notify" } : {};
+  return known && known !== "pagewell" ? { format: known, action: "notify" } : {};
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -174,8 +174,8 @@ export const hooksRoute = new Hono()
     }
     const svc = match.service;
 
-    // One URL takes Hark's own JSON, what a monitoring tool Hark knows posts,
-    // and anything else on a best-effort basis. Hark's own JSON keeps its
+    // One URL takes Pagewell's own JSON, what a monitoring tool Pagewell knows posts,
+    // and anything else on a best-effort basis. Pagewell's own JSON keeps its
     // strict validation, so a mistake in it is reported instead of delivered.
     const rawBody = await c.req.text();
     const inbound = toInboundRequest(c.req.raw.headers, rawBody);
@@ -187,13 +187,13 @@ export const hooksRoute = new Hono()
       );
     let recognized = recognizeVendor(inbound);
     if (!recognized && !native.success) {
-      // Broken JSON, or a near miss of Hark's own format, is the sender's bug.
+      // Broken JSON, or a near miss of Pagewell's own format, is the sender's bug.
       const brokenJson = inbound.body === undefined && /^[[{]/.test(rawBody.trim());
       if (brokenJson || looksNative(inbound.body)) return invalid();
       recognized = recognizeGeneric(inbound);
       if (recognized.result.kind === "ignored") return invalid();
     }
-    let format: InboundFormat = "hark";
+    let format: InboundFormat = "pagewell";
     let data: WebhookRequest;
     if (recognized) {
       const outcome = await ingestRecognized(svc, recognized);
@@ -226,7 +226,7 @@ export const hooksRoute = new Hono()
 
     // A request pages when it names a group or its service pages one. (A
     // recognised tool's request to such a service was handled above.)
-    const groupId = parsed.data.oncall ?? (format === "hark" ? svc.oncallGroupId : null);
+    const groupId = parsed.data.oncall ?? (format === "pagewell" ? svc.oncallGroupId : null);
     if (parsed.data.urgency && !groupId) {
       return c.json<WebhookResponse>({ ok: false, error: "urgency needs oncall" }, 400);
     }
@@ -252,7 +252,7 @@ export const hooksRoute = new Hono()
           key: dedupKey,
           dedupKey,
           title: parsed.data.title ?? svc.title,
-          format: "hark",
+          format: "pagewell",
         });
         return c.json<WebhookResponse>(resolved.body, resolved.status);
       }
@@ -302,7 +302,7 @@ export const hooksRoute = new Hono()
       });
       await recordServiceAlert({
         serviceId: svc.id,
-        format: "hark",
+        format: "pagewell",
         action: "trigger",
         key: dedupKey ?? "",
         title: pageInput.title,
@@ -318,7 +318,7 @@ export const hooksRoute = new Hono()
           pageId: paged.body.page.id,
           delivered: paged.body.accepted,
           ...(paged.body.deduplicated ? { deduplicated: true } : {}),
-          format: "hark",
+          format: "pagewell",
           action: "trigger",
         },
         paged.status,
@@ -414,7 +414,7 @@ export const hooksRoute = new Hono()
       bodyFormat: parsed.data.bodyFormat ?? null,
       summary: parsed.data.summary ?? null,
       appId: parsed.data.appId ?? null,
-      format: format === "hark" ? null : format,
+      format: format === "pagewell" ? null : format,
       createdAt: new Date(),
     };
 

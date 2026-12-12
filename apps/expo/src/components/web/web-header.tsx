@@ -1,4 +1,4 @@
-import type { AppDto } from "@hark/contracts";
+import type { AppDto } from "@pagewell/contracts";
 import { type NativeStackNavigationOptions, Stack } from "expo-router";
 import { memo } from "react";
 import { useDirectory } from "../../lib/app-directory";
@@ -94,7 +94,7 @@ export const WebBarItems = memo(function WebBarItems({
     <>
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button
-          accessibilityLabel="Back to Sidetone"
+          accessibilityLabel="Back to Pagewell"
           icon="xmark"
           onPress={onClose}
           separateBackground

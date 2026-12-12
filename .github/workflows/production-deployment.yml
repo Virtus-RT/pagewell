@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hark-production-deployment
+  group: pagewell-production-deployment
   cancel-in-progress: false
 
 jobs:

@@ -34,7 +34,7 @@ function runMigrationsFrom(folder: string, database: Database.Database): void {
 }
 
 beforeAll(() => {
-  workingDirectory = mkdtempSync(join(tmpdir(), "hark-migrate-test-"));
+  workingDirectory = mkdtempSync(join(tmpdir(), "pagewell-migrate-test-"));
   const folder = join(workingDirectory, "drizzle");
   cpSync(MIGRATIONS_SOURCE, folder, { recursive: true });
 
@@ -71,7 +71,15 @@ beforeAll(() => {
     .prepare(
       "insert into api_token (id, user_id, name, token_hash, prefix, scopes, created_at) values (?, ?, ?, ?, ?, ?, ?)",
     )
-    .run("tok_legacy", "user_legacy", "Legacy token", "legacy-token-hash", "hark_leg", "[]", now);
+    .run(
+      "tok_legacy",
+      "user_legacy",
+      "Legacy token",
+      "legacy-token-hash",
+      "pagewell_leg",
+      "[]",
+      now,
+    );
   const insertEvent = sqlite.prepare(
     "insert into event (id, service_id, title, body, status, delivered_count, created_at) values (?, ?, ?, ?, 'accepted', 1, ?)",
   );

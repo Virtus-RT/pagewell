@@ -39,7 +39,7 @@ import type {
   TeamJoinResponse,
   TeamMemberDto,
   TeamRole,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { apiErrorFromBody } from "./api-error";
 import { API_URL, getCookie } from "./auth";
 

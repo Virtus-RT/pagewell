@@ -1,4 +1,4 @@
-import type { TeamDto } from "@hark/contracts";
+import type { TeamDto } from "@pagewell/contracts";
 import { useEffect, useState } from "react";
 import { relativeTime } from "../../../components/DashboardKit";
 import { api } from "../../../lib/api";
@@ -22,7 +22,7 @@ export interface RecipeProgress {
   to: string;
   done: number;
   total: number;
-  /** What Hark already sees, e.g. "2 webhooks, last request 3 minutes ago". */
+  /** What Pagewell already sees, e.g. "2 webhooks, last request 3 minutes ago". */
   status: string | null;
   /** The next thing to do, as a button label. */
   action: string;

@@ -609,7 +609,7 @@ function dropPreloadedRoutes(state: NavigatorState, dispatch: (action: object) =
  * and pushes adopt it, but a deep link to the same route did nothing: links
  * are NAVIGATE actions with `pop`, and expo-router's stack router takes the
  * preloaded route but only looks for it among the visible routes (checked in
- * the simulator with `hark://notification/…` after a preview). Each preview
+ * the simulator with `pagewell://notification/…` after a preview). Each preview
  * replaces the last one, so at most one waits per stack.
  */
 export function dropLeftoverPreviews(): void {
@@ -619,7 +619,7 @@ export function dropLeftoverPreviews(): void {
 
 /**
  * Where a link that arrives while the app is running should go (called by
- * `app/+native-intent.tsx`). `hark://` and `/home` re-run the launch chain
+ * `app/+native-intent.tsx`). `pagewell://` and `/home` re-run the launch chain
  * (`/` → `/home` → `/inbox`), whose last step replaces the screen on top with
  * the tabs: with the tabs already up that stacked a second, hidden tab bar
  * (checked in the simulator). Inside the signed-in app they go straight to

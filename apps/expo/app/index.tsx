@@ -1,4 +1,4 @@
-import type { TeamInvitePreviewDto } from "@hark/contracts";
+import type { TeamInvitePreviewDto } from "@pagewell/contracts";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Device from "expo-device";
 import { Redirect, useLocalSearchParams } from "expo-router";
@@ -37,7 +37,7 @@ const APPLE_INSET = 1;
  * matches it so the pair reads as one set.
  */
 const LABEL_SIZE = 19;
-/** How far the "Hark" wordmark grows with Dynamic Type next to its fixed dot. */
+/** How far the "Pagewell" wordmark grows with Dynamic Type next to its fixed dot. */
 const WORDMARK_MAX_SCALE = 1.4;
 /** The sign-in column on iPad and other wide windows. */
 const COLUMN_WIDTH = 480;
@@ -126,9 +126,9 @@ function usePendingInvite(
 
 /**
  * Sign In (DESIGN.md 5.1), the first screen anyone sees: the wordmark, one
- * line about what Hark does, and Apple and Google sign-in at the bottom.
- * Apple's button leads; Google is the bordered secondary button. Inter Tight
- * is Hark's voice here; everything else is the system font.
+ * line about what Pagewell does, and Apple and Google sign-in at the bottom.
+ * Apple's button leads; Google is the bordered secondary button. Hanken Grotesk
+ * (Virtus's sans) is Pagewell's voice here; everything else is the system font.
  */
 export default function SignInScreen() {
   const { data: session, isPending } = useSession();
@@ -219,7 +219,7 @@ export default function SignInScreen() {
         style={styles.scroll}
       >
         <View
-          accessibilityLabel="Sidetone"
+          accessibilityLabel="Pagewell"
           accessibilityRole="header"
           accessible
           style={styles.wordmark}
@@ -227,7 +227,7 @@ export default function SignInScreen() {
           <View style={styles.dot} />
           {/* The dot doesn't scale, so the wordmark grows only so far. */}
           <Text maxFontSizeMultiplier={WORDMARK_MAX_SCALE} variant="brandMark">
-            Sidetone
+            Pagewell
           </Text>
         </View>
 
@@ -238,7 +238,7 @@ export default function SignInScreen() {
         */}
         <View style={[styles.hero, invite === undefined && styles.heroReading]}>
           <Text style={styles.headline} variant="brandHero">
-            {invite ? `Join ${invite.teamName} on Sidetone.` : "Let the important things find you."}
+            {invite ? `Join ${invite.teamName} on Pagewell.` : "Let the important things find you."}
           </Text>
           <Text
             color="secondaryLabel"

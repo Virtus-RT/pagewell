@@ -1,8 +1,8 @@
 /**
- * Every date and time Hark shows, in a few named formats modelled on Apple's
+ * Every date and time Pagewell shows, in a few named formats modelled on Apple's
  * own apps (DESIGN.md 3.13). Times of day follow the device's locale and its
  * 12/24-hour setting everywhere; the words ("now", "min ago", "Yesterday")
- * are English like the rest of Hark's copy.
+ * are English like the rest of Pagewell's copy.
  *
  * - `formatListDate`: the trailing time of a past item in a list, like Mail:
  *   "9:41 AM" today, "Yesterday", "Tuesday" this week, "11/12/25" before.

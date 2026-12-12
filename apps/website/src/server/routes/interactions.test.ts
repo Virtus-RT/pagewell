@@ -88,10 +88,10 @@ let hashApiToken: typeof import("../lib/token")["hashApiToken"];
 let encryptLiveActivityToken: typeof import("../lib/token")["encryptLiveActivityToken"];
 let createLiveActivityInteractionCredential: typeof import("../lib/live-activity-interaction")["createLiveActivityInteractionCredential"];
 
-const SECRET = `hark_${"a".repeat(43)}`;
-const READ_SECRET = `hark_${"b".repeat(43)}`;
-const OTHER_SECRET = `hark_${"c".repeat(43)}`;
-const EXPIRED_SECRET = `hark_${"d".repeat(43)}`;
+const SECRET = `pagewell_${"a".repeat(43)}`;
+const READ_SECRET = `pagewell_${"b".repeat(43)}`;
+const OTHER_SECRET = `pagewell_${"c".repeat(43)}`;
+const EXPIRED_SECRET = `pagewell_${"d".repeat(43)}`;
 
 beforeAll(async () => {
   ({ app } = await import("../app"));
@@ -255,7 +255,7 @@ describe("agent token authentication", () => {
     });
     expect(created.status).toBe(201);
     const body = (await created.json()) as { secret: string; token: { id: string } };
-    expect(body.secret).toMatch(/^hark_/);
+    expect(body.secret).toMatch(/^pagewell_/);
 
     const { eq } = await import("drizzle-orm");
     const [stored] = await db
@@ -277,7 +277,7 @@ describe("agent token authentication", () => {
         userId: "user_2",
         name: `Cap ${index}`,
         tokenHash: `cap_hash_${index}`,
-        prefix: `hark_cap_${index}`,
+        prefix: `pagewell_cap_${index}`,
         scopes: ["devices:read"],
         createdAt: now,
       })),
@@ -314,7 +314,7 @@ describe("agent token authentication", () => {
     expect(token).toHaveProperty("expiresAt");
   });
 
-  it("returns token metadata from auth status for sidetone", async () => {
+  it("returns token metadata from auth status for pagewell", async () => {
     const response = await agent("/auth/status");
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
@@ -414,7 +414,7 @@ describe("interactions", () => {
       userId: "user_delete_regression",
       name: "Delete Me",
       tokenHash: "delete_regression_hash",
-      prefix: "hark_delete_",
+      prefix: "pagewell_delete_",
       scopes: ["interactions:create"],
       createdAt: now,
     });
@@ -455,7 +455,7 @@ describe("interactions", () => {
     });
     expect(sent).toHaveLength(2);
     expect(sent[0]).toMatchObject({
-      categoryId: "HARK_APPROVAL_V1",
+      categoryId: "PAGEWELL_APPROVAL_V1",
       data: { actionDigest: expect.stringMatching(/^[a-f0-9]{64}$/) },
     });
   });
@@ -515,9 +515,9 @@ describe("interactions", () => {
       liveActivityPushes[0]?.input as { attributes?: Record<string, unknown> } | undefined
     )?.attributes;
     expect(attributes).toMatchObject({
-      harkInteractionId: body.interaction.id,
-      harkInteractionDeviceId: expect.any(String),
-      harkInteractionCredential: expect.stringMatching(/^[a-zA-Z0-9_-]{43}$/),
+      pagewellInteractionId: body.interaction.id,
+      pagewellInteractionDeviceId: expect.any(String),
+      pagewellInteractionCredential: expect.stringMatching(/^[a-zA-Z0-9_-]{43}$/),
     });
     expect(
       JSON.stringify((liveActivityPushes[0]?.input as { props?: unknown })?.props),
@@ -956,9 +956,9 @@ describe("agent notifications", () => {
     });
   });
 
-  it("defaults the title to Sidetone and requires the notifications:send scope", async () => {
+  it("defaults the title to Pagewell and requires the notifications:send scope", async () => {
     const defaulted = await createNotification({ body: "Ping" });
-    expect(await defaulted.json()).toMatchObject({ notification: { title: "Sidetone" } });
+    expect(await defaulted.json()).toMatchObject({ notification: { title: "Pagewell" } });
 
     const scoped = await createNotification({ body: "Ping" }, undefined, READ_SECRET);
     expect(scoped.status).toBe(403);
@@ -996,7 +996,7 @@ describe("agent notifications", () => {
     const conversationId = String(
       (sent[0] as { data: { conversationId: string } }).data.conversationId,
     );
-    expect(conversationId).toMatch(/^hark-agent-tok_/);
+    expect(conversationId).toMatch(/^pagewell-agent-tok_/);
 
     sent.length = 0;
     const sameTitle = await createNotification({ body: "Two", title: "Deploy bot" });
@@ -1035,7 +1035,7 @@ describe("agent notifications", () => {
   it("creates yes/no prompts with the matching choices and push kind", async () => {
     sent.length = 0;
     const response = await createInteraction({
-      title: "Hark",
+      title: "Pagewell",
       prompt: "Keep the current color?",
       kind: "yes_no",
     });
@@ -1153,7 +1153,7 @@ describe("agent notifications", () => {
       .from(schema.agentNotification)
       .where(eq(schema.agentNotification.idempotencyKey, "notify-legacy-1"));
     const { createHash } = await import("node:crypto");
-    const { agentNotificationCreateSchema } = await import("@hark/contracts");
+    const { agentNotificationCreateSchema } = await import("@pagewell/contracts");
     const expectedHash = createHash("sha256")
       .update(JSON.stringify(agentNotificationCreateSchema.parse(legacyPayload)))
       .digest("hex");
@@ -1243,7 +1243,7 @@ describe("asks", () => {
         { label: "Wait", detail: "After the migration", recommended: true },
       ],
       priority: "now",
-      context: { sessionId: "ses_abc123XYZ", repo: "hark", branch: "main" },
+      context: { sessionId: "ses_abc123XYZ", repo: "pagewell", branch: "main" },
     });
     expect(choice.status).toBe(201);
     const choiceBody = (await choice.json()) as { ask: AskJson; accepted: number; wake: unknown };
@@ -1259,9 +1259,9 @@ describe("asks", () => {
     expect(sent).toHaveLength(2);
     expect(sent[0]).toMatchObject({
       title: "Merge #7012 now?",
-      subtitle: "hark · main",
+      subtitle: "pagewell · main",
       body: "The billing migration is still running.",
-      categoryId: "HARK_REPLY_V1",
+      categoryId: "PAGEWELL_REPLY_V1",
       interruptionLevel: "time-sensitive",
       sound: "default",
       data: {
@@ -1269,8 +1269,8 @@ describe("asks", () => {
         interactionKind: "choice",
         format: "ask",
         priority: "now",
-        conversationId: "hark-ask-session-ses_abc123XYZ",
-        categoryId: "HARK_REPLY_V1",
+        conversationId: "pagewell-ask-session-ses_abc123XYZ",
+        categoryId: "PAGEWELL_REPLY_V1",
       },
     });
 
@@ -1282,17 +1282,23 @@ describe("asks", () => {
       priority: "later",
     });
     expect(later).toMatchObject({ kind: "yes_no", priority: "later" });
-    expect(sent[0]).toMatchObject({ categoryId: "HARK_YES_NO_V1", interruptionLevel: "passive" });
+    expect(sent[0]).toMatchObject({
+      categoryId: "PAGEWELL_YES_NO_V1",
+      interruptionLevel: "passive",
+    });
     expect(sent[0]).not.toHaveProperty("sound");
 
     sent.length = 0;
     await newAsk({ title: "Deploy?", prompt: "Prod.", kind: "approval" });
-    expect(sent[0]).toMatchObject({ categoryId: "HARK_APPROVAL_V1", data: { priority: "soon" } });
+    expect(sent[0]).toMatchObject({
+      categoryId: "PAGEWELL_APPROVAL_V1",
+      data: { priority: "soon" },
+    });
     expect(sent[0]).not.toHaveProperty("interruptionLevel");
 
     sent.length = 0;
     await newAsk({ title: "Deploy?", prompt: "Prod.", kind: "approval", primaryLabel: "Ship" });
-    expect(sent[0]).toMatchObject({ categoryId: "HARK_REPLY_V1" });
+    expect(sent[0]).toMatchObject({ categoryId: "PAGEWELL_REPLY_V1" });
 
     sent.length = 0;
     await newAsk({
@@ -2051,7 +2057,7 @@ describe("asks: security review fixes", () => {
       body: "x".repeat(1000),
       options: [{ label: "A" }, { label: "B" }],
       links: [{ title: "PR", url: "https://example.com/1" }],
-      context: { repo: "hark" },
+      context: { repo: "pagewell" },
       createdAt: days(40),
       ...values,
     });

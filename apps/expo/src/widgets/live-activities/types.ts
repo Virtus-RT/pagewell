@@ -1,13 +1,13 @@
-import type { LiveActivityProps } from "@hark/contracts";
+import type { LiveActivityProps } from "@pagewell/contracts";
 import type { LiveActivityEnvironment } from "expo-widgets";
 
-export type HarkLiveActivityProps = LiveActivityProps & {
+export type PagewellLiveActivityProps = LiveActivityProps & {
   labInteractionPreview?: boolean;
 };
 
-export type HarkLiveActivityEnvironment = LiveActivityEnvironment & {
-  harkInteractionId?: string;
-  harkInteractionCredential?: string;
-  harkInteractionDeviceId?: string;
-  harkInteractionDeliveryId?: string;
+export type PagewellLiveActivityEnvironment = LiveActivityEnvironment & {
+  pagewellInteractionId?: string;
+  pagewellInteractionCredential?: string;
+  pagewellInteractionDeviceId?: string;
+  pagewellInteractionDeliveryId?: string;
 };

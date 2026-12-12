@@ -1,4 +1,4 @@
-import type { OncallPageDto, OncallPageStatus, OncallPersonDto } from "@hark/contracts";
+import type { OncallPageDto, OncallPageStatus, OncallPersonDto } from "@pagewell/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { fullTime, pageOwner, pageTiming, sortOpenPages } from "../../components/dashboard/pages";

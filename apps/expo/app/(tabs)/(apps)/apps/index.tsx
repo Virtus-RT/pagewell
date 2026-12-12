@@ -1,4 +1,4 @@
-import type { AppDto } from "@hark/contracts";
+import type { AppDto } from "@pagewell/contracts";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -31,7 +31,7 @@ const SEARCH_SETTLE_MS = 500;
  * "url", and larger text split "My app" (SS-07). A copy still runs as one
  * command.
  */
-const ADD_APP_COMMAND = 'sidetone apps create \\\n  --name "My app" \\\n  --url https://…';
+const ADD_APP_COMMAND = 'pagewell apps create \\\n  --name "My app" \\\n  --url https://…';
 
 /** Case-insensitive match on the app's name or host. */
 function matches(app: AppDto, query: string): boolean {
@@ -144,7 +144,7 @@ export default function AppsScreen() {
       <View>
         <EmptyState
           style={styles.emptyWithCommand}
-          message="Register any web app you run and open it here, already signed in with Sidetone. Ask an agent, or run:"
+          message="Register any web app you run and open it here, already signed in with Pagewell. Ask an agent, or run:"
           symbol="square.grid.2x2"
           title="Your Apps Live Here"
         />
@@ -193,7 +193,7 @@ export default function AppsScreen() {
               }
               footer={
                 section.apps.length === 0
-                  ? "No apps yet. Share one from its App Info, or add one with sidetone."
+                  ? "No apps yet. Share one from its App Info, or add one with pagewell."
                   : undefined
               }
               prominent

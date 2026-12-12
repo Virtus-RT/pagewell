@@ -1,6 +1,6 @@
-// Dashboard and invite screens use Hark's dark UI system: paint the shell
-// colour and preload Inter before the first frame so the marketing green never
-// flashes and text lays out once.
+// Dashboard and invite screens use Pagewell's dark UI system: paint the shell
+// colour before the first frame so the marketing ground never flashes. The
+// Hanken Grotesk preload in index.html already covers both systems.
 (() => {
   try {
     const path = window.location.pathname;
@@ -8,12 +8,5 @@
     const isJoin = path === "/join" || path.startsWith("/join/");
     if (!isDashboard && !isJoin) return;
     document.documentElement.dataset.ui = "dark";
-    const font = document.createElement("link");
-    font.rel = "preload";
-    font.as = "font";
-    font.type = "font/woff2";
-    font.crossOrigin = "anonymous";
-    font.href = "/fonts/inter-variable.woff2";
-    document.head.appendChild(font);
   } catch {}
 })();

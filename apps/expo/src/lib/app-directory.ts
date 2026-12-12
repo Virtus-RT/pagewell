@@ -1,4 +1,4 @@
-import type { AppDto, InboxInteractionDto, TeamDto } from "@hark/contracts";
+import type { AppDto, InboxInteractionDto, TeamDto } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { usePathname } from "expo-router";

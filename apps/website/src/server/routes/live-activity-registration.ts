@@ -1,4 +1,4 @@
-import { liveActivityBackgroundTokenSchema } from "@hark/contracts";
+import { liveActivityBackgroundTokenSchema } from "@pagewell/contracts";
 import { and, eq, gt, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";

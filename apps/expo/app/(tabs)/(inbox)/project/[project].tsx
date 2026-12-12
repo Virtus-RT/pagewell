@@ -1,4 +1,4 @@
-import type { InboxNotificationSummaryDto } from "@hark/contracts";
+import type { InboxNotificationSummaryDto } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Redirect, Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";

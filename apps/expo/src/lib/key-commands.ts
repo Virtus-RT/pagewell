@@ -3,7 +3,7 @@ import { isPad } from "./layout";
 
 /**
  * Hardware keyboard shortcuts on iPad, through the local
- * `modules/hark-key-commands` native module. Builds without the module,
+ * `modules/pagewell-key-commands` native module. Builds without the module,
  * iPhone and tests do nothing.
  */
 export type KeyModifier = "command" | "shift" | "option" | "control";
@@ -17,7 +17,7 @@ export interface KeyCommand {
   title: string;
 }
 
-interface HarkKeyCommandsModule {
+interface PagewellKeyCommandsModule {
   setCommands(commands: KeyCommand[]): void;
   addListener(
     event: "onKeyCommand",
@@ -27,7 +27,9 @@ interface HarkKeyCommandsModule {
   };
 }
 
-const native = isPad ? requireOptionalNativeModule<HarkKeyCommandsModule>("HarkKeyCommands") : null;
+const native = isPad
+  ? requireOptionalNativeModule<PagewellKeyCommandsModule>("PagewellKeyCommands")
+  : null;
 const handlers = new Map<string, Set<() => void>>();
 
 native?.addListener("onKeyCommand", ({ id }) => {

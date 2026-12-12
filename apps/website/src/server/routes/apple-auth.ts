@@ -1,4 +1,4 @@
-import { appleNativeTokenExchangeSchema } from "@hark/contracts";
+import { appleNativeTokenExchangeSchema } from "@pagewell/contracts";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { decodeJwt } from "jose";

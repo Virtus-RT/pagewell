@@ -2,7 +2,7 @@ import {
   INBOX_ACTIVITY_KINDS,
   type InboxActivityDto,
   type InboxActivityPageDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
@@ -149,7 +149,7 @@ function readActivityFeed(
       select
         'live_activity:' || o.id as id,
         'live_activity' as kind,
-        coalesce(s.title, t.name, 'Sidetone') as source_name,
+        coalesce(s.title, t.name, 'Pagewell') as source_name,
         s.image_url as source_image_url,
         coalesce(
           json_extract(o.props, '$.title'),

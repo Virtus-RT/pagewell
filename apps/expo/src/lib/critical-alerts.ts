@@ -1,4 +1,4 @@
-import type { CriticalAlertState } from "@hark/contracts";
+import type { CriticalAlertState } from "@pagewell/contracts";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
@@ -12,7 +12,7 @@ import { DEVICE_ID_KEY } from "./interactions";
  * keychain, which survives a reinstall: a reinstalled app starts with fresh
  * notification permissions and must be able to ask again.
  */
-const ASKED_KEY = "hark.criticalAlerts.asked";
+const ASKED_KEY = "pagewell.criticalAlerts.asked";
 
 function askedThisInstall(): boolean {
   return Settings.get(ASKED_KEY) === 1;
@@ -20,7 +20,7 @@ function askedThisInstall(): boolean {
 
 /**
  * Whether this build carries the Critical Alerts entitlement. It is set at
- * build time by `HARK_CRITICAL_ALERTS=1` (see app.config.ts); without it the
+ * build time by `PAGEWELL_CRITICAL_ALERTS=1` (see app.config.ts); without it the
  * app never offers the prompt and reports `unavailable`.
  */
 export function criticalAlertsEnabled(): boolean {

@@ -1,6 +1,6 @@
 import https from "node:https";
 import type { LookupFunction } from "node:net";
-import { APP_NAME_MAX_CHARS, type AppPreviewDto } from "@hark/contracts";
+import { APP_NAME_MAX_CHARS, type AppPreviewDto } from "@pagewell/contracts";
 import { resolvePublicAddress } from "./interaction-callbacks";
 
 const PREVIEW_TIMEOUT_MS = 5_000;
@@ -77,7 +77,7 @@ async function requestPage(url: URL, deadline: number): Promise<Hop> {
         method: "GET",
         headers: {
           accept: "text/html,application/xhtml+xml",
-          "user-agent": "Sidetone/1.0 (+https://sidetone.page)",
+          "user-agent": "Pagewell/1.0 (+https://pagewell.xyz)",
         },
         lookup,
         signal: AbortSignal.timeout(remaining),

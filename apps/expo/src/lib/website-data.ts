@@ -2,17 +2,17 @@ import { requireOptionalNativeModule } from "expo";
 
 /**
  * Clears what web apps left in WKWebView's persistent store (cookies,
- * storage, caches) via the local `modules/hark-website-data` native module.
+ * storage, caches) via the local `modules/pagewell-website-data` native module.
  * Failures never block sign-out or revoke; builds without the module no-op.
  */
-interface HarkWebsiteDataModule {
+interface PagewellWebsiteDataModule {
   clearAllAsync(): Promise<void>;
   clearHostAsync(host: string): Promise<void>;
 }
 
-const native = requireOptionalNativeModule<HarkWebsiteDataModule>("HarkWebsiteData");
+const native = requireOptionalNativeModule<PagewellWebsiteDataModule>("PagewellWebsiteData");
 
-/** Removes every web app's data; used on Hark sign-out and account deletion. */
+/** Removes every web app's data; used on Pagewell sign-out and account deletion. */
 export async function clearAllWebsiteData(): Promise<void> {
   await native?.clearAllAsync().catch(() => {});
 }

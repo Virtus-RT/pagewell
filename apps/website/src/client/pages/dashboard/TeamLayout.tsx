@@ -1,4 +1,4 @@
-import type { OncallGroupDto, OncallPageDto, TeamDto, TeamMemberDto } from "@hark/contracts";
+import type { OncallGroupDto, OncallPageDto, TeamDto, TeamMemberDto } from "@pagewell/contracts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Outlet, useLocation, useParams } from "react-router";
 import { errorMessage, PageHeader } from "../../components/DashboardKit";

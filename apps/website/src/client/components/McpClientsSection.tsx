@@ -1,4 +1,4 @@
-import { API_TOKEN_SCOPE_DESCRIPTIONS, type OAuthClientGrantDto } from "@hark/contracts";
+import { API_TOKEN_SCOPE_DESCRIPTIONS, type OAuthClientGrantDto } from "@pagewell/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { oauthApi } from "../lib/oauth-api";
 import { Avatar, Button, FormError } from "../ui";

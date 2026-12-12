@@ -1,5 +1,5 @@
-import type { InboxNotificationSummaryDto, InboxProjectSummaryDto } from "@hark/contracts";
-import { INBOX_UNFILED_PROJECT } from "@hark/contracts";
+import type { InboxNotificationSummaryDto, InboxProjectSummaryDto } from "@pagewell/contracts";
+import { INBOX_UNFILED_PROJECT } from "@pagewell/contracts";
 
 /**
  * Pure state logic for the project notification screen, kept React-free so

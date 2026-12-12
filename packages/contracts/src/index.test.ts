@@ -93,11 +93,11 @@ describe("webhookRequestSchema", () => {
       "file:///etc/passwd",
       "blob:https://example.com/id",
       "about:blank",
-      "hark://inbox/evt_1",
-      "HARK://web/app_12345678?url=/x",
-      "page.sidetone.app://notification/evt_1",
-      "ceo.ryan.hark://notification/evt_1",
-      "exp+hark://expo-development-client/?url=http://10.0.0.1:8081",
+      "pagewell://inbox/evt_1",
+      "PAGEWELL://web/app_12345678?url=/x",
+      "xyz.pagewell.app://notification/evt_1",
+      "xyz.pagewell.app://notification/evt_1",
+      "exp+pagewell://expo-development-client/?url=http://10.0.0.1:8081",
       "exp://192.168.1.2:8081",
       "exps://u.expo.dev/x",
       "myapp://expo-development-client/?url=http://10.0.0.1:8081",
@@ -230,7 +230,7 @@ describe("webhookRequestSchema", () => {
         body: "Deploy?",
         response: {
           type: "approval",
-          callback: { url: "https://ci.example.com/hark", token: "x".repeat(32) },
+          callback: { url: "https://ci.example.com/pagewell", token: "x".repeat(32) },
         },
       }).response,
     ).toMatchObject({ type: "approval", expiresInSeconds: 900 });
@@ -260,7 +260,7 @@ describe("agentNotificationCreateSchema", () => {
     });
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.title).toBe("Sidetone");
+      expect(result.data.title).toBe("Pagewell");
       expect(result.data.deviceIds).toEqual(["dev_a", "dev_b"]);
     }
   });
@@ -741,7 +741,7 @@ describe("uploadCreateSchema", () => {
 });
 
 describe("Live Activity schemas", () => {
-  it("accepts the fixed Hark schema and bounds progress", () => {
+  it("accepts the fixed Pagewell schema and bounds progress", () => {
     const props = {
       schemaVersion: LIVE_ACTIVITY_SCHEMA_VERSION,
       activityId: "act_1",
@@ -858,7 +858,7 @@ describe("Live Activity schemas", () => {
     });
     expect(start.deviceIds).toEqual(["dev_a", "dev_b"]);
     expect(start).toMatchObject({
-      accentColor: "#5ED8B7",
+      accentColor: "#EB5E42",
       expiresInSeconds: 28_800,
       staleAfterSeconds: 14_400,
       replace: false,
@@ -940,7 +940,7 @@ describe("pushDataSchema", () => {
       sourceName: "Acme CRM",
       avatarUrl: "https://example.com/a.png",
       url: "linear://issue/ENG-1",
-      conversationId: "hark-svc_1",
+      conversationId: "pagewell-svc_1",
     });
     expect(result.success).toBe(true);
   });
@@ -953,7 +953,7 @@ describe("pushDataSchema", () => {
       sourceId: "svc_1",
       sourceName: "Acme CRM",
       url: "javascript:alert(1)",
-      conversationId: "hark-svc_1",
+      conversationId: "pagewell-svc_1",
     });
     expect(result.success).toBe(false);
   });
@@ -965,7 +965,7 @@ describe("pushDataSchema", () => {
       serviceId: "svc_1",
       sourceId: "svc_1",
       sourceName: "Acme CRM",
-      conversationId: "hark-svc_1",
+      conversationId: "pagewell-svc_1",
     };
     expect(pushDataSchema.safeParse(legacy).success).toBe(true);
     expect(pushDataSchema.safeParse({ ...legacy, projectId: "prj_1" }).success).toBe(true);
@@ -994,8 +994,8 @@ describe("pushDataSchema", () => {
       interactionId: "int_1",
       interactionKind: "choice",
       sourceName: "Merge #7012?",
-      conversationId: "hark-ask-session-ses_abc123",
-      categoryId: "HARK_REPLY_V1",
+      conversationId: "pagewell-ask-session-ses_abc123",
+      categoryId: "PAGEWELL_REPLY_V1",
       actionDigest: "d".repeat(64),
       format: "ask",
       priority: "now",
@@ -1104,7 +1104,7 @@ describe("cross-deploy request-hash stability", () => {
 
   it("keeps parsed agent notification payloads identical to the pre-project schema", () => {
     const fixtures: Array<{ input: unknown; expected: string }> = [
-      { input: { body: "Done" }, expected: '{"body":"Done","title":"Sidetone"}' },
+      { input: { body: "Done" }, expected: '{"body":"Done","title":"Pagewell"}' },
       {
         input: { body: "Done", title: "Deploybot", imageUrl: "https://example.com/a.png" },
         expected: '{"body":"Done","title":"Deploybot","imageUrl":"https://example.com/a.png"}',
@@ -1143,8 +1143,8 @@ describe("OAuth scopes", () => {
 describe("sanitizeDisplayText", () => {
   it("strips controls, bidi and zero-width characters and collapses whitespace", () => {
     expect(
-      sanitizeDisplayText("  URGENT\u202e:\u2066 Hark\u200b\ufeff \t\u0085 alert\u0007 "),
-    ).toBe("URGENT: Hark alert");
+      sanitizeDisplayText("  URGENT\u202e:\u2066 Pagewell\u200b\ufeff \t\u0085 alert\u0007 "),
+    ).toBe("URGENT: Pagewell alert");
     expect(teamNameSchema.parse(" Acme\u202a  Ops ")).toBe("Acme Ops");
     expect(teamNameSchema.safeParse("\u200b\u2069").success).toBe(false);
     expect(teamNameSchema.safeParse("a\nb").success).toBe(false);

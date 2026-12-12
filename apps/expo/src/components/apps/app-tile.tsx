@@ -1,4 +1,4 @@
-import type { AppDto } from "@hark/contracts";
+import type { AppDto } from "@pagewell/contracts";
 import { router } from "expo-router";
 import { memo, type Ref } from "react";
 import { Linking, Pressable, type PressableProps, StyleSheet, View } from "react-native";

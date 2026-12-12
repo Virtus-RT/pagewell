@@ -5,7 +5,7 @@ import {
   alarmResponseCredentialSchema,
   alarmSnoozeSchema,
   alarmUpdateSchema,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { type Context, Hono } from "hono";
 import {
   type AlarmOutcome,

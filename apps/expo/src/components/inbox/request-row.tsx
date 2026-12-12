@@ -1,4 +1,4 @@
-import type { InboxInteractionDto } from "@hark/contracts";
+import type { InboxInteractionDto } from "@pagewell/contracts";
 import { SymbolView } from "expo-symbols";
 import { memo } from "react";
 import { type AccessibilityActionEvent, StyleSheet, View } from "react-native";

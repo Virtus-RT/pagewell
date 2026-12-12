@@ -1,4 +1,4 @@
-import type { TeamDto } from "@hark/contracts";
+import type { TeamDto } from "@pagewell/contracts";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";

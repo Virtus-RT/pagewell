@@ -8,7 +8,7 @@ import { env } from "../env";
  * `${APP_URL}/unsubscribe?u=<userId>&t=<token>` (the page) and
  * `${APP_URL}/api/email/unsubscribe?u=<userId>&t=<token>` (RFC 8058 one-click).
  */
-const PURPOSE = "hark:email-unsubscribe:v1:";
+const PURPOSE = "pagewell:email-unsubscribe:v1:";
 
 export function unsubscribeToken(userId: string): string {
   return createHmac("sha256", env.BETTER_AUTH_SECRET)

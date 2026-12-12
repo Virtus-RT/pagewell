@@ -1,8 +1,8 @@
-import { LIVE_ACTIVITY_SCHEMA_VERSION } from "@hark/contracts";
+import { LIVE_ACTIVITY_SCHEMA_VERSION } from "@pagewell/contracts";
 import * as SecureStore from "expo-secure-store";
 import { addPushToStartTokenListener, type LiveActivity } from "expo-widgets";
 import { AppState, Platform } from "react-native";
-import HarkAgentActivity from "../widgets/HarkAgentActivity";
+import PagewellAgentActivity from "../widgets/PagewellAgentActivity";
 import { api } from "./api";
 import { DEVICE_ID_KEY } from "./interactions";
 
@@ -101,9 +101,9 @@ export async function syncLiveActivityTokens(knownDeviceId?: string): Promise<vo
   const id = await deviceId(knownDeviceId);
   if (!id) return;
   resetInstanceSubscriptions();
-  let instances: ReturnType<typeof HarkAgentActivity.getInstances>;
+  let instances: ReturnType<typeof PagewellAgentActivity.getInstances>;
   try {
-    instances = HarkAgentActivity.getInstances();
+    instances = PagewellAgentActivity.getInstances();
   } catch {
     return;
   }
@@ -137,9 +137,9 @@ export function startLiveActivityTokenSync(): () => void {
 export async function endLiveActivities(): Promise<void> {
   if (Platform.OS !== "ios") return;
   resetInstanceSubscriptions();
-  let instances: ReturnType<typeof HarkAgentActivity.getInstances>;
+  let instances: ReturnType<typeof PagewellAgentActivity.getInstances>;
   try {
-    instances = HarkAgentActivity.getInstances();
+    instances = PagewellAgentActivity.getInstances();
   } catch {
     return;
   }

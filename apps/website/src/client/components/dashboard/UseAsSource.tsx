@@ -1,4 +1,4 @@
-import type { OncallGroupDto, ServiceDto, TeamDto } from "@hark/contracts";
+import type { OncallGroupDto, ServiceDto, TeamDto } from "@pagewell/contracts";
 import { useEffect, useId, useState } from "react";
 import { api } from "../../lib/api";
 import { errorMessage } from "../../lib/format";

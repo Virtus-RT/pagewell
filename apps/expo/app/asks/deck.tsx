@@ -3,7 +3,7 @@ import {
   type AskProjectSummaryDto,
   INBOX_UNFILED_PROJECT,
   type InboxInteractionDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { GlassView } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";

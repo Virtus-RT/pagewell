@@ -1,11 +1,11 @@
-import type { BillingDto } from "@hark/contracts";
+import type { BillingDto } from "@pagewell/contracts";
 import { env } from "../env";
 
 /**
- * Hark is free: every account gets unlimited devices, device routing and no
+ * Pagewell is free: every account gets unlimited devices, device routing and no
  * monthly notification quota. The per-minute rate limits are the only limits.
  * The billing payload stays because shipped clients read it (`GET
- * /api/billing`, `/api/agent/billing`, MCP `billing_get`, `harkctl billing`).
+ * /api/billing`, `/api/agent/billing`, MCP `billing_get`, `pagewellctl billing`).
  */
 export function getBilling(): BillingDto {
   return {

@@ -64,10 +64,10 @@ export function ShuffleText({ text, instant }: { text: string; instant: boolean 
   }, [text, instant]);
 
   return (
-    <span aria-hidden="true" className="hark-shuffle">
+    <span aria-hidden="true" className="pagewell-shuffle">
       {cells.map((cell, index) => (
         <span
-          className={cell.settled ? undefined : "hark-shuffle-glyph"}
+          className={cell.settled ? undefined : "pagewell-shuffle-glyph"}
           // biome-ignore lint/suspicious/noArrayIndexKey: positions are the identity here.
           key={index}
         >

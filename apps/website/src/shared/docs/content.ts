@@ -16,12 +16,12 @@
  * Headings are *not* stored here: they come from `./nav.ts` by id, so the
  * sidebar, the in-page headings, and the markdown outline always agree.
  */
-import { DATADOG_PAYLOAD_TEMPLATE } from "@hark/contracts";
+import { DATADOG_PAYLOAD_TEMPLATE } from "@pagewell/contracts";
 import type { DocItemId, DocSectionId } from "./nav";
 import { PAGING_AGENT_PROMPT, PAGING_SKILL_URL } from "./paging-skill";
 
 /** Placeholder webhook URL used throughout the docs samples. */
-export const EXAMPLE_ENDPOINT = "https://sidetone.page/hooks/whk_your_token";
+export const EXAMPLE_ENDPOINT = "https://pagewell.xyz/hooks/whk_your_token";
 
 export interface DocFieldRow {
   name: string;
@@ -75,44 +75,44 @@ export interface DocSection {
 
 /** Page title, reused by the HTML `<h1>`, the prerendered `<title>`, and the markdown. */
 export const DOCS_TITLE = "Webhooks to iPhone notifications";
-export const DOCS_URL = "https://sidetone.page/docs";
-export const DOCS_MARKDOWN_URL = "https://sidetone.page/docs.md";
-export const AGENT_OPENAPI_URL = "https://sidetone.page/api/agent/openapi.json";
+export const DOCS_URL = "https://pagewell.xyz/docs";
+export const DOCS_MARKDOWN_URL = "https://pagewell.xyz/docs.md";
+export const AGENT_OPENAPI_URL = "https://pagewell.xyz/api/agent/openapi.json";
 
 /** The remote MCP server. */
-export const MCP_SERVER_URL = "https://sidetone.page/mcp";
+export const MCP_SERVER_URL = "https://pagewell.xyz/mcp";
 
 /** Where people and agents report problems. */
-export const ISSUES_URL = "https://github.com/R44VC0RP/sidetone/issues";
-export const SUPPORT_EMAIL = "support@sidetone.page";
+export const ISSUES_URL = "https://github.com/Virtus-RT/pagewell/issues";
+export const SUPPORT_EMAIL = "support@pagewell.xyz";
 
 /**
  * "For agents" primer at the top of `/docs.md`, `/agents.md` and `/llms.txt`:
- * what Sidetone is, the fastest way in, limits and where to report problems.
+ * what Pagewell is, the fastest way in, limits and where to report problems.
  * Markdown only; the HTML docs start at the quickstart.
  */
 export const AGENT_PRIMER: string[] = [
-  "Sidetone puts an agent's messages on its person's iPhone: notifications, approval / yes-no / text-reply prompts you can wait on, Live Activities, web apps that open signed in inside the Sidetone app, and team on-call paging. The person needs the Sidetone iPhone app and an account at https://sidetone.page.",
+  "Pagewell puts an agent's messages on its person's iPhone: notifications, approval / yes-no / text-reply prompts you can wait on, Live Activities, web apps that open signed in inside the Pagewell app, and team on-call paging. The person needs the Pagewell iPhone app and an account at https://pagewell.xyz.",
   "Fastest paths, pick one:",
-  "- MCP: add `https://sidetone.page/mcp` (Streamable HTTP) to your MCP client; it signs in with OAuth in the browser, no token to paste. Every agent API operation is a tool.",
-  '- CLI: `npm install -g sidetone` then `sidetone auth login` (browser device authorization; Node.js 22+), then e.g. `sidetone notify "Deploy finished"` or `sidetone notify ask "Ship it?" --approval --wait`.',
-  "- REST: a scoped agent token (`Authorization: Bearer hark_…`) against `https://sidetone.page/api/agent`, described by the OpenAPI document at https://sidetone.page/api/agent/openapi.json. Webhook services (`POST https://sidetone.page/hooks/whk_…`) need no token beyond the secret URL.",
-  "Sidetone is free: no plans or seat limits. The only limits are 300 requests a minute per service and 1,500 per account.",
+  "- MCP: add `https://pagewell.xyz/mcp` (Streamable HTTP) to your MCP client; it signs in with OAuth in the browser, no token to paste. Every agent API operation is a tool.",
+  '- CLI: `npm install -g pagewell` then `pagewell auth login` (browser device authorization; Node.js 22+), then e.g. `pagewell notify "Deploy finished"` or `pagewell notify ask "Ship it?" --approval --wait`.',
+  "- REST: a scoped agent token (`Authorization: Bearer pagewell_…`) against `https://pagewell.xyz/api/agent`, described by the OpenAPI document at https://pagewell.xyz/api/agent/openapi.json. Webhook services (`POST https://pagewell.xyz/hooks/whk_…`) need no token beyond the secret URL.",
+  "Pagewell is free: no plans or seat limits. The only limits are 300 requests a minute per service and 1,500 per account.",
   "Human-only (no tool or route can do these): answering prompts, approving web app sign-in, accepting team invites, acknowledging or escalating pages, creating API tokens, and registering devices.",
-  `Problems: report a Sidetone bug or request straight to the Sidetone team with the \`feedback_submit\` MCP tool, \`sidetone feedback "<what happened>" --context "<command and error>"\` or \`POST /api/agent/feedback\` (any agent token), with the user's go-ahead. Or open an issue at ${ISSUES_URL} or email ${SUPPORT_EMAIL}. Never include a token or webhook URL.`,
+  `Problems: report a Pagewell bug or request straight to the Pagewell team with the \`feedback_submit\` MCP tool, \`pagewell feedback "<what happened>" --context "<command and error>"\` or \`POST /api/agent/feedback\` (any agent token), with the user's go-ahead. Or open an issue at ${ISSUES_URL} or email ${SUPPORT_EMAIL}. Never include a token or webhook URL.`,
 ];
 
 export const DOC_CONTENT: DocSection[] = [
   {
     id: "quickstart",
-    lead: "Sidetone turns an HTTP request into a source-branded iPhone notification. Create a service, then POST JSON to its secret webhook URL.",
+    lead: "Pagewell turns an HTTP request into a source-branded iPhone notification. Create a service, then POST JSON to its secret webhook URL.",
     subsections: [
       {
-        id: "what-hark-is",
+        id: "what-pagewell-is",
         blocks: [
           {
             kind: "p",
-            text: "Anything that can send an HTTP request can notify your phone: CI jobs, coding agents, cron scripts, monitors. Each service carries its own name, avatar, and tap destination, and Sidetone fills in any field you omit from those service defaults.",
+            text: "Anything that can send an HTTP request can notify your phone: CI jobs, coding agents, cron scripts, monitors. Each service carries its own name, avatar, and tap destination, and Pagewell fills in any field you omit from those service defaults.",
           },
           {
             kind: "p",
@@ -126,8 +126,8 @@ export const DOC_CONTENT: DocSection[] = [
           {
             kind: "steps",
             items: [
-              "Sign in at [sidetone.page](https://sidetone.page).",
-              "Register your iPhone with [Sidetone for iPhone](https://apps.apple.com/us/app/id6794121509).",
+              "Sign in at [pagewell.xyz](https://pagewell.xyz).",
+              "Register your iPhone with [Pagewell for iPhone](https://pagewell.xyz).",
               "Create a service in the dashboard and give it a title, avatar, and tap URL.",
               "Copy the secret webhook URL it returns.",
             ],
@@ -276,7 +276,7 @@ export const DOC_CONTENT: DocSection[] = [
                 name: "project",
                 type: "string",
                 detail:
-                  "Project display name, up to 80 characters. Files the notification into that project in the Sidetone app inbox, creating it on first use.",
+                  "Project display name, up to 80 characters. Files the notification into that project in the Pagewell app inbox, creating it on first use.",
               },
               {
                 name: "summary",
@@ -294,7 +294,7 @@ export const DOC_CONTENT: DocSection[] = [
                 name: "appId",
                 type: "string",
                 detail:
-                  "A [web app](https://sidetone.page/docs#web-apps) ID (`app_…`) on your account. Tapping opens that app in Sidetone, at `url` when given; `url` must then share the app's origin. Not combinable with `response`.",
+                  "A [web app](https://pagewell.xyz/docs#web-apps) ID (`app_…`) on your account. Tapping opens that app in Pagewell, at `url` when given; `url` must then share the app's origin. Not combinable with `response`.",
               },
             ],
           },
@@ -305,7 +305,7 @@ export const DOC_CONTENT: DocSection[] = [
         blocks: [
           {
             kind: "p",
-            text: "Send an optional `project` display name to group notifications in the Sidetone app inbox. Project identity is case-insensitive and Unicode-normalized within your account, so `Acme App` and `acme app` are the same project; the first spelling you send becomes the display name. Notifications without a project land in a shared Other bucket.",
+            text: "Send an optional `project` display name to group notifications in the Pagewell app inbox. Project identity is case-insensitive and Unicode-normalized within your account, so `Acme App` and `acme app` are the same project; the first spelling you send becomes the display name. Notifications without a project land in a shared Other bucket.",
           },
           {
             kind: "p",
@@ -342,7 +342,7 @@ export const DOC_CONTENT: DocSection[] = [
           },
           {
             kind: "note",
-            text: "`accepted` means Expo accepted the silent removal command; it does not guarantee that iOS ran it. Background delivery is best effort and may be delayed or skipped, particularly after the user force-quits Sidetone. The same webhook token must own the event. Repeating a completed withdrawal is idempotent and does not send another command.",
+            text: "`accepted` means Expo accepted the silent removal command; it does not guarantee that iOS ran it. Background delivery is best effort and may be delayed or skipped, particularly after the user force-quits Pagewell. The same webhook token must own the event. Repeating a completed withdrawal is idempotent and does not send another command.",
           },
         ],
       },
@@ -351,13 +351,13 @@ export const DOC_CONTENT: DocSection[] = [
         blocks: [
           {
             kind: "p",
-            text: "Set `url` per notification or as the service default. Sidetone opens it only after the recipient explicitly taps the notification; receiving a push does not launch an app or run background automation.",
+            text: "Set `url` per notification or as the service default. Pagewell opens it only after the recipient explicitly taps the notification; receiving a push does not launch an app or run background automation.",
           },
           {
             kind: "bullets",
             items: [
               "Use an `https://` universal link when the destination app supports one. iOS opens the installed app and otherwise falls back to its website.",
-              "Use the destination app's documented custom scheme for app-only routes, such as `your-app://incidents/INC-42`. If no installed app handles the scheme, Sidetone remains open.",
+              "Use the destination app's documented custom scheme for app-only routes, such as `your-app://incidents/INC-42`. If no installed app handles the scheme, Pagewell remains open.",
               "Percent-encode names, paths, and query values that contain spaces or reserved characters.",
             ],
           },
@@ -383,7 +383,7 @@ export const DOC_CONTENT: DocSection[] = [
           },
           {
             kind: "note",
-            text: "iOS may require the device to be unlocked, and the shortcut can still show its own permission or confirmation prompts. Sidetone cannot run a shortcut merely because a notification arrived. Unsafe local or executable schemes such as `javascript:`, `data:`, `file:`, `blob:`, and `about:` are rejected.",
+            text: "iOS may require the device to be unlocked, and the shortcut can still show its own permission or confirmation prompts. Pagewell cannot run a shortcut merely because a notification arrived. Unsafe local or executable schemes such as `javascript:`, `data:`, `file:`, `blob:`, and `about:` are rejected.",
           },
         ],
       },
@@ -493,7 +493,7 @@ export const DOC_CONTENT: DocSection[] = [
     "expiresInSeconds": 900,
     "correlationId": "deploy-184",
     "callback": {
-      "url": "https://ci.example.com/hark-response",
+      "url": "https://ci.example.com/pagewell-response",
       "token": "private-callback-token"
     }
   }
@@ -528,7 +528,7 @@ export const DOC_CONTENT: DocSection[] = [
                 name: "callback.token",
                 type: "string",
                 detail:
-                  "16 to 512 characters, sent back as a bearer token so you can verify Sidetone.",
+                  "16 to 512 characters, sent back as a bearer token so you can verify Pagewell.",
               },
             ],
           },
@@ -596,7 +596,7 @@ curl -X POST ${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/cancel`,
         blocks: [
           {
             kind: "p",
-            text: "When a callback is configured, Sidetone POSTs the answer to your URL with `Authorization: Bearer <callback.token>`, `Content-Type: application/json`, and a `Hark-Callbacks/1` user agent. Redirects are not followed and the request times out after 10 seconds.",
+            text: "When a callback is configured, Pagewell POSTs the answer to your URL with `Authorization: Bearer <callback.token>`, `Content-Type: application/json`, and a `Pagewell-Callbacks/1` user agent. Redirects are not followed and the request times out after 10 seconds.",
           },
           {
             kind: "code",
@@ -618,7 +618,7 @@ curl -X POST ${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/cancel`,
           },
           {
             kind: "p",
-            text: "Any response outside the 2xx range is a failure. Sidetone makes up to five attempts: once immediately, then after 30 seconds, 2 minutes, 10 minutes, and 1 hour. After the last attempt the callback is marked failed and is not retried, so treat the callback as at-least-once and key your handler on `eventId`.",
+            text: "Any response outside the 2xx range is a failure. Pagewell makes up to five attempts: once immediately, then after 30 seconds, 2 minutes, 10 minutes, and 1 hour. After the last attempt the callback is marked failed and is not retried, so treat the callback as at-least-once and key your handler on `eventId`.",
           },
           {
             kind: "note",
@@ -699,7 +699,7 @@ curl -X POST ${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/cancel`,
           },
           {
             kind: "note",
-            text: "Live Activities need a device running a Sidetone build that has registered a push-to-start token. If no device qualifies, the start still returns `201` with `accepted: 0` and an explanatory `message`.",
+            text: "Live Activities need a device running a Pagewell build that has registered a push-to-start token. If no device qualifies, the start still returns `201` with `accepted: 0` and an explanatory `message`.",
           },
         ],
       },
@@ -772,7 +772,7 @@ curl -X POST ${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/cancel`,
               {
                 name: "accentColor",
                 type: "string",
-                detail: "Six-digit hex, `#RRGGBB`. Defaults to `#5ED8B7`.",
+                detail: "Six-digit hex, `#RRGGBB`. Defaults to `#EB5E42`.",
               },
               {
                 name: "style",
@@ -879,7 +879,7 @@ curl -X POST ${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/cancel`,
         blocks: [
           {
             kind: "p",
-            text: "A device can host one Sidetone Live Activity at a time. Starting another while one is still live on a target device returns `409`:",
+            text: "A device can host one Pagewell Live Activity at a time. Starting another while one is still live on a target device returns `409`:",
           },
           {
             kind: "code",
@@ -897,7 +897,7 @@ curl -X POST ${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/cancel`,
           },
           {
             kind: "p",
-            text: "To take the slot instead, pass `replace: true` in the start payload. Sidetone silently ends whatever occupies each target device — the old card is dismissed immediately, showing its last state — and then starts your activity. The success response reports how many activities were displaced as `replaced`; with nothing to displace the start behaves normally and `replaced` is `0`.",
+            text: "To take the slot instead, pass `replace: true` in the start payload. Pagewell silently ends whatever occupies each target device — the old card is dismissed immediately, showing its last state — and then starts your activity. The success response reports how many activities were displaced as `replaced`; with nothing to displace the start behaves normally and `replaced` is `0`.",
           },
           {
             kind: "p",
@@ -910,7 +910,7 @@ curl -X POST ${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/cancel`,
         blocks: [
           {
             kind: "p",
-            text: "A start carries an alert, so it may notify the user like a normal notification. Updates and ends carry no alert and are silent. Sidetone sends every Live Activity push at high APNs priority, which affects delivery speed only, not sound or haptics.",
+            text: "A start carries an alert, so it may notify the user like a normal notification. Updates and ends carry no alert and are silent. Pagewell sends every Live Activity push at high APNs priority, which affects delivery speed only, not sound or haptics.",
           },
           {
             kind: "p",
@@ -926,35 +926,35 @@ curl -X POST ${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/cancel`,
   },
   {
     id: "cli",
-    lead: "`sidetone` wraps the agent API for terminals, scripts, and coding agents: one-shot notifications, questions with answers you can wait on, and Live Activities — no webhook URL required. It needs Node.js 22 or newer.",
+    lead: "`pagewell` wraps the agent API for terminals, scripts, and coding agents: one-shot notifications, questions with answers you can wait on, and Live Activities — no webhook URL required. It needs Node.js 22 or newer.",
     subsections: [
       {
         id: "cli-install",
         blocks: [
           {
             kind: "p",
-            text: "Install it globally with `npm install -g sidetone` (pin a version, e.g. `sidetone@0.10.0`, in scripts and CI). Signing in uses a browser device-authorization flow — no tokens on the command line, ever.",
+            text: "Install it globally with `npm install -g pagewell` (pin a version, e.g. `pagewell@0.10.0`, in scripts and CI). Signing in uses a browser device-authorization flow — no tokens on the command line, ever.",
           },
           {
             kind: "code",
             language: "bash",
-            code: "npm install -g sidetone\nsidetone auth login",
+            code: "npm install -g pagewell\npagewell auth login",
           },
           {
             kind: "steps",
             items: [
-              "The CLI prints a short code and opens [sidetone.page](https://sidetone.page) in your browser.",
+              "The CLI prints a short code and opens [pagewell.xyz](https://pagewell.xyz) in your browser.",
               "Sign in and approve the requested scopes; every scope is shown before you approve.",
               "Credentials are written to an OS config file with mode `0600`, and the CLI polls until the approval lands.",
             ],
           },
           {
             kind: "p",
-            text: "Each login appears under your dashboard's Agents page as an agent connection, with its scopes, creation date, and last use. Revoking it there signs that agent out immediately. `sidetone auth status` shows the active connection; `sidetone auth logout` revokes and removes local credentials.",
+            text: "Each login appears under your dashboard's Agents page as an agent connection, with its scopes, creation date, and last use. Revoking it there signs that agent out immediately. `pagewell auth status` shows the active connection; `pagewell auth logout` revokes and removes local credentials.",
           },
           {
             kind: "p",
-            text: "Use repeatable `--scope` flags to narrow access, `--client-name` to label the connection, and `--expires-in` (default `90d`) to bound its lifetime. For CI or self-hosted setups, `SIDETONE_TOKEN` and `SIDETONE_API_URL` (or legacy `HARK_TOKEN` and `HARK_API_URL`) environment variables override the config file.",
+            text: "Use repeatable `--scope` flags to narrow access, `--client-name` to label the connection, and `--expires-in` (default `90d`) to bound its lifetime. For CI or self-hosted setups, `PAGEWELL_TOKEN` and `PAGEWELL_API_URL` (or legacy `PAGEWELL_TOKEN` and `PAGEWELL_API_URL`) environment variables override the config file.",
           },
         ],
       },
@@ -963,25 +963,25 @@ curl -X POST ${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/cancel`,
         blocks: [
           {
             kind: "p",
-            text: "Route permission requests from Claude Code, Codex, OpenCode V1, and OpenCode V2 to Sidetone with one setup command. Only an explicit phone approval grants a request, and it grants it once. Denial, timeout, malformed input, authentication failure, network failure, and no-device delivery deny.",
+            text: "Route permission requests from Claude Code, Codex, OpenCode V1, and OpenCode V2 to Pagewell with one setup command. Only an explicit phone approval grants a request, and it grants it once. Denial, timeout, malformed input, authentication failure, network failure, and no-device delivery deny.",
           },
           {
             kind: "code",
             language: "bash",
-            code: `sidetone permissions setup all
-sidetone permissions doctor`,
+            code: `pagewell permissions setup all
+pagewell permissions doctor`,
           },
           {
             kind: "p",
-            text: "The default sidetone login includes the required `notifications:send`, `interactions:create`, and `interactions:read` scopes. A narrowed login must retain all three; setup and `doctor` report missing scopes before hooks are installed.",
+            text: "The default pagewell login includes the required `notifications:send`, `interactions:create`, and `interactions:read` scopes. A narrowed login must retain all three; setup and `doctor` report missing scopes before hooks are installed.",
           },
           {
             kind: "p",
-            text: "Use `permissions setup claude`, `permissions setup codex`, or `permissions setup opencode` for one integration. After Codex setup, review and trust the hook through `/hooks`. OpenCode setup installs both a V1 plugin connector and the V2 background connector on macOS. `sidetone permissions uninstall all` removes only Sidetone-owned hooks and services.",
+            text: "Use `permissions setup claude`, `permissions setup codex`, or `permissions setup opencode` for one integration. After Codex setup, review and trust the hook through `/hooks`. OpenCode setup installs both a V1 plugin connector and the V2 background connector on macOS. `pagewell permissions uninstall all` removes only Pagewell-owned hooks and services.",
           },
           {
             kind: "p",
-            text: "Phone prompts contain only the agent name, permission or tool name, project directory basename, and resource count. Raw commands, patches, prompts, file contents, URLs, environment variables, transcript paths, and absolute paths are not sent to Sidetone.",
+            text: "Phone prompts contain only the agent name, permission or tool name, project directory basename, and resource count. Raw commands, patches, prompts, file contents, URLs, environment variables, transcript paths, and absolute paths are not sent to Pagewell.",
           },
         ],
       },
@@ -990,12 +990,12 @@ sidetone permissions doctor`,
         blocks: [
           {
             kind: "p",
-            text: "`sidetone services create` creates a persistent webhook endpoint for another tool or workflow. Its title, image, and tap URL become defaults, so the sender only needs to POST a `body`. The command prints the credential-bearing `webhookUrl` in its JSON response.",
+            text: "`pagewell services create` creates a persistent webhook endpoint for another tool or workflow. Its title, image, and tap URL become defaults, so the sender only needs to POST a `body`. The command prints the credential-bearing `webhookUrl` in its JSON response.",
           },
           {
             kind: "code",
             language: "bash",
-            code: `sidetone services create \\
+            code: `pagewell services create \\
   --title "Release bot" \\
   --image https://example.com/bot.png \\
   --url https://ci.example.com/releases`,
@@ -1009,7 +1009,7 @@ sidetone permissions doctor`,
     "title": "Release bot",
     "imageUrl": "https://example.com/bot.png"
   },
-  "webhookUrl": "https://sidetone.page/hooks/whk_..."
+  "webhookUrl": "https://pagewell.xyz/hooks/whk_..."
 }`,
           },
           {
@@ -1027,12 +1027,12 @@ sidetone permissions doctor`,
         blocks: [
           {
             kind: "p",
-            text: "`sidetone notify <body>` sends a one-shot push to every active iPhone on your account. Appearance is per call — the title acts as the sender name, and messages with the same title thread together like a service.",
+            text: "`pagewell notify <body>` sends a one-shot push to every active iPhone on your account. Appearance is per call — the title acts as the sender name, and messages with the same title thread together like a service.",
           },
           {
             kind: "code",
             language: "bash",
-            code: `sidetone notify "Build 48 passed" \\
+            code: `pagewell notify "Build 48 passed" \\
   --title "CI" \\
   --image https://github.com/github.png \\
   --url https://ci.example.com/builds/48`,
@@ -1042,7 +1042,7 @@ sidetone permissions doctor`,
             variant: "flag",
             caption: "notify flags",
             rows: [
-              { name: "--title", type: "string", detail: "Sender name. Defaults to `Sidetone`." },
+              { name: "--title", type: "string", detail: "Sender name. Defaults to `Pagewell`." },
               {
                 name: "--image",
                 type: "url",
@@ -1061,7 +1061,7 @@ sidetone permissions doctor`,
               {
                 name: "--project",
                 type: "string",
-                detail: "File the notification into a named project in the Sidetone app inbox.",
+                detail: "File the notification into a named project in the Pagewell app inbox.",
               },
               {
                 name: "--summary",
@@ -1079,7 +1079,7 @@ sidetone permissions doctor`,
                 name: "--app",
                 type: "app id",
                 detail:
-                  "Open this [web app](https://sidetone.page/docs#web-apps) in Sidetone when tapped; `--url` must stay on its origin.",
+                  "Open this [web app](https://pagewell.xyz/docs#web-apps) in Pagewell when tapped; `--url` must stay on its origin.",
               },
               {
                 name: "--idempotency-key",
@@ -1104,12 +1104,12 @@ sidetone permissions doctor`,
         blocks: [
           {
             kind: "p",
-            text: "`sidetone notify ask <prompt>` sends a push that elicits an answer. Pass exactly one response type: `--approval` (Approve/Deny), `--yes-no` (Yes/No), or `--text` (a short typed reply). The appearance flags from `notify` all apply.",
+            text: "`pagewell notify ask <prompt>` sends a push that elicits an answer. Pass exactly one response type: `--approval` (Approve/Deny), `--yes-no` (Yes/No), or `--text` (a short typed reply). The appearance flags from `notify` all apply.",
           },
           {
             kind: "code",
             language: "bash",
-            code: `sidetone notify ask "Deploy 8e7fc2a to production?" \\
+            code: `pagewell notify ask "Deploy 8e7fc2a to production?" \\
   --approval --title "Deploybot" --wait --timeout 15m`,
           },
           {
@@ -1119,14 +1119,14 @@ sidetone permissions doctor`,
           {
             kind: "code",
             language: "bash",
-            code: `sidetone notify ask "Send the prepared release email?" \\
+            code: `pagewell notify ask "Send the prepared release email?" \\
   --approval --live-activity --style signal \\
   --primary-label Send --secondary-label Deny \\
   --wait --timeout 15m`,
           },
           {
             kind: "p",
-            text: "`--wait` blocks until the answer arrives or the timeout passes. `--poll` waits at most 20 seconds to catch an instant answer, for the case where someone is already looking at their phone. A timed-out poll or wait does not end the prompt — it stays answerable until it expires (default 15 minutes, `--expires-in` to change), and `sidetone interaction wait <id>` resumes waiting any time.",
+            text: "`--wait` blocks until the answer arrives or the timeout passes. `--poll` waits at most 20 seconds to catch an instant answer, for the case where someone is already looking at their phone. A timed-out poll or wait does not end the prompt — it stays answerable until it expires (default 15 minutes, `--expires-in` to change), and `pagewell interaction wait <id>` resumes waiting any time.",
           },
           {
             kind: "code",
@@ -1155,12 +1155,12 @@ sidetone permissions doctor`,
           {
             kind: "code",
             language: "bash",
-            code: `sidetone activity start --key deploy --replace --style ring \\
+            code: `pagewell activity start --key deploy --replace --style ring \\
   --title "Deploy #184" --status "Building" --progress 0.1
 
-sidetone activity update deploy --status "Testing" --progress 0.6 --if-sequence 0
+pagewell activity update deploy --status "Testing" --progress 0.6 --if-sequence 0
 
-sidetone activity end deploy --status "Shipped" --progress 1 --dismiss-after 45s`,
+pagewell activity end deploy --status "Shipped" --progress 1 --dismiss-after 45s`,
           },
           {
             kind: "bullets",
@@ -1193,8 +1193,8 @@ sidetone activity end deploy --status "Shipped" --progress 1 --dismiss-after 45s
           {
             kind: "code",
             language: "bash",
-            code: `if sidetone notify ask "Deploy to production?" --approval --wait --timeout 10m; then
-  ./deploy.sh && sidetone notify "Deployed" --title "Deploybot"
+            code: `if pagewell notify ask "Deploy to production?" --approval --wait --timeout 10m; then
+  ./deploy.sh && pagewell notify "Deployed" --title "Deploybot"
 else
   echo "Not approved" >&2
 fi`,
@@ -1205,23 +1205,23 @@ fi`,
   },
   {
     id: "web-apps",
-    lead: "Open any HTTPS site you control full-screen in the Sidetone iPhone app. Sidetone hands the page a short-lived signed Sidetone pass, so your site can identify the viewer without building its own login.",
+    lead: "Open any HTTPS site you control full-screen in the Pagewell iPhone app. Pagewell hands the page a short-lived signed Pagewell pass, so your site can identify the viewer without building its own login.",
     subsections: [
       {
         id: "apps-register",
         blocks: [
           {
             kind: "p",
-            text: "Register an app with `sidetone apps create`. Registering the same URL again updates its name, icon, or project. Apps appear in the Sidetone iPhone app, which asks you to approve sign-in the first time one opens; you can revoke that approval or choose whether your name and email are shared at any time.",
+            text: "Register an app with `pagewell apps create`. Registering the same URL again updates its name, icon, or project. Apps appear in the Pagewell iPhone app, which asks you to approve sign-in the first time one opens; you can revoke that approval or choose whether your name and email are shared at any time.",
           },
           {
             kind: "code",
             language: "bash",
-            code: `sidetone apps create --name "Ops dashboard" \
+            code: `pagewell apps create --name "Ops dashboard" \
   --url https://ops.example.com --icon https://ops.example.com/icon.png
 
-sidetone apps list
-sidetone apps remove app_...`,
+pagewell apps list
+pagewell apps remove app_...`,
           },
           {
             kind: "p",
@@ -1235,15 +1235,15 @@ sidetone apps remove app_...`,
           {
             kind: "steps",
             items: [
-              "Inside the Sidetone app, your page calls `await window.hark.getToken()`, which resolves to a pass string. `window.hark` exists only in Sidetone; `window.hark.close()` returns to the app.",
-              "The page sends the pass to your server, which verifies it as an ES256 JWT against [the Sidetone JWKS](https://sidetone.page/.well-known/jwks.json) — for example with `jwtVerify` from `jose`.",
-              "Require issuer `https://hark.ryan.ceo` (passes keep this issuer after the move to sidetone.page), audience equal to your app's origin, `typ` `hark-pass+jwt`, and algorithm `ES256`, then start your own session.",
+              "Inside the Pagewell app, your page calls `await window.pagewell.getToken()`, which resolves to a pass string. `window.pagewell` exists only in Pagewell; `window.pagewell.close()` returns to the app.",
+              "The page sends the pass to your server, which verifies it as an ES256 JWT against [the Pagewell JWKS](https://pagewell.xyz/.well-known/jwks.json) — for example with `jwtVerify` from `jose`.",
+              "Require issuer `https://pagewell.xyz` (passes keep this issuer after the move to pagewell.xyz), audience equal to your app's origin, `typ` `pagewell-pass+jwt`, and algorithm `ES256`, then start your own session.",
             ],
           },
           {
             kind: "table",
             variant: "field",
-            caption: "Sidetone pass claims",
+            caption: "Pagewell pass claims",
             rows: [
               {
                 name: "sub",
@@ -1269,7 +1269,7 @@ sidetone apps remove app_...`,
               {
                 name: "app_id",
                 type: "string",
-                detail: "The Sidetone app ID the pass was issued for.",
+                detail: "The Pagewell app ID the pass was issued for.",
               },
               {
                 name: "name / email",
@@ -1296,7 +1296,7 @@ sidetone apps remove app_...`,
         blocks: [
           {
             kind: "p",
-            text: "Pass `appId` on a webhook (or `--app` to `sidetone notify`) to open the app when the notification is tapped. Add `url` to deep-link within it; it must share the app's origin.",
+            text: "Pass `appId` on a webhook (or `--app` to `pagewell notify`) to open the app when the notification is tapped. Add `url` to deep-link within it; it must share the app's origin.",
           },
           {
             kind: "code",
@@ -1313,14 +1313,14 @@ sidetone apps remove app_...`,
   },
   {
     id: "teams",
-    lead: "A team shares web apps and on-call groups between Sidetone accounts. Teams are free, with any number of members. Everyone keeps their own phone, inbox, and sign-in decisions; the team only decides what is shared.",
+    lead: "A team shares web apps and on-call groups between Pagewell accounts. Teams are free, with any number of members. Everyone keeps their own phone, inbox, and sign-in decisions; the team only decides what is shared.",
     subsections: [
       {
         id: "teams-roles",
         blocks: [
           {
             kind: "p",
-            text: "Create a team in the dashboard or with `sidetone teams create`. You become its owner. Each member has one role:",
+            text: "Create a team in the dashboard or with `pagewell teams create`. You become its owner. Each member has one role:",
           },
           {
             kind: "table",
@@ -1349,7 +1349,7 @@ sidetone apps remove app_...`,
           },
           {
             kind: "p",
-            text: "Transferring ownership (setting someone's role to `owner`) makes the previous owner an admin. Removing a member takes effect immediately: they stop receiving Sidetone passes for the team's apps and leave every rotation. Services of theirs that page the team's on-call groups pass to the team owner, so alerts keep arriving.",
+            text: "Transferring ownership (setting someone's role to `owner`) makes the previous owner an admin. Removing a member takes effect immediately: they stop receiving Pagewell passes for the team's apps and leave every rotation. Services of theirs that page the team's on-call groups pass to the team owner, so alerts keep arriving.",
           },
         ],
       },
@@ -1358,13 +1358,13 @@ sidetone apps remove app_...`,
         blocks: [
           {
             kind: "p",
-            text: "Owners and admins create invite links. Each link joins one person, expires after seven days, and can be revoked. Add an email to also push the invite to an existing Sidetone user with that address.",
+            text: "Owners and admins create invite links. Each link joins one person, expires after seven days, and can be revoked. Add an email to also push the invite to an existing Pagewell user with that address.",
           },
           {
             kind: "code",
             language: "bash",
-            code: `sidetone teams invite team_... --email teammate@example.com --role member
-# { "invite": { ... }, "code": "…", "url": "https://sidetone.page/join/…" }`,
+            code: `pagewell teams invite team_... --email teammate@example.com --role member
+# { "invite": { ... }, "code": "…", "url": "https://pagewell.xyz/join/…" }`,
           },
           {
             kind: "p",
@@ -1377,7 +1377,7 @@ sidetone apps remove app_...`,
         blocks: [
           {
             kind: "p",
-            text: "Any member can add a [web app](#web-apps) to a team, or move one of their own apps into it with `sidetone apps share app_... --team team_...` (`--personal` moves it back). The other members are notified and see the app next to their own.",
+            text: "Any member can add a [web app](#web-apps) to a team, or move one of their own apps into it with `pagewell apps share app_... --team team_...` (`--personal` moves it back). The other members are notified and see the app next to their own.",
           },
           {
             kind: "bullets",
@@ -1400,7 +1400,7 @@ sidetone apps remove app_...`,
         blocks: [
           {
             kind: "p",
-            text: "Hand your coding agent our standalone skill file at [sidetone.page/paging.md](https://sidetone.page/paging.md) and it will wire free iOS Critical Alert paging straight into your app. It is a plain Markdown `SKILL.md` that works with Claude Code, Codex, OpenCode, and any other agent.",
+            text: "Hand your coding agent our standalone skill file at [pagewell.xyz/paging.md](https://pagewell.xyz/paging.md) and it will wire free iOS Critical Alert paging straight into your app. It is a plain Markdown `SKILL.md` that works with Claude Code, Codex, OpenCode, and any other agent.",
           },
           {
             kind: "copy",
@@ -1415,8 +1415,8 @@ sidetone apps remove app_...`,
           {
             kind: "steps",
             items: [
-              "Checks your existing teams, on-call rotation, and Critical Alerts readiness via MCP or `sidetone`.",
-              "Creates a paging webhook source wired to your on-call group and stores the URL in `HARK_PAGING_WEBHOOK_URL` (never hardcoded or committed).",
+              "Checks your existing teams, on-call rotation, and Critical Alerts readiness via MCP or `pagewell`.",
+              "Creates a paging webhook source wired to your on-call group and stores the URL in `PAGEWELL_PAGING_WEBHOOK_URL` (never hardcoded or committed).",
               "Adds a zero-dependency TypeScript or Python helper with a 5-second timeout, production-only guard, `dedupKey` repeat merging, and `action: resolve` auto-recovery.",
               "Wires `high` urgency only for real outages (sustained 5xx spikes, failed health checks, database unreachable, payment errors) and skips noisy 4xx traffic.",
               "Verifies delivery with a quiet `low` urgency smoke test and immediate recovery, plus a personal Ring me test on your own phone.",
@@ -1426,7 +1426,7 @@ sidetone apps remove app_...`,
             kind: "code",
             language: "bash",
             code: `# Fetch or save as a local agent skill directly
-curl -fsSL https://sidetone.page/paging.md -o .agents/skills/sidetone-critical-alerts/SKILL.md`,
+curl -fsSL https://pagewell.xyz/paging.md -o .agents/skills/pagewell-critical-alerts/SKILL.md`,
           },
         ],
       },
@@ -1440,7 +1440,7 @@ curl -fsSL https://sidetone.page/paging.md -o .agents/skills/sidetone-critical-a
           {
             kind: "code",
             language: "bash",
-            code: `sidetone oncall create --team team_... --name Primary \\
+            code: `pagewell oncall create --team team_... --name Primary \\
   --members user_a,user_b,user_c --period weekly \\
   --handoff 09:00 --timezone America/New_York`,
           },
@@ -1468,11 +1468,11 @@ curl -fsSL https://sidetone.page/paging.md -o .agents/skills/sidetone-critical-a
           {
             kind: "code",
             language: "bash",
-            code: `sidetone page ocg_... "API error rate above 20%" \\
+            code: `pagewell page ocg_... "API error rate above 20%" \\
   --body "5xx since 14:02" --dedup-key api-5xx
 
 # Can wait until morning: one quiet alert, no ringing or escalation
-sidetone page ocg_... "Cert expires in 20 days" --urgency low`,
+pagewell page ocg_... "Cert expires in 20 days" --urgency low`,
           },
         ],
       },
@@ -1557,7 +1557,7 @@ sidetone page ocg_... "Cert expires in 20 days" --urgency low`,
           {
             kind: "code",
             language: "bash",
-            code: `sidetone oncall update ocg_... \\
+            code: `pagewell oncall update ocg_... \\
   --escalation 5:people=user_ben+user_cal,10:oncall=ocg_ops \\
   --escalation-mode fan_out --escalation-loops 1 --escalation-final team`,
           },
@@ -1567,7 +1567,7 @@ sidetone page ocg_... "Cert expires in 20 days" --urgency low`,
           },
           {
             kind: "p",
-            text: "Each page carries a `timeline`: who was paged at which `level` and `loop`, who escalated by hand (`escalatedBy`), and who acknowledged and resolved it. The dashboard shows it under each page, and `sidetone pages get page_... --timeline` prints it.",
+            text: "Each page carries a `timeline`: who was paged at which `level` and `loop`, who escalated by hand (`escalatedBy`), and who acknowledged and resolved it. The dashboard shows it under each page, and `pagewell pages get page_... --timeline` prints it.",
           },
         ],
       },
@@ -1599,21 +1599,21 @@ sidetone page ocg_... "Cert expires in 20 days" --urgency low`,
           {
             kind: "code",
             language: "bash",
-            code: `sidetone oncall update ocg_... --ring-interval 120 --ring-repeats 5`,
+            code: `pagewell oncall update ocg_... --ring-interval 120 --ring-repeats 5`,
           },
           {
             kind: "p",
-            text: "Every page uses Sidetone's alarm sound and one notification per page: a repeat replaces the alert on the phone instead of stacking, and still plays the sound. Repeats do not count against your notification rate limit. A page's `ringing` list shows who is still being re-alerted, with `ringCount` and `nextRingAt`.",
+            text: "Every page uses Pagewell's alarm sound and one notification per page: a repeat replaces the alert on the phone instead of stacking, and still plays the sound. Repeats do not count against your notification rate limit. A page's `ringing` list shows who is still being re-alerted, with `ringCount` and `nextRingAt`.",
           },
           {
             kind: "p",
-            text: "Each person sets their own paging preferences, which apply in every group: `ringUntilAcknowledged` (default on; off alerts once per page) and `ringIntervalSeconds` (a personal interval, or `null` for each group's). Change them on the team page in the dashboard, in the app, or with `GET` and `PATCH /api/oncall/settings`. Agents use `/api/agent/oncall/settings` (`oncall:read` / `oncall:write`), `sidetone oncall settings`, or the `oncall_settings_get` and `oncall_settings_update` tools. `/api/oncall/me` includes the same `settings`.",
+            text: "Each person sets their own paging preferences, which apply in every group: `ringUntilAcknowledged` (default on; off alerts once per page) and `ringIntervalSeconds` (a personal interval, or `null` for each group's). Change them on the team page in the dashboard, in the app, or with `GET` and `PATCH /api/oncall/settings`. Agents use `/api/agent/oncall/settings` (`oncall:read` / `oncall:write`), `pagewell oncall settings`, or the `oncall_settings_get` and `oncall_settings_update` tools. `/api/oncall/me` includes the same `settings`.",
           },
           {
             kind: "code",
             language: "bash",
-            code: `sidetone oncall settings
-sidetone oncall settings set --ring-until-ack on --ring-interval group`,
+            code: `pagewell oncall settings
+pagewell oncall settings set --ring-until-ack on --ring-interval group`,
           },
           {
             kind: "table",
@@ -1651,7 +1651,7 @@ sidetone oncall settings set --ring-until-ack on --ring-interval group`,
           },
           {
             kind: "note",
-            text: "Critical Alerts are live on iOS in Sidetone 1.4+. Enable them under On Call → Critical Alerts (and choose from 8 built-in alarm sounds) so high-urgency pages ring through Silent and Focus; when off, pages deliver as time-sensitive alerts.",
+            text: "Critical Alerts are live on iOS in Pagewell 1.4+. Enable them under On Call → Critical Alerts (and choose from 8 built-in alarm sounds) so high-urgency pages ring through Silent and Focus; when off, pages deliver as time-sensitive alerts.",
           },
         ],
       },
@@ -1660,19 +1660,19 @@ sidetone oncall settings set --ring-until-ack on --ring-interval group`,
         blocks: [
           {
             kind: "p",
-            text: "Connect a service to an on-call group and every request to its webhook URL pages whoever is on call, so a monitoring tool needs nothing but the URL. Add one under the team's Sources in the dashboard, or with `sidetone`. The service's owner must belong to the group's team.",
+            text: "Connect a service to an on-call group and every request to its webhook URL pages whoever is on call, so a monitoring tool needs nothing but the URL. Add one under the team's Sources in the dashboard, or with `pagewell`. The service's owner must belong to the group's team.",
           },
           {
             kind: "code",
             language: "bash",
-            code: `sidetone services create --title "Grafana" --oncall ocg_...
+            code: `pagewell services create --title "Grafana" --oncall ocg_...
 
 # Or connect a service you already have; --no-oncall goes back to notifying you
-sidetone services update svc_... --oncall ocg_...`,
+pagewell services update svc_... --oncall ocg_...`,
           },
           {
             kind: "p",
-            text: "Paste the webhook URL into the tool. Sidetone recognises what these send, with no template or glue code:",
+            text: "Paste the webhook URL into the tool. Pagewell recognises what these send, with no template or glue code:",
           },
           {
             kind: "bullets",
@@ -1681,9 +1681,9 @@ sidetone services update svc_... --oncall ocg_...`,
               "Prometheus Alertmanager: a receiver with `webhook_configs`.",
               "Datadog: the Webhooks integration. Its default payload works; the payload below adds a link, the monitor's priority, and a key that stays the same from trigger to recovery.",
               "Sentry: an internal integration's webhook, for metric alerts, issue alerts, and issues.",
-              "Amazon CloudWatch: an SNS topic with an HTTPS subscription to the URL. Sidetone confirms the subscription itself. Add the topic to the alarm's OK action as well, so a recovery resolves the page.",
-              "Anything that can send PagerDuty Events API payloads (v1 or v2) to a URL you choose. `acknowledge` events are ignored, because a person acknowledges a Sidetone page.",
-              "Anything else: Sidetone reads other JSON, form posts, and plain text for a title, a state, and a link on a best-effort basis.",
+              "Amazon CloudWatch: an SNS topic with an HTTPS subscription to the URL. Pagewell confirms the subscription itself. Add the topic to the alarm's OK action as well, so a recovery resolves the page.",
+              "Anything that can send PagerDuty Events API payloads (v1 or v2) to a URL you choose. `acknowledge` events are ignored, because a person acknowledges a Pagewell page.",
+              "Anything else: Pagewell reads other JSON, form posts, and plain text for a title, a state, and a link on a best-effort basis.",
             ],
           },
           { kind: "code", language: "json", code: DATADOG_PAYLOAD_TEMPLATE },
@@ -1693,7 +1693,7 @@ sidetone services update svc_... --oncall ocg_...`,
           },
           {
             kind: "p",
-            text: "The response says what Sidetone recognised and did: `format`, `action` (`trigger` or `resolve`), `pageId`, `deduplicated` when the report merged into an open page, and `resolved` on a recovery. A request that carries several alerts is handled up to the first 20. `sidetone services received svc_...` lists what arrived, newest first, with the format and the outcome.",
+            text: "The response says what Pagewell recognised and did: `format`, `action` (`trigger` or `resolve`), `pageId`, `deduplicated` when the report merged into an open page, and `resolved` on a recovery. A request that carries several alerts is handled up to the first 20. `pagewell services received svc_...` lists what arrived, newest first, with the format and the outcome.",
           },
           {
             kind: "note",
@@ -1706,7 +1706,7 @@ sidetone services update svc_... --oncall ocg_...`,
         blocks: [
           {
             kind: "p",
-            text: "From your own code, send Sidetone's JSON. A service connected to a group pages that group. Any other service pages when the payload names a group with `oncall`; the service owner must belong to the group's team. A request that pages cannot carry `deviceIds` or `response`.",
+            text: "From your own code, send Pagewell's JSON. A service connected to a group pages that group. Any other service pages when the payload names a group with `oncall`; the service owner must belong to the group's team. A request that pages cannot carry `deviceIds` or `response`.",
           },
           {
             kind: "code",
@@ -1721,7 +1721,7 @@ sidetone services update svc_... --oncall ocg_...`,
           },
           {
             kind: "p",
-            text: 'Give the problem a `dedupKey` (up to 200 characters): requests with the same key merge into the open page, and the `Idempotency-Key` header is used when it is absent. Send `"action": "resolve"` with the same key when the problem is over and Sidetone resolves the open page; `resolved` in the response says whether one was found.',
+            text: 'Give the problem a `dedupKey` (up to 200 characters): requests with the same key merge into the open page, and the `Idempotency-Key` header is used when it is absent. Send `"action": "resolve"` with the same key when the problem is over and Pagewell resolves the open page; `resolved` in the response says whether one was found.',
           },
           {
             kind: "code",
@@ -1735,7 +1735,7 @@ sidetone services update svc_... --oncall ocg_...`,
           },
           {
             kind: "p",
-            text: "`urgency` is optional (`high` or `low`, default `high`). `urgency`, `action`, and `dedupKey` are only valid on a request that pages. The response carries `pageId` and `delivered`. Page bodies are limited to 2,000 characters. Agents page with `sidetone page` or `sidetone notify --oncall`.",
+            text: "`urgency` is optional (`high` or `low`, default `high`). `urgency`, `action`, and `dedupKey` are only valid on a request that pages. The response carries `pageId` and `delivered`. Page bodies are limited to 2,000 characters. Agents page with `pagewell page` or `pagewell notify --oncall`.",
           },
         ],
       },
@@ -1752,7 +1752,7 @@ sidetone services update svc_... --oncall ocg_...`,
           },
           {
             kind: "p",
-            text: 'Resolve a page when the incident is over, from the website or with `sidetone pages resolve page_... --note "Rolled back"`. Resolving an unacknowledged page also stops its escalation. A page opened by a monitoring tool resolves itself when the tool reports the recovery.',
+            text: 'Resolve a page when the incident is over, from the website or with `pagewell pages resolve page_... --note "Rolled back"`. Resolving an unacknowledged page also stops its escalation. A page opened by a monitoring tool resolves itself when the tool reports the recovery.',
           },
         ],
       },
@@ -1767,20 +1767,20 @@ sidetone services update svc_... --oncall ocg_...`,
         blocks: [
           {
             kind: "p",
-            text: "Create an alarm with `POST /api/agent/alarms` (`notifications:send`), the `alarms_create` MCP tool, or `sidetone alarms create`. Pass `fireAt` as an ISO-8601 timestamp with a timezone offset (or `--in` with a relative duration in the CLI). Alarms reuse your existing `notifications:send` and `inbox:read` scopes, so connected agents can schedule alarms without reconnecting.",
+            text: "Create an alarm with `POST /api/agent/alarms` (`notifications:send`), the `alarms_create` MCP tool, or `pagewell alarms create`. Pass `fireAt` as an ISO-8601 timestamp with a timezone offset (or `--in` with a relative duration in the CLI). Alarms reuse your existing `notifications:send` and `inbox:read` scopes, so connected agents can schedule alarms without reconnecting.",
           },
           {
             kind: "code",
             language: "bash",
-            code: `sidetone alarms create "Flight check-in" --in 1h30m \\
+            code: `pagewell alarms create "Flight check-in" --in 1h30m \\
   --body "Open airline app and grab seat 4A" \\
   --repeat 5 --max-rings 6 --key flight-ua123 --source calendar`,
           },
           {
             kind: "code",
             language: "bash",
-            code: `curl -X POST https://sidetone.page/api/agent/alarms \\
-  -H "Authorization: Bearer hark_your_token" \\
+            code: `curl -X POST https://pagewell.xyz/api/agent/alarms \\
+  -H "Authorization: Bearer pagewell_your_token" \\
   -H "Content-Type: application/json" \\
   -d '{
     "title": "Flight check-in",
@@ -1858,7 +1858,7 @@ sidetone services update svc_... --oncall ocg_...`,
           },
           {
             kind: "p",
-            text: "The response returns `{ alarm, upserted, deviceCount, criticalAlertsAuthorizedCount }`. If `criticalAlertsAuthorizedCount` is `0`, devices fall back to a `time-sensitive` alert until Critical Alerts are allowed in the Sidetone iOS app.",
+            text: "The response returns `{ alarm, upserted, deviceCount, criticalAlertsAuthorizedCount }`. If `criticalAlertsAuthorizedCount` is `0`, devices fall back to a `time-sensitive` alert until Critical Alerts are allowed in the Pagewell iOS app.",
           },
         ],
       },
@@ -1912,19 +1912,19 @@ sidetone services update svc_... --oncall ocg_...`,
   },
   {
     id: "agent-api",
-    lead: "Everything you can do in the dashboard or the phone inbox is also available to a scoped agent token, except the few decisions only you should make. `sidetone` wraps every route.",
+    lead: "Everything you can do in the dashboard or the phone inbox is also available to a scoped agent token, except the few decisions only you should make. `pagewell` wraps every route.",
     subsections: [
       {
         id: "agent-api-auth",
         blocks: [
           {
             kind: "p",
-            text: "Send `Authorization: Bearer hark_…` with a token from `sidetone auth login` or the dashboard's Agent connections. Each route requires the scopes listed below; a missing scope returns `403` with `required` naming them. Every resource is scoped to the token's account, and other accounts' IDs return `404`.",
+            text: "Send `Authorization: Bearer pagewell_…` with a token from `pagewell auth login` or the dashboard's Agent connections. Each route requires the scopes listed below; a missing scope returns `403` with `required` naming them. Every resource is scoped to the token's account, and other accounts' IDs return `404`.",
           },
           {
             kind: "bullets",
             items: [
-              "Default `sidetone` logins request every scope except `events:read` and `tokens:manage`; add those with `--scope`.",
+              "Default `pagewell` logins request every scope except `events:read` and `tokens:manage`; add those with `--scope`.",
               "`devices:write`, `inbox:read`, `inbox:write`, `billing:read`, and `tokens:manage` were added with this API, and `teams:read`, `teams:write`, `oncall:read`, and `oncall:write` with teams; older logins must sign in again to use them.",
               "Agent reads of services never include webhook URLs. Only create and rotate return a URL, once.",
             ],
@@ -2053,7 +2053,7 @@ sidetone services update svc_... --oncall ocg_...`,
               {
                 method: "DELETE",
                 path: "/api/agent/devices/:id",
-                detail: "Remove a device until Sidetone next opens on it. `devices:write`.",
+                detail: "Remove a device until Pagewell next opens on it. `devices:write`.",
               },
               {
                 method: "GET",
@@ -2156,7 +2156,7 @@ sidetone services update svc_... --oncall ocg_...`,
                 method: "POST",
                 path: "/api/agent/feedback",
                 detail:
-                  "Report a Sidetone bug or send a request to the Sidetone team: `kind` (`bug`, `feature`, `question`, `other`), `message`, optional `context`. Any agent token; 5 an hour and 20 a day per account.",
+                  "Report a Pagewell bug or send a request to the Pagewell team: `kind` (`bug`, `feature`, `question`, `other`), `message`, optional `context`. Any agent token; 5 an hour and 20 a day per account.",
               },
               {
                 method: "GET",
@@ -2173,15 +2173,15 @@ sidetone services update svc_... --oncall ocg_...`,
           {
             kind: "code",
             language: "bash",
-            code: `sidetone inbox list --unread --limit 20
-sidetone inbox read-all --project unfiled
-sidetone interaction list
-sidetone notify withdraw anot_...
-sidetone services rotate svc_...
-sidetone apps update app_... --name "Ops board"
-sidetone billing
-sidetone feedback "notify returns 500 for a 7,000-character body" --context "sidetone 0.10.0, notify --stdin"
-sidetone tokens list   # needs --scope tokens:manage at login`,
+            code: `pagewell inbox list --unread --limit 20
+pagewell inbox read-all --project unfiled
+pagewell interaction list
+pagewell notify withdraw anot_...
+pagewell services rotate svc_...
+pagewell apps update app_... --name "Ops board"
+pagewell billing
+pagewell feedback "notify returns 500 for a 7,000-character body" --context "pagewell 0.10.0, notify --stdin"
+pagewell tokens list   # needs --scope tokens:manage at login`,
           },
         ],
       },
@@ -2197,7 +2197,7 @@ sidetone tokens list   # needs --scope tokens:manage at login`,
             items: [
               "Answering prompts: an approval means a human approved, so agents can list and cancel prompts but never respond to them.",
               "Creating API tokens: a token that could mint tokens could grant itself any scope and outlive its own revocation. Agents can list and revoke tokens with `tokens:manage`.",
-              "App sign-in: approving sign-in, issuing Sidetone passes, and choosing whether your name and email are shared stay on the phone. Moving an app's URL to a new origin clears its approval.",
+              "App sign-in: approving sign-in, issuing Pagewell passes, and choosing whether your name and email are shared stay on the phone. Moving an app's URL to a new origin clears its approval.",
               "Registering devices, which needs the iPhone's push token.",
               "Accepting a team invite: joining a team is your decision.",
               "Acknowledging or escalating a page: an acknowledgement tells the team a person is on it.",
@@ -2211,7 +2211,7 @@ sidetone tokens list   # needs --scope tokens:manage at login`,
         blocks: [
           {
             kind: "p",
-            text: "A public OpenAPI 3.1 document describes every agent route, its scopes (`x-hark-scopes`), request schema, and response shape. Request schemas are generated from the same validators the server uses.",
+            text: "A public OpenAPI 3.1 document describes every agent route, its scopes (`x-pagewell-scopes`), request schema, and response shape. Request schemas are generated from the same validators the server uses.",
           },
           { kind: "copy", label: "OpenAPI document", value: AGENT_OPENAPI_URL },
         ],
@@ -2220,7 +2220,7 @@ sidetone tokens list   # needs --scope tokens:manage at login`,
   },
   {
     id: "mcp",
-    lead: "Sidetone is also a remote MCP server, so Claude, OpenCode, Cursor, and other MCP clients can use every agent API operation as a tool. It signs in with OAuth: there is no token to paste.",
+    lead: "Pagewell is also a remote MCP server, so Claude, OpenCode, Cursor, and other MCP clients can use every agent API operation as a tool. It signs in with OAuth: there is no token to paste.",
     subsections: [
       {
         id: "mcp-connect",
@@ -2240,7 +2240,7 @@ sidetone tokens list   # needs --scope tokens:manage at login`,
             code: `{
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "sidetone": { "type": "remote", "url": "${MCP_SERVER_URL}" }
+    "pagewell": { "type": "remote", "url": "${MCP_SERVER_URL}" }
   }
 }`,
           },
@@ -2251,14 +2251,14 @@ sidetone tokens list   # needs --scope tokens:manage at login`,
           {
             kind: "code",
             language: "bash",
-            code: `claude mcp add --transport http sidetone ${MCP_SERVER_URL}`,
+            code: `claude mcp add --transport http pagewell ${MCP_SERVER_URL}`,
           },
           {
             kind: "code",
             language: "json",
             code: `{
   "mcpServers": {
-    "sidetone": { "url": "${MCP_SERVER_URL}" }
+    "pagewell": { "url": "${MCP_SERVER_URL}" }
   }
 }`,
           },
@@ -2270,9 +2270,9 @@ sidetone tokens list   # needs --scope tokens:manage at login`,
           {
             kind: "steps",
             items: [
-              "Your client calls the server, gets `401` with a `resource_metadata` pointer, and registers itself with Sidetone (dynamic client registration).",
-              "Your browser opens Sidetone's consent page. Sign in with Apple or Google if needed.",
-              "Review what the client asks for, untick anything you do not want, and approve. Sidetone remembers your answer for that client and set of permissions.",
+              "Your client calls the server, gets `401` with a `resource_metadata` pointer, and registers itself with Pagewell (dynamic client registration).",
+              "Your browser opens Pagewell's consent page. Sign in with Apple or Google if needed.",
+              "Review what the client asks for, untick anything you do not want, and approve. Pagewell remembers your answer for that client and set of permissions.",
               "The client receives a one-hour access token for `/mcp`, plus a refresh token if you left Stay connected ticked.",
             ],
           },

@@ -1,4 +1,4 @@
-import type { InboxActivityDto, InboxActivityKind } from "@hark/contracts";
+import type { InboxActivityDto, InboxActivityKind } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";

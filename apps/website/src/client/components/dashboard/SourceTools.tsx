@@ -18,9 +18,9 @@ export type SourceToolId =
   | "pagerduty"
   | "other";
 
-/** What Sidetone calls each payload it recognises (`format` on a received request). */
+/** What Pagewell calls each payload it recognises (`format` on a received request). */
 export const FORMAT_NAMES: Record<string, string> = {
-  hark: "Sidetone's own JSON",
+  pagewell: "Pagewell's own JSON",
   grafana: "Grafana",
   alertmanager: "Alertmanager",
   datadog: "Datadog",
@@ -40,7 +40,7 @@ interface StepContext {
 interface SourceTool {
   id: SourceToolId;
   name: string;
-  /** The vendor page the steps were checked against; for "anything else", Sidetone's own docs. */
+  /** The vendor page the steps were checked against; for "anything else", Pagewell's own docs. */
   docs: string;
   steps: (context: StepContext) => [React.ReactNode, React.ReactNode, React.ReactNode];
   /** One line under the steps: what happens when the alert recovers, or a caveat. */
@@ -70,7 +70,7 @@ export const SOURCE_TOOLS: SourceTool[] = [
         or in a notification policy.
       </>,
     ],
-    note: "Test, in the contact point's form, sends Sidetone a test notification. When an alert recovers, the page resolves itself.",
+    note: "Test, in the contact point's form, sends Pagewell a test notification. When an alert recovers, the page resolves itself.",
   },
   {
     id: "alertmanager",
@@ -81,13 +81,13 @@ export const SOURCE_TOOLS: SourceTool[] = [
         Add a receiver to <InlineCode>alertmanager.yml</InlineCode>:
         <CodeBlock
           className="mt-2"
-          code={`receivers:\n  - name: hark\n    webhook_configs:\n      - url: ${url}`}
+          code={`receivers:\n  - name: pagewell\n    webhook_configs:\n      - url: ${url}`}
           label="alertmanager.yml"
         />
       </>,
       <>
-        Send alerts to it: set <InlineCode>receiver: hark</InlineCode> on your route, or on a child
-        route for the alerts that should page.
+        Send alerts to it: set <InlineCode>receiver: pagewell</InlineCode> on your route, or on a
+        child route for the alerts that should page.
       </>,
       <>Reload Alertmanager so it reads the new configuration.</>,
     ],
@@ -100,7 +100,7 @@ export const SOURCE_TOOLS: SourceTool[] = [
     steps: ({ url, datadogPayload }) => [
       <>
         In Datadog, open the <b>Webhooks</b> integration tile and add a webhook named{" "}
-        <InlineCode>hark</InlineCode> with this address as its URL.
+        <InlineCode>pagewell</InlineCode> with this address as its URL.
         <Address url={url} />
       </>,
       <>
@@ -118,7 +118,8 @@ export const SOURCE_TOOLS: SourceTool[] = [
         )}
       </>,
       <>
-        Add <InlineCode>@webhook-hark</InlineCode> to the message of each monitor that should page.
+        Add <InlineCode>@webhook-pagewell</InlineCode> to the message of each monitor that should
+        page.
       </>,
     ],
     note: "A monitor that recovers resolves its page. Warnings and no-data states arrive as low urgency.",
@@ -140,7 +141,7 @@ export const SOURCE_TOOLS: SourceTool[] = [
         In an alert, add the action <b>Send a notification via</b> your integration.
       </>,
     ],
-    note: "A metric alert that recovers resolves its page. An issue alert reports only when it fires, so resolve those pages in Sidetone, or also send the integration's issue webhooks and resolving the issue in Sentry does it.",
+    note: "A metric alert that recovers resolves its page. An issue alert reports only when it fires, so resolve those pages in Pagewell, or also send the integration's issue webhooks and resolving the issue in Sentry does it.",
   },
   {
     id: "cloudwatch",
@@ -154,7 +155,7 @@ export const SOURCE_TOOLS: SourceTool[] = [
         <Address url={url} />
       </>,
       <>
-        Sidetone confirms the subscription by itself. Within a minute it stops showing{" "}
+        Pagewell confirms the subscription by itself. Within a minute it stops showing{" "}
         <InlineCode>PendingConfirmation</InlineCode>.
       </>,
       <>
@@ -180,7 +181,7 @@ export const SOURCE_TOOLS: SourceTool[] = [
       </>,
       <>Keep the integration key the tool asks for, and trigger an alert.</>,
     ],
-    note: "For any tool that already speaks PagerDuty's Events API, version 1 or 2. Trigger events open a page and resolve events close it. Acknowledge events are ignored: a person acknowledges a page in Sidetone.",
+    note: "For any tool that already speaks PagerDuty's Events API, version 1 or 2. Trigger events open a page and resolve events close it. Acknowledge events are ignored: a person acknowledges a page in Pagewell.",
   },
   {
     id: "other",
@@ -192,7 +193,7 @@ export const SOURCE_TOOLS: SourceTool[] = [
         <Address url={url} />
       </>,
       <>
-        For full control, send Sidetone's own JSON:
+        For full control, send Pagewell's own JSON:
         <CodeBlock
           className="mt-2"
           code={`curl -X POST ${url} \\\n  -H 'Content-Type: application/json' \\\n  -d '{ "title": "Disk almost full", "body": "db-1 is at 92%", "dedupKey": "db-1-disk" }'`}
@@ -212,7 +213,7 @@ export const SOURCE_TOOLS: SourceTool[] = [
         </span>
       </>,
     ],
-    note: "Sidetone reads what it can from other payloads and tells you what it recognised.",
+    note: "Pagewell reads what it can from other payloads and tells you what it recognised.",
   },
 ];
 
@@ -276,7 +277,7 @@ export function ToolSteps({
         {current.note}{" "}
         <a className="link" href={current.docs} rel="noopener noreferrer" target="_blank">
           {current.id === "other"
-            ? "Sidetone's docs"
+            ? "Pagewell's docs"
             : `${current.id === "pagerduty" ? "Alertmanager" : current.name}'s docs`}
         </a>
       </p>

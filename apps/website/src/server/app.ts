@@ -1,4 +1,4 @@
-import { ASK_LIMITS, MCP_PATH } from "@hark/contracts";
+import { ASK_LIMITS, MCP_PATH } from "@pagewell/contracts";
 import { type Context, Hono, type Next } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
@@ -52,8 +52,8 @@ export const app = new Hono();
 
 /** Path segments that are themselves credentials: webhook tokens, invite and user codes. */
 const SECRET_SEGMENT = /\/(hooks|team-invites|join|device-authorization\/requests)\/[^/]+/gi;
-/** Bearer-shaped values (`whk_…`, `hark_…`) wherever they appear in a path. */
-const SECRET_TOKEN = /(?:whk|hark)_[^/]*/gi;
+/** Bearer-shaped values (`whk_…`, `pagewell_…`) wherever they appear in a path. */
+const SECRET_TOKEN = /(?:whk|pagewell)_[^/]*/gi;
 
 /**
  * Redacts credentials from a request path before it is logged. Matching is by
@@ -137,7 +137,7 @@ const LEGACY_PASSTHROUGH = ["/api/", "/hooks/", "/mcp", "/.well-known/", "/oss"]
  * Browser steps of OAuth sign-in that set the state cookie. On a legacy host
  * the cookie would land on that host while the provider calls back to
  * APP_URL, so the sign-in fails with a state mismatch (the App Store app
- * before 1.3 starts Google sign-in on hark.ryan.ceo). These move to APP_URL
+ * before 1.3 starts Google sign-in on pagewell.xyz). These move to APP_URL
  * first, with a temporary redirect, so the cookie and callback share a host.
  */
 const LEGACY_OAUTH_BROWSER_STEPS = ["/api/auth/expo-authorization-proxy"];
@@ -228,8 +228,8 @@ app.use("/hooks/*", noStoreByDefault);
 app.use(MCP_PATH, noStoreByDefault);
 
 app.get("/api/health", (c) => c.json({ ok: true }));
-app.get("/oss", (c) => c.redirect("https://github.com/R44VC0RP/sidetone/"));
-// Hark is free and the pricing page is gone; old links land on the home page.
+app.get("/oss", (c) => c.redirect("https://github.com/Virtus-RT/pagewell/"));
+// Pagewell is free and the pricing page is gone; old links land on the home page.
 app.on("GET", ["/pricing", "/pricing/"], (c) => c.redirect("/", 301));
 
 // Mounted before the static handler in index.ts so the generated markdown wins
@@ -311,7 +311,7 @@ app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 // dispatched through the agent routes below as the caller's grant token.
 app.route("/", oauthWellKnownRoute);
 /**
- * Lets iOS open team invite links in the Hark app (universal links). Apple
+ * Lets iOS open team invite links in the Pagewell app (universal links). Apple
  * fetches it as JSON and does not follow redirects, so it is a route here
  * rather than a static file.
  */

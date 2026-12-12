@@ -1,9 +1,6 @@
 import {
   type CriticalAlertState,
   criticalAlertStateSchema,
-  type HarkPageSound,
-  harkPageSoundFile,
-  harkPageSoundSchema,
   type OncallGroupDto,
   type OncallOverrideDto,
   type OncallPageCreateInput,
@@ -18,7 +15,10 @@ import {
   type OncallSettingsUpdateInput,
   type OncallShiftDto,
   oncallPageCreateSchema,
-} from "@hark/contracts";
+  type PagewellPageSound,
+  pagewellPageSoundFile,
+  pagewellPageSoundSchema,
+} from "@pagewell/contracts";
 import {
   and,
   asc,
@@ -532,7 +532,7 @@ async function sendPageAlert(
   preference?: PreferenceRow,
 ): Promise<number> {
   if (targets.length === 0) return 0;
-  const sound = harkPageSoundFile(preference?.pageSound);
+  const sound = pagewellPageSoundFile(preference?.pageSound);
   const criticalVolume = preference?.criticalVolume ?? 1;
   const result = await sendPushMessages(
     buildPagePushMessages({
@@ -774,8 +774,8 @@ function criticalState(value: string | null): CriticalAlertState | null {
   return parsed.success ? parsed.data : null;
 }
 
-function pageSoundOf(value: string | null | undefined): HarkPageSound {
-  const parsed = harkPageSoundSchema.safeParse(value);
+function pageSoundOf(value: string | null | undefined): PagewellPageSound {
+  const parsed = pagewellPageSoundSchema.safeParse(value);
   return parsed.success ? parsed.data : "classic";
 }
 
@@ -1233,14 +1233,14 @@ export async function raiseTestPage(group: GroupRow, userId: string): Promise<Ra
     groupId: group.id,
     teamId: group.teamId,
     title: "Test Page",
-    body: "This is a test from Sidetone. Acknowledge it to finish.",
+    body: "This is a test from Pagewell. Acknowledge it to finish.",
     status: "triggered",
     urgency: "high",
     dedupKey: null,
     escalationStep: 0,
     // A test never escalates: it rings until acknowledged or it goes stale.
     nextEscalationAt: null,
-    sourceName: "Sidetone",
+    sourceName: "Pagewell",
     createdByUserId: userId,
     test: true,
     createdAt: new Date(now),

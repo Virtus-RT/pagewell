@@ -3,8 +3,8 @@ import { useSyncExternalStore } from "react";
 /** Seasonal theme set on <html data-theme> by /theme.js before first paint. */
 export type SiteTheme = "default" | "halloween";
 
-const CHANGE = "hark:theme";
-const STORAGE_KEY = "hark.theme";
+const CHANGE = "pagewell:theme";
+const STORAGE_KEY = "pagewell.theme";
 
 function currentTheme(): SiteTheme {
   return document.documentElement.dataset.theme === "halloween" ? "halloween" : "default";
@@ -55,12 +55,12 @@ export function toggleSiteTheme() {
   switching = true;
 
   const overlay = document.createElement("div");
-  overlay.className = `hark-dusk ${next === "halloween" ? "is-dusk" : "is-dawn"}`;
+  overlay.className = `pagewell-dusk ${next === "halloween" ? "is-dusk" : "is-dawn"}`;
   overlay.setAttribute("aria-hidden", "true");
   for (let index = 0; index < 16; index += 1) {
     const bat = document.createElementNS(SVG_NS, "svg");
     bat.setAttribute("viewBox", "0 0 64 28");
-    bat.setAttribute("class", "hark-swarm-bat");
+    bat.setAttribute("class", "pagewell-swarm-bat");
     const path = document.createElementNS(SVG_NS, "path");
     path.setAttribute("d", BAT);
     bat.appendChild(path);

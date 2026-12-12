@@ -50,27 +50,27 @@ export function PhoneFrame({
       style={{ width: PHONE_W * scale, height: PHONE_H * scale } satisfies CSSProperties}
     >
       <div
-        className={`hark-phone ${cropped ? "is-cropped" : ""}`}
+        className={`pagewell-phone ${cropped ? "is-cropped" : ""}`}
         style={{ width: PHONE_W, height: PHONE_H, transform: `scale(${scale})` }}
       >
-        <span className="hark-phone-btn is-action" />
-        <span className="hark-phone-btn is-vol-up" />
-        <span className="hark-phone-btn is-vol-down" />
-        <span className="hark-phone-btn is-side" />
-        <span className="hark-phone-btn is-camera" />
-        <div className="hark-phone-glass" />
-        <div className="hark-phone-screen">
+        <span className="pagewell-phone-btn is-action" />
+        <span className="pagewell-phone-btn is-vol-up" />
+        <span className="pagewell-phone-btn is-vol-down" />
+        <span className="pagewell-phone-btn is-side" />
+        <span className="pagewell-phone-btn is-camera" />
+        <div className="pagewell-phone-glass" />
+        <div className="pagewell-phone-screen">
           {children}
-          <div className="hark-phone-home" />
+          <div className="pagewell-phone-home" />
         </div>
       </div>
     </div>
   );
 }
 
-/** Hark's deep green with soft mint light: the wallpaper on every screen. */
+/** Pagewell's deep green with soft mint light: the wallpaper on every screen. */
 export function Wallpaper() {
-  return <div className="hark-wallpaper" />;
+  return <div className="pagewell-wallpaper" />;
 }
 
 /**
@@ -80,8 +80,8 @@ export function Wallpaper() {
  */
 export function StatusBar({ time = false, dark = false }: { time?: boolean; dark?: boolean }) {
   return (
-    <div className={`hark-phone-status ${dark ? "is-dark" : ""}`}>
-      <span className={`hark-phone-status-time ${time ? "" : "is-hidden"}`}>9:41</span>
+    <div className={`pagewell-phone-status ${dark ? "is-dark" : ""}`}>
+      <span className={`pagewell-phone-status-time ${time ? "" : "is-hidden"}`}>9:41</span>
       <StatusBarIcons />
     </div>
   );
@@ -105,12 +105,12 @@ export function Island({
   expanded?: ReactNode;
 }) {
   return (
-    <div className={`hark-dyn-island is-${mode}`}>
-      <div className="hark-dyn-compact">
+    <div className={`pagewell-dyn-island is-${mode}`}>
+      <div className="pagewell-dyn-compact">
         <span>{leading}</span>
         <span>{trailing}</span>
       </div>
-      <div className="hark-dyn-expanded">{expanded}</div>
+      <div className="pagewell-dyn-expanded">{expanded}</div>
     </div>
   );
 }
@@ -122,8 +122,8 @@ export function Island({
  */
 function ClockGlass() {
   return (
-    <svg aria-hidden="true" className="hark-clock-defs" height="0" width="0">
-      <filter colorInterpolationFilters="sRGB" id="hark-clock-glass">
+    <svg aria-hidden="true" className="pagewell-clock-defs" height="0" width="0">
+      <filter colorInterpolationFilters="sRGB" id="pagewell-clock-glass">
         <feGaussianBlur in="SourceAlpha" result="soft" stdDeviation="2" />
         <feSpecularLighting
           in="soft"
@@ -169,15 +169,15 @@ export function LockScreen({
   dimmed?: boolean;
 }) {
   return (
-    <div className={`hark-lock ${className}`}>
+    <div className={`pagewell-lock ${className}`}>
       <Wallpaper />
       <ClockGlass />
-      <div className="hark-lock-head">
-        <div className="hark-lock-date">{date}</div>
-        <div className="hark-lock-clock">9:41</div>
+      <div className="pagewell-lock-head">
+        <div className="pagewell-lock-date">{date}</div>
+        <div className="pagewell-lock-clock">9:41</div>
       </div>
-      <div className={`hark-lock-dim ${dimmed ? "is-on" : ""}`} />
-      <div className="hark-lock-list">{children}</div>
+      <div className={`pagewell-lock-dim ${dimmed ? "is-on" : ""}`} />
+      <div className="pagewell-lock-list">{children}</div>
     </div>
   );
 }
@@ -185,11 +185,11 @@ export function LockScreen({
 export type Avatar = { text: string; bg: string } | { img: string };
 
 /**
- * An iOS notification, measured from a real Hark push on the iPhone 17 Pro
+ * An iOS notification, measured from a real Pagewell push on the iPhone 17 Pro
  * simulator: a glass platter, a 38 pt icon, a 15 pt semibold title, an
  * optional subtitle, and up to four lines of body. With an `avatar` it is a
- * communication notification (sender picture with the small Hark icon);
- * without one it shows the Hark app icon. `stacked` draws the edges of older
+ * communication notification (sender picture with the small Pagewell icon);
+ * without one it shows the Pagewell app icon. `stacked` draws the edges of older
  * notifications from the same app peeking out below.
  */
 export function PhoneNote({
@@ -210,35 +210,37 @@ export function PhoneNote({
   className?: string;
 }) {
   return (
-    <div className={`hark-ios-note-wrap ${className}`}>
-      {stacked > 1 ? <div aria-hidden="true" className="hark-ios-note-layer is-second" /> : null}
-      {stacked > 0 ? <div aria-hidden="true" className="hark-ios-note-layer is-first" /> : null}
-      <div className="hark-ios-note">
-        <div className="hark-ios-note-icon">
+    <div className={`pagewell-ios-note-wrap ${className}`}>
+      {stacked > 1 ? (
+        <div aria-hidden="true" className="pagewell-ios-note-layer is-second" />
+      ) : null}
+      {stacked > 0 ? <div aria-hidden="true" className="pagewell-ios-note-layer is-first" /> : null}
+      <div className="pagewell-ios-note">
+        <div className="pagewell-ios-note-icon">
           {avatar ? (
             <>
               {"img" in avatar ? (
-                <div className="hark-ios-note-avatar">
+                <div className="pagewell-ios-note-avatar">
                   <img alt="" src={avatar.img} />
                 </div>
               ) : (
-                <div className="hark-ios-note-avatar" style={{ background: avatar.bg }}>
+                <div className="pagewell-ios-note-avatar" style={{ background: avatar.bg }}>
                   {avatar.text}
                 </div>
               )}
-              <span className="hark-ios-note-badge" />
+              <span className="pagewell-ios-note-badge" />
             </>
           ) : (
-            <span className="hark-ios-note-app" />
+            <span className="pagewell-ios-note-app" />
           )}
         </div>
-        <div className="hark-ios-note-content">
-          <div className="hark-ios-note-row">
-            <span className="hark-ios-note-title">{title}</span>
+        <div className="pagewell-ios-note-content">
+          <div className="pagewell-ios-note-row">
+            <span className="pagewell-ios-note-title">{title}</span>
             <time>{time}</time>
           </div>
-          {subtitle ? <div className="hark-ios-note-subtitle">{subtitle}</div> : null}
-          <div className="hark-ios-note-body">{body}</div>
+          {subtitle ? <div className="pagewell-ios-note-subtitle">{subtitle}</div> : null}
+          <div className="pagewell-ios-note-body">{body}</div>
         </div>
       </div>
     </div>
@@ -254,16 +256,16 @@ export function NoteActions({
   tapped?: string;
 }) {
   return (
-    <div className="hark-ios-actions">
+    <div className="pagewell-ios-actions">
       {actions.map((action) => (
         <div
-          className={`hark-ios-action ${action.destructive ? "is-destructive" : ""} ${
+          className={`pagewell-ios-action ${action.destructive ? "is-destructive" : ""} ${
             tapped === action.label ? "is-tapped" : ""
           }`}
           key={action.label}
         >
           {action.label}
-          {tapped === action.label ? <i aria-hidden="true" className="hark-note-tap" /> : null}
+          {tapped === action.label ? <i aria-hidden="true" className="pagewell-note-tap" /> : null}
         </div>
       ))}
     </div>
@@ -272,5 +274,5 @@ export function NoteActions({
 
 /** A fingertip press, drawn where the visitor would tap. */
 export function Tap({ style }: { style: CSSProperties }) {
-  return <span className="hark-tap" style={style} />;
+  return <span className="pagewell-tap" style={style} />;
 }

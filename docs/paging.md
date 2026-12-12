@@ -1,16 +1,16 @@
 # On-call paging: how pages ring
 
 A page should keep ringing until a person acknowledges it, like PagerDuty. This note covers how
-Hark does that, the flags involved, and why it doesn't use AlarmKit.
+Pagewell does that, the flags involved, and why it doesn't use AlarmKit.
 
 ## What happens when a page is raised
 
 1. The server sends the paged person a page push (`buildPagePushMessages` in
    `apps/website/src/server/lib/push.ts`):
-   - the bundled alarm sound `hark-page.caf` (28 s, generated, royalty-free; in
+   - the bundled alarm sound `pagewell-page.caf` (28 s, generated, royalty-free; in
      `apps/expo/assets/sounds/`). Builds without the file fall back to the default sound.
    - `interruptionLevel: "time-sensitive"`, which breaks through Focus but not the silent switch.
-   - `collapseId: hark-page-<pageId>` (APNs `apns-collapse-id`), so repeats replace the alert on
+   - `collapseId: pagewell-page-<pageId>` (APNs `apns-collapse-id`), so repeats replace the alert on
      screen instead of stacking. The notification service extension also removes any earlier alert
      for the same page.
 2. While the page is `triggered`, the on-call worker (every 5 s, in `lib/oncall.ts`) sends the
@@ -66,7 +66,7 @@ their repeats.
 ## Urgency
 
 Pages carry `urgency` (webhooks, agent notifications, the on-call API, MCP `pages_create`,
-`harkctl page --urgency` / `notify --oncall --urgency`). `high` (default) is everything above.
+`pagewellctl page --urgency` / `notify --oncall --urgency`). `high` (default) is everything above.
 `low` sends one ordinary alert (default sound, `active`, never critical) to whoever is on call,
 with no repeats and no scheduled escalation. A person escalating a low page upgrades it to
 `high`, so it rings and escalates from then on.
@@ -75,7 +75,7 @@ with no repeats and no scheduled escalation. A person escalating a low page upgr
 
 `interruptionLevel: "time-sensitive"` only breaks through Focus when the app has the
 `com.apple.developer.usernotifications.time-sensitive` entitlement (Time Sensitive Notifications
-capability on the `ceo.ryan.hark` App ID). Without it iOS delivers pages as ordinary alerts. The
+capability on the `xyz.pagewell.app` App ID). Without it iOS delivers pages as ordinary alerts. The
 entitlement is in `app.config.ts`; it needs no Apple approval, only the capability enabled on the
 App ID (EAS capability sync does this on the next build).
 
@@ -83,12 +83,12 @@ App ID (EAS capability sync does this on the next build).
 
 A critical alert plays at full volume through the silent switch and every Focus. It needs the
 `com.apple.developer.usernotifications.critical-alerts` entitlement, which Apple grants on request.
-Apple assigned it to the team, and the `ceo.ryan.hark` App ID has the capability enabled
+Apple assigned it to the team, and the `xyz.pagewell.app` App ID has the capability enabled
 (December 2026).
 
 It sits behind a build flag:
 
-- **`HARK_CRITICAL_ALERTS=1`** (build-time env, read in `apps/expo/app.config.ts`) adds the
+- **`PAGEWELL_CRITICAL_ALERTS=1`** (build-time env, read in `apps/expo/app.config.ts`) adds the
   entitlement and sets `extra.criticalAlerts`. Every build profile in `apps/expo/eas.json` sets
   it. A build made without it leaves the entitlement out.
 - With the flag on, the app's On call screen shows a Critical Alerts row that opens an
@@ -97,13 +97,13 @@ It sits behind a build flag:
 - The app reports the permission (`authorized`, `denied`, `notDetermined`, `unavailable`) when
   it registers and whenever the On call screen loads (`POST /api/devices/alert-settings`).
 - The server sends `interruptionLevel: "critical"` and
-  `sound: { critical: true, name: "hark-page.caf", volume: 1 }` only to devices that reported
+  `sound: { critical: true, name: "pagewell-page.caf", volume: 1 }` only to devices that reported
   `authorized`. Every other device gets time-sensitive plus the alarm sound. No server flag is
   needed.
 
 ### The first build with it on
 
-1. Enabling the capability invalidated the `ceo.ryan.hark` provisioning profiles (App Store and
+1. Enabling the capability invalidated the `xyz.pagewell.app` provisioning profiles (App Store and
    ad hoc). The first build of each kind has to regenerate its profile: run `eas build`
    interactively and sign in to Apple when it asks. If signing reports a missing critical-alerts
    entitlement, the build used an old profile.
@@ -114,7 +114,7 @@ It sits behind a build flag:
 
 AlarmKit (iOS 26+) alarms do break through silent mode and Focus without a special entitlement.
 They only need `NSAlarmKitUsageDescription` and the user's permission. But AlarmKit can't be
-triggered reliably from a push, so Hark doesn't use it:
+triggered reliably from a push, so Pagewell doesn't use it:
 
 - There is no push type or push-to-start token for alarms. `AlarmManager.schedule` can only be
   called from the app's own process.

@@ -3,7 +3,7 @@ import {
   type ApiTokenScope,
   type DeviceAuthorizationRequestDto,
   deviceAuthorizationStartSchema,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, count, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";

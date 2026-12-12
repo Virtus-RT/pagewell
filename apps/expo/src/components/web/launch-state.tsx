@@ -1,4 +1,4 @@
-import type { AppDto } from "@hark/contracts";
+import type { AppDto } from "@pagewell/contracts";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { spoken } from "../../ui/a11y";
@@ -9,12 +9,12 @@ import { AppIcon } from "../app-icon";
 
 /**
  * The web app screen before its page shows (DESIGN.md 5.11): signing in
- * with a Hark pass, or why it couldn't open. Centered on paper, with the
+ * with a Pagewell pass, or why it couldn't open. Centered on paper, with the
  * same icon the page will replace.
  */
 
 export function SigningInView({ app }: { app: AppDto | null }) {
-  const detail = app ? `Getting your Sidetone pass for ${new URL(app.origin).host}` : "Opening app";
+  const detail = app ? `Getting your Pagewell pass for ${new URL(app.origin).host}` : "Opening app";
   return (
     <View style={styles.screen}>
       <View
@@ -82,7 +82,7 @@ export function LaunchErrorView({
           <Button
             onPress={onClose}
             size="large"
-            title="Back to Sidetone"
+            title="Back to Pagewell"
             variant={onRetry ? "plain" : "prominent"}
           />
         </View>

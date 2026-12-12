@@ -1,4 +1,4 @@
-import type { EventDto, OncallPageDto } from "@hark/contracts";
+import type { EventDto, OncallPageDto } from "@pagewell/contracts";
 import { Link, Navigate } from "react-router";
 import {
   EmptyState,
@@ -86,11 +86,11 @@ function Overview() {
             ? "Loading your account…"
             : untouched
               ? "What do you want to set up first? Pick any one. Each takes a few steps and ends on your iPhone."
-              : "Here's how Sidetone is doing."
+              : "Here's how Pagewell is doing."
         }
         title={
           untouched
-            ? `Welcome to Sidetone${firstName ? `, ${firstName}` : ""}`
+            ? `Welcome to Pagewell${firstName ? `, ${firstName}` : ""}`
             : `${greeting()}${firstName ? `, ${firstName}` : ""}`
         }
       />

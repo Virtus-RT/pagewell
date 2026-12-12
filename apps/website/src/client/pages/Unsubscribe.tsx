@@ -15,7 +15,7 @@ const heading =
 const copy = "mt-3 text-[15px] leading-relaxed text-ink-muted";
 
 /**
- * `/unsubscribe?u=&t=`: opt out of (or back into) Sidetone product emails from
+ * `/unsubscribe?u=&t=`: opt out of (or back into) Pagewell product emails from
  * the signed link in an email. Nothing changes until the button is pressed,
  * so link scanners that open the page don't unsubscribe anyone.
  */
@@ -63,7 +63,7 @@ export function Unsubscribe() {
       </header>
 
       <main className="mx-auto flex w-full max-w-lg flex-1 items-center px-6 pb-20">
-        <section aria-live="polite" className="hark-glass w-full rounded-3xl p-5 sm:p-8">
+        <section aria-live="polite" className="pagewell-glass w-full rounded-3xl p-5 sm:p-8">
           {state.kind === "loading" ? (
             <p className="text-[15px] text-ink-faint" role="status">
               Checking your link…
@@ -74,14 +74,14 @@ export function Unsubscribe() {
             <>
               <h1 className={heading}>This unsubscribe link doesn't work</h1>
               <p className={copy}>
-                Use the link from the bottom of a Sidetone email, or email{" "}
-                <a className={textLink} href="mailto:support@sidetone.page">
-                  support@sidetone.page
+                Use the link from the bottom of a Pagewell email, or email{" "}
+                <a className={textLink} href="mailto:support@pagewell.xyz">
+                  support@pagewell.xyz
                 </a>{" "}
                 and we'll take you off the list.
               </p>
               <Link className={`${secondaryButton} mt-6 h-11`} to="/">
-                Go to Sidetone
+                Go to Pagewell
               </Link>
             </>
           ) : null}
@@ -95,7 +95,7 @@ export function Unsubscribe() {
 
           {state.kind === "ready" && !state.subscription.unsubscribed ? (
             <>
-              <h1 className={heading}>Unsubscribe from Sidetone emails?</h1>
+              <h1 className={heading}>Unsubscribe from Pagewell emails?</h1>
               <p className={copy}>
                 {state.subscription.email} will stop getting product updates and announcements.
                 Notifications on your iPhone aren't affected.
@@ -115,7 +115,7 @@ export function Unsubscribe() {
             <>
               <h1 className={heading}>You're unsubscribed</h1>
               <p className={copy}>
-                {state.subscription.email} won't get Sidetone product emails anymore. Notifications
+                {state.subscription.email} won't get Pagewell product emails anymore. Notifications
                 on your iPhone keep working.
               </p>
               <button

@@ -4,7 +4,7 @@ import {
   type AskOptionDto,
   type AskPriority,
   type InboxInteractionDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import * as Haptics from "expo-haptics";
 import { type SFSymbol, SymbolView } from "expo-symbols";
 import { useVideoPlayer, VideoView } from "expo-video";

@@ -1,4 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <title>Solid Hark green app icon</title>
-  <rect width="1024" height="1024" fill="#035B49"/>
+  <title>Pagewell</title>
+  <rect width="1024" height="1024" fill="#FAF9F5"/>
+  <g>
+    <path fill="#141414" fill-rule="evenodd" d="M282 430a230 230 0 1 0 460 0a230 230 0 1 0 -460 0ZM402 430a110 110 0 1 0 220 0a110 110 0 1 0 -220 0Z"/>
+    <path fill="#141414" d="M282 430H402V764a60 60 0 0 1 -120 0Z"/>
+    <circle cx="512" cy="430" r="56" fill="#EB5E42"/>
+  </g>
 </svg>

@@ -7,11 +7,11 @@ const BAT =
 export function HalloweenBats() {
   if (useSiteTheme() !== "halloween") return null;
   return (
-    <div aria-hidden="true" className="hark-bats">
+    <div aria-hidden="true" className="pagewell-bats">
       {[0, 1, 2].map((index) => (
         <svg
           aria-hidden="true"
-          className="hark-bat"
+          className="pagewell-bat"
           fill="currentColor"
           key={index}
           viewBox="0 0 64 28"

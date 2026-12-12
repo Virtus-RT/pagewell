@@ -1,4 +1,4 @@
-import type { OncallPageDto, OncallPersonDto } from "@hark/contracts";
+import type { OncallPageDto, OncallPersonDto } from "@pagewell/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
@@ -231,7 +231,7 @@ export function TeamPageDetail() {
                   ) : null}
                   {page.app && !page.url ? (
                     <span className="text-small text-fg-muted">
-                      Opens {page.app.name} in the Sidetone app.
+                      Opens {page.app.name} in the Pagewell app.
                     </span>
                   ) : null}
                 </div>

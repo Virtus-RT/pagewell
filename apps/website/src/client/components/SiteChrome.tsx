@@ -5,10 +5,12 @@ import { toggleSiteTheme } from "../lib/theme";
 import { AppleButton } from "./AppleButton";
 import { GoogleButton } from "./GoogleButton";
 
-export const APP_STORE_URL = "https://apps.apple.com/us/app/id6794121509";
+export const APP_STORE_URL =
+  import.meta.env?.VITE_IOS_APP_STORE_URL?.trim() || "https://pagewell.xyz/docs";
 
 /** Public TestFlight beta, for builds still waiting on App Store review. */
-export const TESTFLIGHT_URL = "https://testflight.apple.com/join/PjCnKETB";
+export const TESTFLIGHT_URL =
+  import.meta.env?.VITE_IOS_TESTFLIGHT_URL?.trim() || "https://pagewell.xyz/docs";
 
 /**
  * Where download links point. Switch to TESTFLIGHT_URL while a new build
@@ -28,7 +30,7 @@ export const SITE_FRAME = "mx-auto w-full max-w-6xl px-6";
 const navLink = "text-ink-muted transition-colors duration-150 hover:text-white";
 
 /**
- * The Sidetone mark, linking home. On the homepage itself (where the link would
+ * The Pagewell mark, linking home. On the homepage itself (where the link would
  * go nowhere) it flips the Halloween theme instead, with a bat swarm.
  */
 export function Brand() {
@@ -48,9 +50,9 @@ export function Brand() {
     >
       {/* The app icon's mark: a white tile with a mint notification badge. */}
       <span aria-hidden="true" className="relative size-[18px] rounded-[5px] bg-white">
-        <span className="absolute -top-[3px] -right-[3px] size-[8px] rounded-full bg-mint ring-2 ring-paper" />
+        <span className="absolute -top-[3px] -right-[3px] size-[8px] rounded-full bg-brand ring-2 ring-paper" />
       </span>
-      Sidetone
+      Pagewell
     </Link>
   );
 }
@@ -58,7 +60,7 @@ export function Brand() {
 type NavPage = "docs";
 
 /**
- * Site header: the Sidetone mark, Docs, and a session-aware action (Open
+ * Site header: the Pagewell mark, Docs, and a session-aware action (Open
  * dashboard when signed in, a Sign in menu otherwise). Narrow screens keep
  * both, a little smaller and closer together.
  */
@@ -185,7 +187,7 @@ export function SignInMenu({ callbackURL }: { callbackURL?: string }) {
       </button>
       {open ? (
         <div
-          className="hark-glass hark-glass-strong absolute top-[calc(100%+12px)] right-0 z-40 flex w-64 flex-col gap-2.5 rounded-3xl p-3"
+          className="pagewell-glass pagewell-glass-strong absolute top-[calc(100%+12px)] right-0 z-40 flex w-64 flex-col gap-2.5 rounded-3xl p-3"
           id={menuId}
         >
           <AppleButton disabled={disabled} onClick={() => void startSignIn("apple")} />
@@ -209,7 +211,7 @@ export function SiteFooter({ className = PAGE_COLUMN }: { className?: string }) 
   return (
     <footer className={className}>
       <div className="flex flex-wrap justify-between gap-4 border-t border-line pt-6 pb-9 text-sm text-ink-faint">
-        <span>© 2026 Sidetone</span>
+        <span>© 2026 Pagewell</span>
         <nav aria-label="Footer" className="flex flex-wrap gap-[22px]">
           <Link className="transition-colors hover:text-white" to="/docs">
             Docs

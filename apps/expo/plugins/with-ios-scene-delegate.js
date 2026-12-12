@@ -40,7 +40,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       route(context, through: appDelegate)
     }
 
-    // A universal link that launched the app (an invite's https://hark.fyi/join/… link).
+    // A universal link that launched the app (an invite's https://pagewell.xyz/join/… link).
     for activity in connectionOptions.userActivities {
       continueActivity(activity, through: appDelegate)
     }
@@ -123,10 +123,10 @@ module.exports = function withIosSceneDelegate(config) {
         "internal import Expo\ninternal import ExpoWidgets\n",
       );
     }
-    if (!mod.modResults.contents.includes("HarkLiveActivityTokenRegistrar.start()")) {
+    if (!mod.modResults.contents.includes("PagewellLiveActivityTokenRegistrar.start()")) {
       mod.modResults.contents = mod.modResults.contents.replace(
         "    reactNativeFactory = factory\n",
-        "    reactNativeFactory = factory\n\n    HarkLiveActivityTokenRegistrar.start()\n",
+        "    reactNativeFactory = factory\n\n    PagewellLiveActivityTokenRegistrar.start()\n",
       );
     }
     mod.modResults.contents = mod.modResults.contents.replace(

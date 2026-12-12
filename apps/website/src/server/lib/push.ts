@@ -4,21 +4,21 @@ import {
   type AlarmUrgency,
   type AskKind,
   type AskPriority,
-  HARK_APPROVAL_CATEGORY_ID,
-  HARK_PAGE_CATEGORY_ID,
-  HARK_PAGE_SOUND,
-  HARK_REPLY_CATEGORY_ID,
-  HARK_YES_NO_CATEGORY_ID,
   type InteractionClosedPushData,
   type InteractionKind,
   type InteractionPushData,
   type NotificationWithdrawalPushData,
   type OncallPagePushData,
+  PAGEWELL_ALARM_CATEGORY_ID,
+  PAGEWELL_APPROVAL_CATEGORY_ID,
+  PAGEWELL_PAGE_CATEGORY_ID,
+  PAGEWELL_PAGE_SOUND,
+  PAGEWELL_REPLY_CATEGORY_ID,
+  PAGEWELL_YES_NO_CATEGORY_ID,
   PUSH_SCHEMA_VERSION,
   type PushData,
-  SIDETONE_ALARM_CATEGORY_ID,
   type WebhookRequest,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { Expo, type ExpoPushMessage, type ExpoPushTicket } from "expo-server-sdk";
 import { env } from "../env";
 import { fitPushMessage } from "./push-preview";
@@ -65,20 +65,19 @@ export interface BuildPushInput {
   resolved: ResolvedNotification;
 }
 
-const WELCOME_AVATAR_URL =
-  "https://pbs.twimg.com/profile_images/2070959207273082880/HZoVBuA2_400x400.jpg";
+const WELCOME_AVATAR_URL = "https://pagewell.xyz/icon-512.png";
 const WELCOME_MESSAGES = [
   {
-    body: "hey! my name is ryan and I made sidetone!",
-    url: "https://x.com/ryanvogel",
+    body: "welcome to pagewell!",
+    url: "https://pagewell.xyz",
   },
   {
     body: "easily send notifications via a webhook",
-    url: "https://sidetone.page",
+    url: "https://pagewell.xyz",
   },
   {
     body: "get started here (click me)",
-    url: "https://sidetone.page",
+    url: "https://pagewell.xyz",
   },
 ] as const;
 
@@ -86,17 +85,17 @@ export function buildWelcomePushMessages(to: string): ExpoPushMessage[] {
   return WELCOME_MESSAGES.map((message, index) => {
     const data: PushData = {
       v: PUSH_SCHEMA_VERSION,
-      eventId: `hark-welcome-${index + 1}`,
-      serviceId: "hark-welcome",
-      sourceId: "ryan",
-      sourceName: "Ryan",
+      eventId: `pagewell-welcome-${index + 1}`,
+      serviceId: "pagewell-welcome",
+      sourceId: "pagewell",
+      sourceName: "Pagewell",
       avatarUrl: WELCOME_AVATAR_URL,
       url: message.url,
-      conversationId: "hark-welcome-ryan",
+      conversationId: "pagewell-welcome",
     };
     return {
       to,
-      title: "Ryan",
+      title: "Pagewell",
       body: message.body,
       priority: "high",
       mutableContent: true,
@@ -116,7 +115,7 @@ export function buildPushMessages(input: BuildPushInput): ExpoPushMessage[] {
     sourceName: resolved.title,
     ...(resolved.imageUrl ? { avatarUrl: resolved.imageUrl } : {}),
     ...(resolved.url ? { url: resolved.url } : {}),
-    conversationId: `hark-${conversationKey ?? serviceId}`,
+    conversationId: `pagewell-${conversationKey ?? serviceId}`,
     ...(projectId ? { projectId } : {}),
     ...(appId ? { appId } : {}),
   };
@@ -169,17 +168,17 @@ export interface BuildInteractionPushInput {
 export function buildInteractionPushMessages(input: BuildInteractionPushInput): ExpoPushMessage[] {
   const categoryId =
     input.kind === "approval"
-      ? HARK_APPROVAL_CATEGORY_ID
+      ? PAGEWELL_APPROVAL_CATEGORY_ID
       : input.kind === "yes_no"
-        ? HARK_YES_NO_CATEGORY_ID
-        : HARK_REPLY_CATEGORY_ID;
+        ? PAGEWELL_YES_NO_CATEGORY_ID
+        : PAGEWELL_REPLY_CATEGORY_ID;
   const data: InteractionPushData = {
     v: PUSH_SCHEMA_VERSION,
     interactionId: input.interactionId,
     ...(input.eventId ? { eventId: input.eventId } : {}),
     interactionKind: input.kind,
     sourceName: input.title,
-    conversationId: `hark-interaction-${input.interactionId}`,
+    conversationId: `pagewell-interaction-${input.interactionId}`,
     categoryId,
     actionDigest: input.actionDigest,
     ...(input.responseToken ? { responseToken: input.responseToken } : {}),
@@ -232,15 +231,15 @@ export function askCategoryId(input: {
   secondaryLabel: string | null;
   hasDetails: boolean;
 }):
-  | typeof HARK_APPROVAL_CATEGORY_ID
-  | typeof HARK_YES_NO_CATEGORY_ID
-  | typeof HARK_REPLY_CATEGORY_ID
+  | typeof PAGEWELL_APPROVAL_CATEGORY_ID
+  | typeof PAGEWELL_YES_NO_CATEGORY_ID
+  | typeof PAGEWELL_REPLY_CATEGORY_ID
   | null {
   if (input.hasDetails) return null;
   const labelled = input.primaryLabel !== null || input.secondaryLabel !== null;
-  if (input.kind === "approval" && !labelled) return HARK_APPROVAL_CATEGORY_ID;
-  if (input.kind === "yes_no" && !labelled) return HARK_YES_NO_CATEGORY_ID;
-  return HARK_REPLY_CATEGORY_ID;
+  if (input.kind === "approval" && !labelled) return PAGEWELL_APPROVAL_CATEGORY_ID;
+  if (input.kind === "yes_no" && !labelled) return PAGEWELL_YES_NO_CATEGORY_ID;
+  return PAGEWELL_REPLY_CATEGORY_ID;
 }
 
 /**
@@ -263,8 +262,8 @@ export function buildAskPushMessages(input: BuildAskPushInput): ExpoPushMessage[
     interactionKind: input.kind,
     sourceName: input.title,
     conversationId: input.sessionId
-      ? `hark-ask-session-${input.sessionId}`
-      : `hark-interaction-${input.interactionId}`,
+      ? `pagewell-ask-session-${input.sessionId}`
+      : `pagewell-interaction-${input.interactionId}`,
     ...(categoryId ? { categoryId } : {}),
     actionDigest: input.actionDigest,
     ...(input.imageUrl ? { avatarUrl: input.imageUrl } : {}),
@@ -307,7 +306,7 @@ export interface PageTarget {
   token: string;
   /** The device reported that its user allowed Critical Alerts. */
   critical: boolean;
-  /** Bundled `.caf` filename for high-urgency alerts (defaults to `HARK_PAGE_SOUND`). */
+  /** Bundled `.caf` filename for high-urgency alerts (defaults to `PAGEWELL_PAGE_SOUND`). */
   sound?: string;
   /** Volume (`0.2`–`1`) for iOS Critical Alerts (defaults to `1`). */
   criticalVolume?: number;
@@ -335,7 +334,7 @@ export interface BuildPagePushInput {
  * sound. Kept well under the 64-byte APNs limit.
  */
 export function pageCollapseId(pageId: string): string {
-  return `hark-page-${pageId}`.slice(0, 64);
+  return `pagewell-page-${pageId}`.slice(0, 64);
 }
 
 /**
@@ -350,20 +349,20 @@ export function buildPagePushMessages(input: BuildPagePushInput): ExpoPushMessag
     pageId: input.pageId,
     teamId: input.teamId,
     groupName: input.groupName,
-    categoryId: HARK_PAGE_CATEGORY_ID,
+    categoryId: PAGEWELL_PAGE_CATEGORY_ID,
     ...(input.responseToken ? { responseToken: input.responseToken } : {}),
     ...(input.url ? { url: input.url } : {}),
     ...(input.appId ? { appId: input.appId } : {}),
     ...(input.ring ? { ring: input.ring } : {}),
   };
   return input.to.map((target) => {
-    const soundName = target.sound || HARK_PAGE_SOUND;
+    const soundName = target.sound || PAGEWELL_PAGE_SOUND;
     const volume = Math.min(1, Math.max(0.2, target.criticalVolume ?? 1));
     return fitPushMessage({
       to: target.token,
       title: input.title,
       body: input.body,
-      categoryId: HARK_PAGE_CATEGORY_ID,
+      categoryId: PAGEWELL_PAGE_CATEGORY_ID,
       priority: "high",
       ...(input.urgency === "low"
         ? { sound: "default", interruptionLevel: "active" as const }
@@ -426,7 +425,7 @@ export interface BuildAlarmPushInput {
  * the alert on screen instead of stacking. Kept under the 64-byte APNs cap.
  */
 export function alarmCollapseId(alarmId: string): string {
-  return `sidetone-alarm-${alarmId}`.slice(0, 64);
+  return `pagewell-alarm-${alarmId}`.slice(0, 64);
 }
 
 /**
@@ -438,7 +437,7 @@ export function buildAlarmPushMessages(input: BuildAlarmPushInput): ExpoPushMess
   const data: AlarmPushData = {
     v: PUSH_SCHEMA_VERSION,
     alarmId: input.alarmId,
-    categoryId: SIDETONE_ALARM_CATEGORY_ID,
+    categoryId: PAGEWELL_ALARM_CATEGORY_ID,
     ...(input.responseToken ? { responseToken: input.responseToken } : {}),
     ...(input.url ? { url: input.url } : {}),
     ...(input.ring !== undefined ? { ring: input.ring } : {}),
@@ -447,7 +446,7 @@ export function buildAlarmPushMessages(input: BuildAlarmPushInput): ExpoPushMess
     urgency: input.urgency,
   };
   return input.to.map((target) => {
-    const soundName = target.sound || HARK_PAGE_SOUND;
+    const soundName = target.sound || PAGEWELL_PAGE_SOUND;
     const volume = Math.min(1, Math.max(0.2, target.criticalVolume ?? 1));
     const delivery =
       input.urgency === "active"
@@ -464,7 +463,7 @@ export function buildAlarmPushMessages(input: BuildAlarmPushInput): ExpoPushMess
       to: target.token,
       title: input.title,
       body: input.body,
-      categoryId: SIDETONE_ALARM_CATEGORY_ID,
+      categoryId: PAGEWELL_ALARM_CATEGORY_ID,
       priority: "high",
       ...delivery,
       collapseId: alarmCollapseId(input.alarmId),

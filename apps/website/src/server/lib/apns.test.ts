@@ -8,7 +8,7 @@ const transport = vi.hoisted(() => ({
     APNS_KEY_ID: "KEY123",
     APPLE_TEAM_ID: "TEAM123",
     APNS_PRIVATE_KEY: "",
-    APNS_BUNDLE_ID: "ceo.ryan.hark",
+    APNS_BUNDLE_ID: "xyz.pagewell.app",
     LEGACY_APNS_BUNDLE_IDS: undefined as string | undefined,
     APNS_ENVIRONMENT: "sandbox" as const,
   },
@@ -72,10 +72,10 @@ describe("APNs provider authentication", () => {
   it("selects the correct host, topic, push type, and priority", () => {
     expect(apnsHost("sandbox")).toBe("https://api.sandbox.push.apple.com");
     expect(apnsHost("production")).toBe("https://api.push.apple.com");
-    expect(liveActivityHeaders({ bundleId: "ceo.ryan.hark" }, "abc", "jwt", 5)).toMatchObject({
+    expect(liveActivityHeaders({ bundleId: "xyz.pagewell.app" }, "abc", "jwt", 5)).toMatchObject({
       ":path": "/3/device/abc",
       "apns-push-type": "liveactivity",
-      "apns-topic": "ceo.ryan.hark.push-type.liveactivity",
+      "apns-topic": "xyz.pagewell.app.push-type.liveactivity",
       "apns-priority": "5",
     });
   });
@@ -93,7 +93,7 @@ describe("Live Activity APNs payloads", () => {
       aps: {
         timestamp: 100,
         event: "start",
-        "content-state": { name: "HarkAgentActivity", props: JSON.stringify(props) },
+        "content-state": { name: "PagewellAgentActivity", props: JSON.stringify(props) },
         "attributes-type": "LiveActivityAttributes",
         attributes: {},
         alert: { title: "Release", body: "Building" },
@@ -105,7 +105,7 @@ describe("Live Activity APNs payloads", () => {
 
   it("includes background token registration attributes on remote starts", () => {
     const attributes = {
-      tokenRegistrationURL: "https://hark.example/api/live-activity/update-token",
+      tokenRegistrationURL: "https://pagewell.example/api/live-activity/update-token",
       tokenRegistrationToken: "x".repeat(43),
       deliveryId: "lad_1",
     };
@@ -204,8 +204,8 @@ describe("Live Activity APNs payloads", () => {
 
     const prevPrimary = transport.env.APNS_BUNDLE_ID;
     const prevLegacy = transport.env.LEGACY_APNS_BUNDLE_IDS;
-    transport.env.APNS_BUNDLE_ID = "page.sidetone.app";
-    transport.env.LEGACY_APNS_BUNDLE_IDS = "ceo.ryan.hark";
+    transport.env.APNS_BUNDLE_ID = "xyz.pagewell.app";
+    transport.env.LEGACY_APNS_BUNDLE_IDS = "xyz.pagewell.app";
     try {
       await sendLiveActivityPush(
         "aa".repeat(32),
@@ -219,10 +219,10 @@ describe("Live Activity APNs payloads", () => {
         "sandbox",
         { event: "update", props, timestamp: 100 },
         10,
-        "page.sidetone.app",
+        "xyz.pagewell.app",
       );
-      expect(capturedHeaders[0]?.["apns-topic"]).toBe("ceo.ryan.hark.push-type.liveactivity");
-      expect(capturedHeaders[1]?.["apns-topic"]).toBe("page.sidetone.app.push-type.liveactivity");
+      expect(capturedHeaders[0]?.["apns-topic"]).toBe("xyz.pagewell.app.push-type.liveactivity");
+      expect(capturedHeaders[1]?.["apns-topic"]).toBe("xyz.pagewell.app.push-type.liveactivity");
     } finally {
       transport.env.APNS_BUNDLE_ID = prevPrimary;
       transport.env.LEGACY_APNS_BUNDLE_IDS = prevLegacy;

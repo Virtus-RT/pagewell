@@ -23,7 +23,7 @@ export function Inlines({ source }: { source: string }) {
       );
     } else if (node.kind === "link") {
       nodes.push(
-        <a className="hark-link" href={node.href} key={offset}>
+        <a className="pagewell-link" href={node.href} key={offset}>
           {node.text}
         </a>,
       );

@@ -1,4 +1,4 @@
-import type { AskContextDto } from "@hark/contracts";
+import type { AskContextDto } from "@pagewell/contracts";
 import { type SFSymbol, SymbolView } from "expo-symbols";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { sessionDetails } from "../../lib/asks";
@@ -16,10 +16,10 @@ import { colors, metrics, space } from "../../ui/tokens";
 
 /**
  * The session that asked. Who asks is the token's name (`sourceName`), the
- * one thing Hark verified, so it leads in ink. What the agent reported about
+ * one thing Pagewell verified, so it leads in ink. What the agent reported about
  * its session (title, repo · branch · model · machine, directory) follows as
  * quieter, unverified detail: plain text, cut to a few lines (whole at
- * accessibility sizes, where a cut line left a hole), never drawn like Hark's
+ * accessibility sizes, where a cut line left a hole), never drawn like Pagewell's
  * own chrome.
  */
 export function SessionRow({
@@ -97,7 +97,7 @@ export function hasSessionMeta(context: AskContextDto | null): boolean {
 
 /**
  * Everything the agent reported about its session, one line each, for the
- * Session Details alert. Unverified detail: plain words, never Hark chrome.
+ * Session Details alert. Unverified detail: plain words, never Pagewell chrome.
  */
 export function sessionDetailLines(context: AskContextDto, sourceName: string): string[] {
   const parts: [string, string | null][] = [

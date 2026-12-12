@@ -9,8 +9,8 @@ export interface AppIconOption {
 
 export const appIconOptions: readonly AppIconOption[] = [
   {
-    id: "green",
-    label: "Green",
+    id: "paper",
+    label: "Paper",
     alternateName: null,
     image: require("../../assets/icon.png"),
   },
@@ -71,5 +71,5 @@ export const appIconOptions: readonly AppIconOption[] = [
 ];
 
 export function appIconLabel(alternateName: string | null): string {
-  return appIconOptions.find((option) => option.alternateName === alternateName)?.label ?? "Green";
+  return appIconOptions.find((option) => option.alternateName === alternateName)?.label ?? "Paper";
 }

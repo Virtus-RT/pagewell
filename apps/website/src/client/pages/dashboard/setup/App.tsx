@@ -1,4 +1,4 @@
-import { APP_NAME_MAX_CHARS, type AppDto } from "@hark/contracts";
+import { APP_NAME_MAX_CHARS, type AppDto } from "@pagewell/contracts";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
@@ -38,7 +38,7 @@ function justAdded(app: AppDto): boolean {
 
 /**
  * `/dashboard/setup/app`: put a web app on the iPhone. Step one takes an
- * address and shows the name and icon Sidetone read from the site; step two
+ * address and shows the name and icon Pagewell read from the site; step two
  * waits for the app to be opened on the iPhone.
  */
 export function AppRecipe() {
@@ -59,7 +59,7 @@ export function AppRecipe() {
 
   return (
     <RecipePage
-      description="Any web page becomes an app in Sidetone: it opens on your iPhone already signed in as you, with no login screen to build."
+      description="Any web page becomes an app in Pagewell: it opens on your iPhone already signed in as you, with no login screen to build."
       title="Add an app"
     >
       <PhoneStrip quietWhenReady />
@@ -74,7 +74,7 @@ export function AppRecipe() {
               key: "add",
               title: "Add your app",
               done: Boolean(app),
-              summary: "Paste its address. Sidetone reads its name and icon from the site.",
+              summary: "Paste its address. Pagewell reads its name and icon from the site.",
               result: app ? (
                 <AddedResult
                   app={app}
@@ -95,7 +95,7 @@ export function AppRecipe() {
               key: "open",
               title: "Open it on your iPhone",
               done: Boolean(opened),
-              summary: "The first time, Sidetone asks whether to sign you in to it.",
+              summary: "The first time, Pagewell asks whether to sign you in to it.",
               result: opened ? `Opened ${relativeTime(opened)}, signed in as you.` : null,
               content: app ? (
                 <div>
@@ -104,11 +104,11 @@ export function AppRecipe() {
                       <>
                         Your iPhone just got a notification:{" "}
                         <span className="font-medium text-fg">“{app.name} is ready”</span>. Tap it
-                        to open the app in Sidetone, and approve sign-in when it asks.
+                        to open the app in Pagewell, and approve sign-in when it asks.
                       </>
                     ) : (
                       <>
-                        Open Sidetone on your iPhone, go to Apps and tap{" "}
+                        Open Pagewell on your iPhone, go to Apps and tap{" "}
                         <span className="font-medium text-fg">{app.name}</span>. Approve sign-in
                         when it asks.
                       </>
@@ -116,7 +116,7 @@ export function AppRecipe() {
                   </p>
                   {hasPhone && justAdded(app) ? (
                     <p className="mt-1.5 text-small text-fg-muted">
-                      No notification? Open Sidetone, go to Apps and tap {app.name}.
+                      No notification? Open Pagewell, go to Apps and tap {app.name}.
                     </p>
                   ) : null}
                   <Listening className="mt-4">Waiting for you to open {app.name}…</Listening>
@@ -142,14 +142,14 @@ export function AppRecipe() {
       ) : null}
 
       <AskAgent
-        note="No app yet? An agent with the Sidetone skill can build one and add it in one go."
-        prompt="Make me a small web page that shows the status of my deploys and add it to Sidetone as an app, so it opens signed in on my iPhone."
+        note="No app yet? An agent with the Pagewell skill can build one and add it in one go."
+        prompt="Make me a small web page that shows the status of my deploys and add it to Pagewell as an app, so it opens signed in on my iPhone."
       />
     </RecipePage>
   );
 }
 
-/** An address Sidetone accepts for an app: https, or http on this computer. */
+/** An address Pagewell accepts for an app: https, or http on this computer. */
 function isAppUrl(value: string): boolean {
   try {
     const url = new URL(value);
@@ -171,7 +171,7 @@ type Lookup =
   | { state: "failed"; url: string; message: string };
 
 /**
- * Step one. Paste an address and Sidetone reads the site's own name and icon
+ * Step one. Paste an address and Pagewell reads the site's own name and icon
  * (`POST /api/apps/preview`); both can be changed before "Add" creates the
  * app (`POST /api/apps`), which also sends the iPhone a notification to open
  * it from.
@@ -191,7 +191,7 @@ function AddApp({ onAdded }: { onAdded: (app: AppDto) => void }) {
     setLookup({ state: "idle" });
     if (!valid) return;
     let cancelled = false;
-    // Wait for a pause in typing: every lookup makes Sidetone fetch the page.
+    // Wait for a pause in typing: every lookup makes Pagewell fetch the page.
     const timer = window.setTimeout(() => {
       setLookup({ state: "looking", url: trimmed });
       api.previewApp(trimmed).then(
@@ -206,7 +206,7 @@ function AddApp({ onAdded }: { onAdded: (app: AppDto) => void }) {
             message:
               err instanceof ApiRequestError && err.status === 429
                 ? "That's a lot of lookups in a minute. Name it yourself, or try again shortly."
-                : "Sidetone couldn't read that page. You can still add it under your own name.",
+                : "Pagewell couldn't read that page. You can still add it under your own name.",
           });
         },
       );
@@ -286,8 +286,8 @@ function AddApp({ onAdded }: { onAdded: (app: AppDto) => void }) {
                   : activeLookup.state === "found"
                     ? siteName
                       ? siteIcon
-                        ? "Sidetone read the name and icon from the site. Change either if you like."
-                        : "Sidetone read the name from the site. It has no icon Sidetone can use."
+                        ? "Pagewell read the name and icon from the site. Change either if you like."
+                        : "Pagewell read the name from the site. It has no icon Pagewell can use."
                       : "The site doesn't name itself, so this name is from its address."
                     : "Reading the site's name and icon…"}
               </p>
@@ -327,7 +327,7 @@ function AddApp({ onAdded }: { onAdded: (app: AppDto) => void }) {
         <p className="mt-3 text-small text-fg-muted">
           {/^http:\/\//i.test(trimmed)
             ? "An app needs an https address, so it can be opened safely on your iPhone."
-            : "Paste the address and Sidetone reads the app's name and icon from the site."}
+            : "Paste the address and Pagewell reads the app's name and icon from the site."}
         </p>
       )}
       <ErrorText>{error}</ErrorText>

@@ -1,14 +1,14 @@
 import {
   type AlarmDto,
-  HARK_APPROVE_ACTION_ID,
-  HARK_DENY_ACTION_ID,
-  HARK_NO_ACTION_ID,
-  HARK_REPLY_ACTION_ID,
-  HARK_YES_ACTION_ID,
   type InboxInteractionDto,
   type InboxLiveActivityDto,
   type InboxProjectSummaryDto,
-} from "@hark/contracts";
+  PAGEWELL_APPROVE_ACTION_ID,
+  PAGEWELL_DENY_ACTION_ID,
+  PAGEWELL_NO_ACTION_ID,
+  PAGEWELL_REPLY_ACTION_ID,
+  PAGEWELL_YES_ACTION_ID,
+} from "@pagewell/contracts";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import {
@@ -95,11 +95,11 @@ const ARRIVAL_GUARD_MS = 1_000;
 const LIST_CHANGE_MS = 300;
 /** The notification actions that answer a request, as the Inbox words them. */
 const PUSH_ANSWERS: Record<string, RequestAnswer> = {
-  [HARK_APPROVE_ACTION_ID]: "approve",
-  [HARK_DENY_ACTION_ID]: "deny",
-  [HARK_YES_ACTION_ID]: "yes",
-  [HARK_NO_ACTION_ID]: "no",
-  [HARK_REPLY_ACTION_ID]: "reply",
+  [PAGEWELL_APPROVE_ACTION_ID]: "approve",
+  [PAGEWELL_DENY_ACTION_ID]: "deny",
+  [PAGEWELL_YES_ACTION_ID]: "yes",
+  [PAGEWELL_NO_ACTION_ID]: "no",
+  [PAGEWELL_REPLY_ACTION_ID]: "reply",
 };
 
 interface Summary {

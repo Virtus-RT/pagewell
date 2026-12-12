@@ -5,7 +5,7 @@ vi.mock("react-native", () => ({
   Alert: { alert: vi.fn() },
 }));
 
-import type { AskAttachmentDto } from "@hark/contracts";
+import type { AskAttachmentDto } from "@pagewell/contracts";
 import { attachmentFileName, selectionForLabels, sendLabel, sendWords } from "./asks";
 import {
   compositeIdForPushEvent,
@@ -118,15 +118,15 @@ describe("openTopLevelDestination", () => {
     expect(await openTopLevelDestination("javascript:alert(1)", { openUrl, confirm })).toBe(false);
   });
 
-  it("drops links back into Hark or the dev launcher without asking", async () => {
+  it("drops links back into Pagewell or the dev launcher without asking", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const openUrl = vi.fn(async () => undefined);
     const confirm = vi.fn(async () => true);
     for (const url of [
-      "hark://web/app_12345678",
-      "HARK://join/abc",
-      "ceo.ryan.hark://x",
-      "exp+hark://expo-development-client/?url=http://10.0.0.1:8081",
+      "pagewell://web/app_12345678",
+      "PAGEWELL://join/abc",
+      "xyz.pagewell.app://x",
+      "exp+pagewell://expo-development-client/?url=http://10.0.0.1:8081",
       "exp://10.0.0.1:8081",
       "exps://example.com",
       "https://expo-development-client/?url=x",
@@ -163,7 +163,7 @@ describe("compositeIdForPushEvent", () => {
   it("maps agent notification IDs and webhook event IDs to their origins", () => {
     expect(compositeIdForPushEvent("anot_abc123")).toBe("notification:anot_abc123");
     expect(compositeIdForPushEvent("evt_abc123")).toBe("event:evt_abc123");
-    expect(compositeIdForPushEvent("hark-welcome-1")).toBe("event:hark-welcome-1");
+    expect(compositeIdForPushEvent("pagewell-welcome-1")).toBe("event:pagewell-welcome-1");
   });
 });
 
@@ -213,7 +213,7 @@ describe("markdownBlocks", () => {
     for (const source of [
       "[run](javascript:alert(1))",
       "[file](file:///etc/passwd)",
-      "[back in](hark://web/app_12345678)",
+      "[back in](pagewell://web/app_12345678)",
       "[dev](exp://10.0.0.1:8081)",
     ]) {
       const spans = paragraph(source);

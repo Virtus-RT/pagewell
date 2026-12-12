@@ -2,24 +2,24 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
-    <loc>https://sidetone.page/</loc>
+    <loc>https://pagewell.xyz/</loc>
     <video:video>
-      <video:thumbnail_loc>https://sidetone.page/notifications-demo-poster.jpg</video:thumbnail_loc>
-      <video:title>Sidetone iPhone notification demo</video:title>
-      <video:description>A demonstration of Sidetone delivering project notifications to an iPhone.</video:description>
-      <video:content_loc>https://sidetone.page/notifications-demo.mp4</video:content_loc>
+      <video:thumbnail_loc>https://pagewell.xyz/notifications-demo-poster.jpg</video:thumbnail_loc>
+      <video:title>Pagewell iPhone notification demo</video:title>
+      <video:description>A demonstration of Pagewell delivering project notifications to an iPhone.</video:description>
+      <video:content_loc>https://pagewell.xyz/notifications-demo.mp4</video:content_loc>
     </video:video>
   </url>
   <url>
-    <loc>https://sidetone.page/docs</loc>
+    <loc>https://pagewell.xyz/docs</loc>
   </url>
   <url>
-    <loc>https://sidetone.page/a/launched</loc>
+    <loc>https://pagewell.xyz/a/launched</loc>
   </url>
   <url>
-    <loc>https://sidetone.page/privacy</loc>
+    <loc>https://pagewell.xyz/privacy</loc>
   </url>
   <url>
-    <loc>https://sidetone.page/terms</loc>
+    <loc>https://pagewell.xyz/terms</loc>
   </url>
 </urlset>

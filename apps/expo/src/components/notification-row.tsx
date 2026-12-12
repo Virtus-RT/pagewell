@@ -1,4 +1,4 @@
-import type { InboxNotificationSummaryDto } from "@hark/contracts";
+import type { InboxNotificationSummaryDto } from "@pagewell/contracts";
 import { SymbolView } from "expo-symbols";
 import { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
@@ -59,7 +59,7 @@ export const NotificationRow = memo(function NotificationRow({
   // One object, never an array: `Link asChild` merges the child's style.
   const rowStyle = useMemo(() => ({ ...row, paddingHorizontal: margin }), [margin]);
   const fontScale = useFontScale();
-  // "Hark ops" under every row of the Hark ops project says nothing; the
+  // "Pagewell ops" under every row of the Pagewell ops project says nothing; the
   // source shows only when it differs from the project (or there is none).
   const showSource =
     !item.projectName || item.projectName.toLowerCase() !== item.sourceName.toLowerCase();

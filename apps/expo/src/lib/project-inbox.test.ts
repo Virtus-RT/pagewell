@@ -1,4 +1,4 @@
-import type { InboxNotificationSummaryDto, InboxProjectSummaryDto } from "@hark/contracts";
+import type { InboxNotificationSummaryDto, InboxProjectSummaryDto } from "@pagewell/contracts";
 import { describe, expect, it } from "vitest";
 import {
   canMarkAllRead,

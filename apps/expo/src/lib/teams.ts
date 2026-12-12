@@ -1,16 +1,16 @@
 import {
   type AppDto,
-  HARK_PAGE_CATEGORY_ID,
   type OncallGroupDto,
   type OncallPageDto,
   type OncallPageEventDto,
   type OncallShiftDto,
   oncallPageClaimedPushDataSchema,
   oncallPagePushDataSchema,
+  PAGEWELL_PAGE_CATEGORY_ID,
   type TeamDto,
   type TeamRole,
   type TeamSummaryDto,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { ApiError } from "./api-error";
 import { formatTimeUntil } from "./dates";
 
@@ -184,7 +184,7 @@ export function escalationPolicySummary(
   return summary;
 }
 
-/** Pulls the join code out of `sidetone://join/<code>`, `hark://join/<code>`, or `https://…/join/<code>`. */
+/** Pulls the join code out of `pagewell://join/<code>` or `https://…/join/<code>`. */
 export function joinCodeFromUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
   let url: URL;
@@ -193,9 +193,9 @@ export function joinCodeFromUrl(value: unknown): string | null {
   } catch {
     return null;
   }
-  // `hark://join/abc` parses with host "join"; web links carry it in the path.
+  // `pagewell://join/abc` parses with host "join"; web links carry it in the path.
   const segments =
-    url.protocol === "hark:" || url.protocol === "sidetone:"
+    url.protocol === "pagewell:"
       ? [url.host, ...url.pathname.split("/")].filter(Boolean)
       : url.protocol === "https:"
         ? url.pathname.split("/").filter(Boolean)
@@ -205,22 +205,16 @@ export function joinCodeFromUrl(value: unknown): string | null {
   return /^[A-Za-z0-9_-]{4,128}$/.test(code) ? code : null;
 }
 
-/** Hosts whose `/join/<code>` links are Sidetone invites: the site, its `www`, and legacy domains. */
-const INVITE_HOSTS = new Set([
-  "sidetone.page",
-  "www.sidetone.page",
-  "hark.fyi",
-  "www.hark.fyi",
-  "hark.ryan.ceo",
-]);
+/** Hosts whose `/join/<code>` links are Pagewell invites. */
+const INVITE_HOSTS = new Set(["pagewell.xyz", "www.pagewell.xyz"]);
 
 /**
- * `hark://join/<code>` for an invite's web link (`https://sidetone.page/join/<code>`),
+ * `pagewell://join/<code>` for an invite's web link (`https://pagewell.xyz/join/<code>`),
  * else `null`. Web links reach the app as universal links (builds with
- * `HARK_ASSOCIATED_DOMAINS=1`) and, in every build, from the invite page's
+ * `PAGEWELL_ASSOCIATED_DOMAINS=1`) and, in every build, from the invite page's
  * Smart App Banner, whose Open hands the app its `app-argument` after an
  * install. Turning them into the app's own link means they take exactly the
- * path `hark://join/<code>` takes, signed in or not.
+ * path `pagewell://join/<code>` takes, signed in or not.
  */
 export function appLinkForInvite(url: string): string | null {
   let parsed: URL;
@@ -233,7 +227,7 @@ export function appLinkForInvite(url: string): string | null {
     return null;
   }
   const code = joinCodeFromUrl(url);
-  return code ? `hark://join/${code}` : null;
+  return code ? `pagewell://join/${code}` : null;
 }
 
 export interface PagePush {
@@ -241,10 +235,10 @@ export interface PagePush {
   responseToken?: string;
 }
 
-/** Recognizes an on-call page push (category HARK_PAGE_V1). */
+/** Recognizes an on-call page push (category PAGEWELL_PAGE_V1). */
 export function pagePushData(data: unknown): PagePush | null {
   if (typeof data !== "object" || data === null) return null;
-  if ((data as { categoryId?: unknown }).categoryId !== HARK_PAGE_CATEGORY_ID) return null;
+  if ((data as { categoryId?: unknown }).categoryId !== PAGEWELL_PAGE_CATEGORY_ID) return null;
   const parsed = oncallPagePushDataSchema.safeParse(data);
   if (!parsed.success) return null;
   return {
@@ -260,7 +254,7 @@ export function claimedPageId(candidate: unknown): string | null {
 }
 
 /** SecureStore key holding an invite code opened while signed out. */
-export const PENDING_JOIN_CODE_KEY = "hark.team.pendingJoinCode";
+export const PENDING_JOIN_CODE_KEY = "pagewell.team.pendingJoinCode";
 
 type PageClaimedListener = (pageId: string) => void;
 const pageClaimedListeners = new Set<PageClaimedListener>();

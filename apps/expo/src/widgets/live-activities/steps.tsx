@@ -10,15 +10,15 @@ import {
   padding,
 } from "@expo/ui/swift-ui/modifiers";
 import type { LiveActivityLayout } from "expo-widgets";
-import type { HarkLiveActivityEnvironment, HarkLiveActivityProps } from "./types";
+import type { PagewellLiveActivityEnvironment, PagewellLiveActivityProps } from "./types";
 
 export function StepsLiveActivityStyle(
-  props: HarkLiveActivityProps,
-  _environment: HarkLiveActivityEnvironment,
+  props: PagewellLiveActivityProps,
+  _environment: PagewellLiveActivityEnvironment,
   standard: LiveActivityLayout,
 ): LiveActivityLayout {
   "widget";
-  const accent = props.accentColor ?? "#5ED8B7";
+  const accent = props.accentColor ?? "#EB5E42";
   const primary = "#F4FBF9";
   const secondary = "#B8C9C4";
   const track = "#FFFFFF29";

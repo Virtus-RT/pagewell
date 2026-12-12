@@ -8,9 +8,9 @@ import {
   type AlarmSnoozeMinutes,
   type AlarmUpdateInput,
   type AlarmUrgency,
-  HARK_PAGE_SOUND_CATALOG,
-  type HarkPageSound,
-} from "@hark/contracts";
+  PAGEWELL_PAGE_SOUND_CATALOG,
+  type PagewellPageSound,
+} from "@pagewell/contracts";
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { ErrorText, LIST_PANEL, SectionHeading } from "../../components/DashboardKit";
 import { AlarmsIcon } from "../../components/dashboard/AppFrame";
@@ -47,7 +47,7 @@ const TABS: { value: Tab; label: string }[] = [
 ];
 
 const REFRESH_MS = 15_000;
-const CLI_EXAMPLE = 'sidetone alarms create "Standup" --in 15m --repeat 2';
+const CLI_EXAMPLE = 'pagewell alarms create "Standup" --in 15m --repeat 2';
 const TITLE_MAX = 160;
 const BODY_MAX = 500;
 const KEY_MAX = 120;
@@ -64,11 +64,11 @@ const URGENCY_OPTIONS: { value: AlarmUrgency; label: string }[] = [
   { value: "active", label: "Standard" },
 ];
 
-const SOUND_LABEL = new Map(HARK_PAGE_SOUND_CATALOG.map((sound) => [sound.id, sound.label]));
+const SOUND_LABEL = new Map(PAGEWELL_PAGE_SOUND_CATALOG.map((sound) => [sound.id, sound.label]));
 
 const SOUND_OPTIONS = [
   { value: "", label: "Personal default" },
-  ...HARK_PAGE_SOUND_CATALOG.map((sound) => ({ value: sound.id, label: sound.label })),
+  ...PAGEWELL_PAGE_SOUND_CATALOG.map((sound) => ({ value: sound.id, label: sound.label })),
 ];
 
 const REPEAT_OPTIONS = [
@@ -224,7 +224,7 @@ export function AlarmsPage() {
   tabRef.current = tab;
 
   useEffect(() => {
-    document.title = "Alarms — Sidetone";
+    document.title = "Alarms — Pagewell";
   }, []);
 
   const load = useCallback(async (which: Tab) => {
@@ -333,13 +333,13 @@ export function AlarmsPage() {
         setNotice({
           id: alarm.id,
           message:
-            "No iPhone is signed in to Sidetone yet, so this alarm has nowhere to ring. Sign in on your iPhone to get it.",
+            "No iPhone is signed in to Pagewell yet, so this alarm has nowhere to ring. Sign in on your iPhone to get it.",
         });
       } else if (alarm.urgency === "critical" && created.critical === 0) {
         setNotice({
           id: alarm.id,
           message:
-            "None of your iPhones have Critical Alerts turned on yet. This alarm will ring as Time-sensitive until you allow Critical Alerts in Sidetone on your iPhone.",
+            "None of your iPhones have Critical Alerts turned on yet. This alarm will ring as Time-sensitive until you allow Critical Alerts in Pagewell on your iPhone.",
         });
       } else {
         setNotice(null);
@@ -662,7 +662,7 @@ interface FormState {
   body: string;
   url: string;
   urgency: AlarmUrgency;
-  sound: "" | HarkPageSound;
+  sound: "" | PagewellPageSound;
   repeat: string;
   maxRings: string;
   key: string;

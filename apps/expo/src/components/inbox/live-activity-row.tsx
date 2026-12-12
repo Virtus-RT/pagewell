@@ -1,4 +1,4 @@
-import type { InboxLiveActivityDto } from "@hark/contracts";
+import type { InboxLiveActivityDto } from "@pagewell/contracts";
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { spoken } from "../../ui/a11y";

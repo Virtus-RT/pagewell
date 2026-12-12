@@ -2,7 +2,7 @@ import {
   FEEDBACK_LIMIT_PER_DAY,
   FEEDBACK_LIMIT_PER_HOUR,
   feedbackCreateSchema,
-} from "@hark/contracts";
+} from "@pagewell/contracts";
 import { and, count, eq, gte } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
@@ -14,8 +14,8 @@ import { type AgentEnv, requireApiToken } from "../middleware";
 const HOUR_MS = 60 * 60 * 1000;
 
 /**
- * Bug reports and requests for the Hark team, sent by agents (MCP
- * `feedback_submit`, `sidetone feedback`). Any valid agent token may send;
+ * Bug reports and requests for the Pagewell team, sent by agents (MCP
+ * `feedback_submit`, `pagewell feedback`). Any valid agent token may send;
  * reports are stored and forwarded to the operator's phone.
  */
 export const feedbackAgentRoute = new Hono<AgentEnv>()
@@ -56,7 +56,7 @@ export const feedbackAgentRoute = new Hono<AgentEnv>()
     if (!row) {
       return c.json(
         {
-          error: `Feedback limit reached (${FEEDBACK_LIMIT_PER_HOUR} an hour, ${FEEDBACK_LIMIT_PER_DAY} a day). Email support@sidetone.page instead.`,
+          error: `Feedback limit reached (${FEEDBACK_LIMIT_PER_HOUR} an hour, ${FEEDBACK_LIMIT_PER_DAY} a day). Email support@pagewell.xyz instead.`,
           code: "rate_limited",
         },
         429,
@@ -69,7 +69,7 @@ export const feedbackAgentRoute = new Hono<AgentEnv>()
       .where(eq(user.id, token.userId))
       .get();
     void notifyOps({
-      title: `Sidetone ${row.kind} report`,
+      title: `Pagewell ${row.kind} report`,
       summary: row.message.slice(0, 200),
       body: [
         `From ${sender?.email ?? token.userId} via ${row.client ?? "an agent token"} (${row.id})`,
@@ -82,7 +82,7 @@ export const feedbackAgentRoute = new Hono<AgentEnv>()
     return c.json(
       {
         feedback: { id: row.id, kind: row.kind, createdAt: row.createdAt.toISOString() },
-        message: "Sent to the Sidetone team. Thanks!",
+        message: "Sent to the Pagewell team. Thanks!",
       },
       201,
     );

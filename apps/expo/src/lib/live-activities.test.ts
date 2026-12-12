@@ -20,7 +20,7 @@ vi.mock("react-native", () => ({
     },
   },
 }));
-vi.mock("../widgets/HarkAgentActivity", () => ({
+vi.mock("../widgets/PagewellAgentActivity", () => ({
   default: { getInstances: () => state.instances },
 }));
 vi.mock("./interactions", () => ({ DEVICE_ID_KEY: "device-id" }));

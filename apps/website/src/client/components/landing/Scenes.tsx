@@ -44,7 +44,7 @@ function ApproveNote({ note, step }: { note: NoteCopy; step: number }) {
   }
   const pressed = step === APPROVE_PRESSED;
   return (
-    <div className={`hark-ios-press ${pressed ? "is-pressed" : ""}`} key="question">
+    <div className={`pagewell-ios-press ${pressed ? "is-pressed" : ""}`} key="question">
       <PhoneNote avatar={note.avatar} body={note.body} title={note.title} />
       {pressed ? (
         <NoteActions
@@ -126,52 +126,52 @@ function NoteSwap({ id, children }: { id: string; children: ReactNode }) {
   return (
     <>
       {leaving ? (
-        <div aria-hidden="true" className="hark-note-leaving" key={`leaving-${leaving.id}`}>
+        <div aria-hidden="true" className="pagewell-note-leaving" key={`leaving-${leaving.id}`}>
           {leaving.node}
         </div>
       ) : null}
-      <div className="hark-note-slot" key={id}>
+      <div className="pagewell-note-slot" key={id}>
         {children}
       </div>
     </>
   );
 }
 
-/* Mini apps: tap your own app in Sidetone and it opens signed in. */
+/* Mini apps: tap your own app in Pagewell and it opens signed in. */
 
 const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 function WebApp({ app }: { app: AppCopy }) {
   const { chart } = app;
   return (
-    <div className="hark-webapp" style={{ "--app-theme": app.bg } as CSSProperties}>
-      <div className="hark-webapp-head">
-        <div className="hark-webapp-head-row">
-          <span className="hark-webapp-name">{app.name}</span>
-          <span className="hark-webapp-me">{app.signedInAs.charAt(0)}</span>
+    <div className="pagewell-webapp" style={{ "--app-theme": app.bg } as CSSProperties}>
+      <div className="pagewell-webapp-head">
+        <div className="pagewell-webapp-head-row">
+          <span className="pagewell-webapp-name">{app.name}</span>
+          <span className="pagewell-webapp-me">{app.signedInAs.charAt(0)}</span>
         </div>
-        <div className="hark-webapp-kicker">{app.kicker}</div>
-        <div className="hark-webapp-title">{app.headline}</div>
-        <div className="hark-webapp-pass">
-          <Check size={13} /> Signed in with Sidetone as {app.signedInAs}
+        <div className="pagewell-webapp-kicker">{app.kicker}</div>
+        <div className="pagewell-webapp-title">{app.headline}</div>
+        <div className="pagewell-webapp-pass">
+          <Check size={13} /> Signed in with Pagewell as {app.signedInAs}
         </div>
       </div>
-      <div className="hark-webapp-body">
-        <div className="hark-webapp-list">
+      <div className="pagewell-webapp-body">
+        <div className="pagewell-webapp-list">
           {app.rows.map((row) => (
-            <div className="hark-webapp-row" key={row.label}>
+            <div className="pagewell-webapp-row" key={row.label}>
               <span>{row.label}</span>
-              <span className="hark-webapp-muted">{row.value}</span>
+              <span className="pagewell-webapp-muted">{row.value}</span>
             </div>
           ))}
         </div>
         {chart ? (
-          <div className="hark-webapp-chart">
-            <div className="hark-webapp-chart-head">
+          <div className="pagewell-webapp-chart">
+            <div className="pagewell-webapp-chart-head">
               <span>{chart.label}</span>
-              <span className="hark-webapp-chart-delta">{chart.delta}</span>
+              <span className="pagewell-webapp-chart-delta">{chart.delta}</span>
             </div>
-            <div className="hark-webapp-bars">
+            <div className="pagewell-webapp-bars">
               {chart.values.map((value, index) => (
                 <span
                   className={index === chart.values.length - 1 ? "is-today" : ""}
@@ -186,20 +186,20 @@ function WebApp({ app }: { app: AppCopy }) {
           </div>
         ) : null}
         {app.latest ? (
-          <div className="hark-webapp-list">
-            <div className="hark-webapp-list-head">Latest orders</div>
+          <div className="pagewell-webapp-list">
+            <div className="pagewell-webapp-list-head">Latest orders</div>
             {app.latest.map((row) => (
-              <div className="hark-webapp-row" key={row.label}>
+              <div className="pagewell-webapp-row" key={row.label}>
                 <span>{row.label}</span>
-                <span className="hark-webapp-muted">{row.value}</span>
+                <span className="pagewell-webapp-muted">{row.value}</span>
               </div>
             ))}
           </div>
         ) : null}
       </div>
-      <div className="hark-webapp-hint">
+      <div className="pagewell-webapp-hint">
         <i />
-        Hold two fingers for Sidetone · swipe from the left edge to go back
+        Hold two fingers for Pagewell · swipe from the left edge to go back
       </div>
     </div>
   );
@@ -207,11 +207,11 @@ function WebApp({ app }: { app: AppCopy }) {
 
 /** Letter tiles for apps without an icon, the same colours the app picks. */
 const FALLBACK_TINTS = [
-  { bg: "#171713", fg: "#FAFAF9" },
-  { bg: "#E7F0ED", fg: "#035B49" },
+  { bg: "#141413", fg: "#FAF9F5" },
+  { bg: "#EB5E42", fg: "#1F1821" },
   { bg: "#2F55D4", fg: "#FFFFFF" },
-  { bg: "#F3C53C", fg: "#171713" },
-  { bg: "#E7E5E0", fg: "#171713" },
+  { bg: "#F3C53C", fg: "#141413" },
+  { bg: "#E6DFD8", fg: "#141413" },
 ] as const;
 
 function fallbackTint(name: string) {
@@ -274,18 +274,18 @@ function BellIcon() {
 const APP_TAP = 1;
 
 /**
- * Sidetone's own Apps screen, built from the app's styles (apps/expo/app/apps):
- * light paper, Inter Tight, the Sidetone mark, status rows, then your apps and
+ * Pagewell's own Apps screen, built from the app's styles (apps/expo/app/apps):
+ * light paper, Hanken Grotesk, the Pagewell mark, status rows, then your apps and
  * your team's apps as icon grids.
  */
 function AppScene({ app, step }: { app: AppCopy; step: number }) {
   return (
-    <div className="hark-app-screen">
-      <div className="hark-app-under">
+    <div className="pagewell-app-screen">
+      <div className="pagewell-app-under">
         <div className="hk-brand-row">
           <span className="hk-brand">
             <i />
-            Sidetone
+            Pagewell
           </span>
           <span className="hk-actions">
             <span className="hk-action">
@@ -339,7 +339,7 @@ function AppScene({ app, step }: { app: AppCopy; step: number }) {
         </div>
       </div>
       {step === APP_TAP ? <Tap style={{ left: 64, top: 316 }} /> : null}
-      <div className={`hark-webapp-sheet ${step > APP_TAP ? "is-open" : ""}`}>
+      <div className={`pagewell-webapp-sheet ${step > APP_TAP ? "is-open" : ""}`}>
         <WebApp app={app} />
       </div>
     </div>
@@ -375,7 +375,7 @@ export function PhoneStage({ id, scene, step }: { id: string; scene: Scene; step
           <LockNote scene={scene} step={step} />
         </NoteSwap>
       </LockScreen>
-      {/* Dark over Sidetone's light Apps screen, light again over the app's colour. */}
+      {/* Dark over Pagewell's light Apps screen, light again over the app's colour. */}
       <StatusBar dark={isApp && step <= APP_TAP} time={isApp} />
       <Island mode="idle" />
     </>

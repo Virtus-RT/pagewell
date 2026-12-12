@@ -1,4 +1,4 @@
-import type { InboxProjectSummaryDto } from "@hark/contracts";
+import type { InboxProjectSummaryDto } from "@pagewell/contracts";
 import { Link } from "expo-router";
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";

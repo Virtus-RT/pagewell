@@ -200,12 +200,12 @@ const blockedTapDestinationProtocols = new Set([
   "data:",
   "file:",
   "javascript:",
-  // Hark's own schemes re-enter the app (and the dev launcher) from a push.
-  "sidetone:",
-  "hark:",
-  "page.sidetone.app:",
-  "ceo.ryan.hark:",
-  "exp+hark:",
+  // Pagewell's own schemes re-enter the app (and the dev launcher) from a push.
+  "pagewell:",
+  "pagewell:",
+  "xyz.pagewell.app:",
+  "xyz.pagewell.app:",
+  "exp+pagewell:",
   "exp:",
   "exps:",
   // Install or settings schemes; `shortcuts:` stays supported (the app confirms).
@@ -264,12 +264,12 @@ export function appOrigin(url: string): string {
 export const appIdSchema = z
   .string()
   .trim()
-  .regex(/^app_[A-Za-z0-9_-]{8,64}$/, "Must be a Hark app ID (app_…)");
+  .regex(/^app_[A-Za-z0-9_-]{8,64}$/, "Must be a Pagewell app ID (app_…)");
 
 export const teamIdSchema = z
   .string()
   .trim()
-  .regex(/^team_[A-Za-z0-9_-]{8,64}$/, "Must be a Hark team ID (team_…)");
+  .regex(/^team_[A-Za-z0-9_-]{8,64}$/, "Must be a Pagewell team ID (team_…)");
 
 /**
  * `high`: rings until acknowledged and follows the escalation policy.
@@ -282,7 +282,7 @@ export type OncallPageUrgency = (typeof ONCALL_PAGE_URGENCIES)[number];
 export const oncallGroupIdSchema = z
   .string()
   .trim()
-  .regex(/^ocg_[A-Za-z0-9_-]{8,64}$/, "Must be a Hark on-call group ID (ocg_…)");
+  .regex(/^ocg_[A-Za-z0-9_-]{8,64}$/, "Must be a Pagewell on-call group ID (ocg_…)");
 
 // ---------------------------------------------------------------------------
 // Services
@@ -339,11 +339,11 @@ export interface ServiceCreatedResponse {
 }
 
 /**
- * Formats Hark recognises on a service's webhook URL. `hark` is Hark's own
+ * Formats Pagewell recognises on a service's webhook URL. `pagewell` is Pagewell's own
  * JSON; `generic` is any other request, read on a best-effort basis.
  */
 export const INBOUND_FORMATS = [
-  "hark",
+  "pagewell",
   "grafana",
   "alertmanager",
   "datadog",
@@ -355,7 +355,7 @@ export const INBOUND_FORMATS = [
 export type InboundFormat = (typeof INBOUND_FORMATS)[number];
 
 /**
- * The custom payload to paste into Datadog's Webhooks integration, so Hark
+ * The custom payload to paste into Datadog's Webhooks integration, so Pagewell
  * can tell a recovery from a trigger and keep one page per monitor. The `$`
  * names are Datadog's template variables, filled in when it sends.
  */
@@ -394,7 +394,7 @@ export const SERVICE_RECEIVED_OUTCOMES = [
 ] as const;
 export type ServiceReceivedOutcome = (typeof SERVICE_RECEIVED_OUTCOMES)[number];
 
-/** One request Hark received on a service's webhook URL, and what it did with it. */
+/** One request Pagewell received on a service's webhook URL, and what it did with it. */
 export interface ServiceReceivedDto {
   /** An event ID (`evt_…`) for notifications, an alert ID (`sal_…`) for paging requests. */
   id: string;
@@ -466,7 +466,7 @@ export const webhookRequestSchema = z
     project: projectNameSchema.optional(),
     summary: notificationSummarySchema.optional(),
     bodyFormat: notificationBodyFormatSchema.optional(),
-    /** Opens this Hark web app on tap; `url`, when present, must share its origin. */
+    /** Opens this Pagewell web app on tap; `url`, when present, must share its origin. */
     appId: appIdSchema.optional(),
     /**
      * Pages this on-call group instead of notifying the owner's devices. The
@@ -508,7 +508,7 @@ export type WebhookResponse =
       pageId?: string;
       /** `true` when the page merged into an open page with the same dedup key. */
       deduplicated?: boolean;
-      /** The format Hark recognised; absent for Hark's own JSON on older servers. */
+      /** The format Pagewell recognised; absent for Pagewell's own JSON on older servers. */
       format?: InboundFormat;
       /** What the request did. */
       action?: ServiceReceivedAction;
@@ -666,7 +666,7 @@ export interface DeviceDto {
 // ---------------------------------------------------------------------------
 
 export const LIVE_ACTIVITY_SCHEMA_VERSION = 1 as const;
-export const LIVE_ACTIVITY_NAME = "HarkAgentActivity" as const;
+export const LIVE_ACTIVITY_NAME = "PagewellAgentActivity" as const;
 export const LIVE_ACTIVITY_SYMBOLS = ["terminal", "code", "build", "success", "warning"] as const;
 export const liveActivitySymbolSchema = z.enum(LIVE_ACTIVITY_SYMBOLS);
 export type LiveActivitySymbol = z.infer<typeof liveActivitySymbolSchema>;
@@ -694,7 +694,7 @@ export type LiveActivityStyle = z.infer<typeof liveActivityStyleSchema>;
 export const INTERACTIVE_LIVE_ACTIVITY_STYLES = ["approval", "shell", "verdict", "signal"] as const;
 export const interactiveLiveActivityStyleSchema = z.enum(INTERACTIVE_LIVE_ACTIVITY_STYLES);
 export type InteractiveLiveActivityStyle = z.infer<typeof interactiveLiveActivityStyleSchema>;
-export const LIVE_ACTIVITY_DEFAULT_ACCENT_COLOR = "#5ED8B7" as const;
+export const LIVE_ACTIVITY_DEFAULT_ACCENT_COLOR = "#EB5E42" as const;
 export const LIVE_ACTIVITY_DEFAULT_EXPIRES_IN_SECONDS = 28_800 as const;
 export const LIVE_ACTIVITY_DEFAULT_STALE_AFTER_SECONDS = 14_400 as const;
 export const liveActivityAccentColorSchema = z
@@ -1052,7 +1052,7 @@ export const API_TOKEN_SCOPE_DESCRIPTIONS: Record<
     label: "Read history",
     description: "See webhook deliveries and your activity history.",
   },
-  "apps:read": { label: "Read web apps", description: "List your Hark web apps." },
+  "apps:read": { label: "Read web apps", description: "List your Pagewell web apps." },
   "apps:write": {
     label: "Manage web apps",
     description: "Add, edit, move, and remove web apps, and revoke their sign-in.",
@@ -1089,7 +1089,7 @@ export const MCP_PATH = "/mcp" as const;
 /** Lets an OAuth client refresh its access without asking again. */
 export const OAUTH_OFFLINE_ACCESS_SCOPE = "offline_access" as const;
 
-/** Every OAuth scope Hark issues: the API token scopes 1:1 plus `offline_access`. */
+/** Every OAuth scope Pagewell issues: the API token scopes 1:1 plus `offline_access`. */
 export const OAUTH_SCOPES = [...API_TOKEN_SCOPES, OAUTH_OFFLINE_ACCESS_SCOPE] as const;
 export type OAuthScope = (typeof OAUTH_SCOPES)[number];
 
@@ -1125,7 +1125,7 @@ export interface OAuthClientGrantListResponse {
 
 export interface ApiTokenCreatedResponse {
   token: ApiTokenDto;
-  /** Plaintext secret. It is returned once and is never persisted by Hark. */
+  /** Plaintext secret. It is returned once and is never persisted by Pagewell. */
   secret: string;
 }
 
@@ -1198,20 +1198,20 @@ export const INTERACTION_PRESENTATIONS = ["notification", "live_activity"] as co
 export const interactionPresentationSchema = z.enum(INTERACTION_PRESENTATIONS);
 export type InteractionPresentation = z.infer<typeof interactionPresentationSchema>;
 
-export const HARK_APPROVAL_CATEGORY_ID = "HARK_APPROVAL_V1" as const;
-export const HARK_REPLY_CATEGORY_ID = "HARK_REPLY_V1" as const;
-export const HARK_YES_NO_CATEGORY_ID = "HARK_YES_NO_V1" as const;
+export const PAGEWELL_APPROVAL_CATEGORY_ID = "PAGEWELL_APPROVAL_V1" as const;
+export const PAGEWELL_REPLY_CATEGORY_ID = "PAGEWELL_REPLY_V1" as const;
+export const PAGEWELL_YES_NO_CATEGORY_ID = "PAGEWELL_YES_NO_V1" as const;
 /** On-call page with Acknowledge / Escalate actions. */
-export const HARK_PAGE_CATEGORY_ID = "HARK_PAGE_V1" as const;
-export const HARK_ACKNOWLEDGE_ACTION_ID = "HARK_ACKNOWLEDGE" as const;
-export const HARK_ESCALATE_ACTION_ID = "HARK_ESCALATE" as const;
+export const PAGEWELL_PAGE_CATEGORY_ID = "PAGEWELL_PAGE_V1" as const;
+export const PAGEWELL_ACKNOWLEDGE_ACTION_ID = "PAGEWELL_ACKNOWLEDGE" as const;
+export const PAGEWELL_ESCALATE_ACTION_ID = "PAGEWELL_ESCALATE" as const;
 /**
  * Alarm sound bundled in the iOS app for on-call pages. Builds without the
  * file fall back to the default sound, so the name is safe to send to any build.
  */
-export const HARK_PAGE_SOUND = "hark-page.caf" as const;
+export const PAGEWELL_PAGE_SOUND = "pagewell-page.caf" as const;
 
-export const HARK_PAGE_SOUNDS = [
+export const PAGEWELL_PAGE_SOUNDS = [
   "classic",
   "beacon",
   "pager",
@@ -1221,90 +1221,90 @@ export const HARK_PAGE_SOUNDS = [
   "chime_rise",
   "wind_chimes",
 ] as const;
-export const harkPageSoundSchema = z.enum(HARK_PAGE_SOUNDS);
-export type HarkPageSound = z.infer<typeof harkPageSoundSchema>;
+export const pagewellPageSoundSchema = z.enum(PAGEWELL_PAGE_SOUNDS);
+export type PagewellPageSound = z.infer<typeof pagewellPageSoundSchema>;
 
-export interface HarkPageSoundMeta {
-  readonly id: HarkPageSound;
+export interface PagewellPageSoundMeta {
+  readonly id: PagewellPageSound;
   readonly label: string;
   readonly description: string;
   readonly file: string;
 }
 
-export const HARK_PAGE_SOUND_CATALOG: readonly HarkPageSoundMeta[] = [
+export const PAGEWELL_PAGE_SOUND_CATALOG: readonly PagewellPageSoundMeta[] = [
   {
     id: "classic",
     label: "Classic",
-    description: "Original Sidetone pager tone",
-    file: HARK_PAGE_SOUND,
+    description: "Original Pagewell pager tone",
+    file: PAGEWELL_PAGE_SOUND,
   },
   {
     id: "beacon",
     label: "Beacon",
     description: "Rising two-tone glassy bell, gently escalating",
-    file: "hark-beacon.caf",
+    file: "pagewell-beacon.caf",
   },
   {
     id: "pager",
     label: "Classic Pager",
     description: "Retro quad-beep burst",
-    file: "hark-pager.caf",
+    file: "pagewell-pager.caf",
   },
   {
     id: "sonar",
     label: "Sonar",
     description: "Resonant submarine ping with soft echo",
-    file: "hark-sonar.caf",
+    file: "pagewell-sonar.caf",
   },
   {
     id: "radar",
     label: "Radar",
     description: "Rapid triple-pulse staccato triad",
-    file: "hark-radar.caf",
+    file: "pagewell-radar.caf",
   },
   {
     id: "klaxon",
     label: "Klaxon",
     description: "Heavy-sleeper dual-tone industrial sweep",
-    file: "hark-klaxon.caf",
+    file: "pagewell-klaxon.caf",
   },
   {
     id: "chime_rise",
     label: "Chime Rise",
     description: "Warm ascending glass arpeggio",
-    file: "hark-chime-rise.caf",
+    file: "pagewell-chime-rise.caf",
   },
   {
     id: "wind_chimes",
     label: "Wind Chimes",
     description: "Cascading metallic tubular chimes",
-    file: "hark-wind-chimes.caf",
+    file: "pagewell-wind-chimes.caf",
   },
 ] as const;
 
-const HARK_PAGE_SOUND_FILES: Record<HarkPageSound, string> = {
-  classic: HARK_PAGE_SOUND,
-  beacon: "hark-beacon.caf",
-  pager: "hark-pager.caf",
-  sonar: "hark-sonar.caf",
-  radar: "hark-radar.caf",
-  klaxon: "hark-klaxon.caf",
-  chime_rise: "hark-chime-rise.caf",
-  wind_chimes: "hark-wind-chimes.caf",
+const PAGEWELL_PAGE_SOUND_FILES: Record<PagewellPageSound, string> = {
+  classic: PAGEWELL_PAGE_SOUND,
+  beacon: "pagewell-beacon.caf",
+  pager: "pagewell-pager.caf",
+  sonar: "pagewell-sonar.caf",
+  radar: "pagewell-radar.caf",
+  klaxon: "pagewell-klaxon.caf",
+  chime_rise: "pagewell-chime-rise.caf",
+  wind_chimes: "pagewell-wind-chimes.caf",
 };
 
-/** Returns the bundled `.caf` filename for a page sound key, falling back to `HARK_PAGE_SOUND`. */
-export function harkPageSoundFile(sound: string | null | undefined): string {
-  if (sound && Object.hasOwn(HARK_PAGE_SOUND_FILES, sound)) {
-    return HARK_PAGE_SOUND_FILES[sound as HarkPageSound];
+/** Returns the bundled `.caf` filename for a page sound key, falling back to `PAGEWELL_PAGE_SOUND`. */
+export function pagewellPageSoundFile(sound: string | null | undefined): string {
+  if (sound && Object.hasOwn(PAGEWELL_PAGE_SOUND_FILES, sound)) {
+    return PAGEWELL_PAGE_SOUND_FILES[sound as PagewellPageSound];
   }
-  return HARK_PAGE_SOUND;
+  return PAGEWELL_PAGE_SOUND;
 }
-export const HARK_APPROVE_ACTION_ID = "HARK_APPROVE" as const;
-export const HARK_DENY_ACTION_ID = "HARK_DENY" as const;
-export const HARK_REPLY_ACTION_ID = "HARK_REPLY" as const;
-export const HARK_YES_ACTION_ID = "HARK_YES" as const;
-export const HARK_NO_ACTION_ID = "HARK_NO" as const;
+export const PAGEWELL_APPROVE_ACTION_ID = "PAGEWELL_APPROVE" as const;
+export const PAGEWELL_DENY_ACTION_ID = "PAGEWELL_DENY" as const;
+export const PAGEWELL_REPLY_ACTION_ID = "PAGEWELL_REPLY" as const;
+export const PAGEWELL_YES_ACTION_ID = "PAGEWELL_YES" as const;
+export const PAGEWELL_NO_ACTION_ID = "PAGEWELL_NO" as const;
 
 const interactionActionLabelSchema = z
   .string()
@@ -1577,7 +1577,7 @@ export const ASK_EVENT_NAME = "ask.closed" as const;
 export const MCP_EVENTS_EXTENSION = "io.modelcontextprotocol/events" as const;
 export const MCP_EVENTS_SUBSCRIPTION_META = "io.modelcontextprotocol/subscriptionId" as const;
 /** Prefix of the short-lived, upload-only credential `asks_upload_token` issues. */
-export const ASK_UPLOAD_TOKEN_PREFIX = "hark_upl_" as const;
+export const ASK_UPLOAD_TOKEN_PREFIX = "pagewell_upl_" as const;
 
 /** Every code point is printable: at least U+0020 and not U+007F. */
 export function noControlCharacters(value: string): boolean {
@@ -2064,7 +2064,7 @@ export function askMessage(ask: AskMessageInput): string {
 }
 
 // ---------------------------------------------------------------------------
-// Ask uploads (files the agent's sidetone streams to Hark before the ask)
+// Ask uploads (files the agent's pagewell streams to Pagewell before the ask)
 // ---------------------------------------------------------------------------
 
 /** Display name of an upload: the basename with slashes as "_" and controls removed. */
@@ -2113,13 +2113,13 @@ export interface UploadCreateResponse {
 }
 
 export interface UploadTokenResponse {
-  /** hark_upl_… */
+  /** pagewell_upl_… */
   uploadToken: string;
   expiresAt: string;
   maxFiles: number;
   maxBytes: number;
   maxFileBytes: number;
-  /** Exactly what to run, with the files appended. Always starts with HARK_API_URL=<this server's origin>. */
+  /** Exactly what to run, with the files appended. Always starts with PAGEWELL_API_URL=<this server's origin>. */
   command: string;
 }
 
@@ -2129,7 +2129,7 @@ export interface UploadTokenResponse {
 
 export const agentNotificationCreateSchema = z.object({
   body: notificationBodySchema,
-  title: z.string().trim().min(1).max(80).default("Sidetone"),
+  title: z.string().trim().min(1).max(80).default("Pagewell"),
   imageUrl: publicHttpsUrlSchema.optional(),
   url: tapDestinationUrlSchema.optional(),
   deviceIds: z
@@ -2142,7 +2142,7 @@ export const agentNotificationCreateSchema = z.object({
   project: projectNameSchema.optional(),
   summary: notificationSummarySchema.optional(),
   bodyFormat: notificationBodyFormatSchema.optional(),
-  /** Opens this Hark web app on tap; `url`, when present, must share its origin. */
+  /** Opens this Pagewell web app on tap; `url`, when present, must share its origin. */
   appId: appIdSchema.optional(),
   /**
    * Pages this on-call group instead of notifying the token owner's devices.
@@ -2191,17 +2191,17 @@ export interface AgentNotificationWithdrawResponse {
 }
 
 // ---------------------------------------------------------------------------
-// Web apps (full-screen web views signed in with a Hark pass)
+// Web apps (full-screen web views signed in with a Pagewell pass)
 // ---------------------------------------------------------------------------
 
 export const APP_NAME_MAX_CHARS = 40 as const;
 export const MAX_APPS_PER_ACCOUNT = 100 as const;
-/** Lifetime of a signed Hark pass. Apps exchange it for their own session. */
+/** Lifetime of a signed Pagewell pass. Apps exchange it for their own session. */
 export const APP_PASS_TTL_SECONDS = 120 as const;
-/** JWT `typ` header of a Hark pass, so it cannot be confused with other JWTs. */
-export const APP_PASS_JWT_TYPE = "hark-pass+jwt" as const;
+/** JWT `typ` header of a Pagewell pass, so it cannot be confused with other JWTs. */
+export const APP_PASS_JWT_TYPE = "pagewell-pass+jwt" as const;
 export const APP_PASS_ALGORITHM = "ES256" as const;
-/** JWKS path served from the Hark origin (the pass `iss`). */
+/** JWKS path served from the Pagewell origin (the pass `iss`). */
 export const APP_PASS_JWKS_PATH = "/.well-known/jwks.json" as const;
 
 export const appNameSchema = z
@@ -2238,13 +2238,13 @@ export type AppCreateInput = z.infer<typeof appCreateSchema>;
 
 /** Looks a site up before it is added as an app. */
 export const appPreviewSchema = z.strictObject({ url: appUrlSchema });
-/** What Hark read from the site; either may be null when the site does not say. */
+/** What Pagewell read from the site; either may be null when the site does not say. */
 export interface AppPreviewDto {
   name: string | null;
   iconUrl: string | null;
 }
 
-/** Owner-controlled sharing preferences; the pairwise Hark ID is always shared. */
+/** Owner-controlled sharing preferences; the pairwise Pagewell ID is always shared. */
 export const appSharingSchema = z.object({
   shareName: z.boolean().optional(),
   shareEmail: z.boolean().optional(),
@@ -2283,7 +2283,7 @@ export interface AppSummaryDto {
 }
 
 export interface AppDto extends AppSummaryDto {
-  /** Launch URL opened in the Hark web view. */
+  /** Launch URL opened in the Pagewell web view. */
   url: string;
   projectId: string | null;
   projectName: string | null;
@@ -2313,13 +2313,13 @@ export interface AppCreateResponse {
 }
 
 export interface AppPassResponse {
-  /** Compact ES256 JWT. Verify it with the Hark JWKS; never trust it unverified. */
+  /** Compact ES256 JWT. Verify it with the Pagewell JWKS; never trust it unverified. */
   token: string;
   expiresAt: string;
   app: AppDto;
 }
 
-/** Claims of a Hark pass, as verified by a web app's server. */
+/** Claims of a Pagewell pass, as verified by a web app's server. */
 export interface AppPassClaims {
   iss: string;
   /** The app origin, e.g. `https://app.example.com`. */
@@ -2388,7 +2388,7 @@ export interface TeamDto extends TeamSummaryDto {
   appCount: number;
   oncallGroupCount: number;
   /**
-   * Hark is free: `used` is the member count, `available` is always null
+   * Pagewell is free: `used` is the member count, `available` is always null
    * (no limit) and `billable` always 0. Kept for shipped clients, which show
    * a seat-limit notice whenever `available` is a number.
    */
@@ -2402,7 +2402,7 @@ export interface TeamDto extends TeamSummaryDto {
   createdAt: string;
 }
 
-/** Whether Hark can reach a team member, for the People list. */
+/** Whether Pagewell can reach a team member, for the People list. */
 export interface MemberReadinessDto {
   /** Active iPhones and iPads registered for push. */
   devices: number;
@@ -2429,7 +2429,7 @@ export type TeamMemberUpdateInput = z.infer<typeof teamMemberUpdateSchema>;
 export const teamInviteCreateSchema = z.strictObject({
   /**
    * Optional: binds the invite to this email, so only the account with it can
-   * accept; an existing Hark user with this email also gets a push notification.
+   * accept; an existing Pagewell user with this email also gets a push notification.
    */
   email: z.email().max(254).optional(),
   role: z.enum(["admin", "member"]).default("member"),
@@ -2504,7 +2504,7 @@ export interface TeamJoinResponse {
 }
 
 /**
- * @deprecated Hark is free and teams have no seat limit, so the server no
+ * @deprecated Pagewell is free and teams have no seat limit, so the server no
  * longer returns this code. Kept for shipped clients that still check it.
  */
 export const API_ERROR_CODE_SEAT_LIMIT = "seat_limit" as const;
@@ -2801,7 +2801,7 @@ export interface OncallSettingsDto {
   /** Personal repeat interval in seconds; null uses each group's interval. */
   ringIntervalSeconds: number | null;
   /** Bundled alarm sound key for on-call pages (default `"classic"`). */
-  pageSound?: HarkPageSound;
+  pageSound?: PagewellPageSound;
   /** Volume (`0.2`–`1`) used for iOS Critical Alerts when ringing through silent mode (default `1`). */
   criticalVolume?: number;
   /**
@@ -2820,7 +2820,7 @@ export const oncallSettingsUpdateSchema = z
   .strictObject({
     ringUntilAcknowledged: z.boolean().optional(),
     ringIntervalSeconds: oncallRingIntervalSchema.nullable().optional(),
-    pageSound: harkPageSoundSchema.optional(),
+    pageSound: pagewellPageSoundSchema.optional(),
     criticalVolume: z.number().min(0.2).max(1).optional(),
   })
   .refine((input) => Object.keys(input).length > 0, "At least one field is required");
@@ -2925,12 +2925,12 @@ export type InboxMarkAllReadInput = z.infer<typeof inboxMarkAllReadSchema>;
 // ---------------------------------------------------------------------------
 
 /**
- * Hark is free, so this is the same for everyone: `plan: "free"`,
+ * Pagewell is free, so this is the same for everyone: `plan: "free"`,
  * `configured: false`, `priceMonthly: 0`, device routing on, no device
  * limit (`devices: null`) and no monthly quota (`notificationsPerMonth: 0`,
  * `notificationsRemaining: null`). Only the per-minute rate limits apply.
  * Kept for shipped clients (`GET /api/billing`, the agent route, MCP
- * `billing_get`, `sidetone billing`).
+ * `billing_get`, `pagewell billing`).
  */
 export interface BillingDto {
   configured: boolean;
@@ -2996,7 +2996,7 @@ export const webhookPushDataSchema = z.object({
   conversationId: z.string(),
   /** Project association; optional and ignored by builds that predate it. */
   projectId: z.string().optional(),
-  /** Web app opened in Hark on tap, at `url` when present; ignored by older builds. */
+  /** Web app opened in Pagewell on tap, at `url` when present; ignored by older builds. */
   appId: z.string().optional(),
 });
 export const interactionPushDataSchema = z.object({
@@ -3011,7 +3011,7 @@ export const interactionPushDataSchema = z.object({
    * those offer no actions, so a tap opens the ask and the person sees it all.
    */
   categoryId: z
-    .enum([HARK_APPROVAL_CATEGORY_ID, HARK_YES_NO_CATEGORY_ID, HARK_REPLY_CATEGORY_ID])
+    .enum([PAGEWELL_APPROVAL_CATEGORY_ID, PAGEWELL_YES_NO_CATEGORY_ID, PAGEWELL_REPLY_CATEGORY_ID])
     .optional(),
   actionDigest: z.string().regex(/^[a-f0-9]{64}$/),
   responseToken: z
@@ -3035,7 +3035,7 @@ export const oncallPagePushDataSchema = z.object({
   pageId: z.string(),
   teamId: z.string(),
   groupName: z.string(),
-  categoryId: z.literal(HARK_PAGE_CATEGORY_ID),
+  categoryId: z.literal(PAGEWELL_PAGE_CATEGORY_ID),
   /** One-shot credential for acknowledging from the lock screen. */
   responseToken: z
     .string()
@@ -3054,10 +3054,10 @@ export const oncallPageClaimedPushDataSchema = z.object({
   claimedBy: z.string(),
 });
 /** Scheduled alarm push payload with lock-screen Dismiss / Snooze actions. */
-export const SIDETONE_ALARM_CATEGORY_ID = "SIDETONE_ALARM_V1" as const;
-export const SIDETONE_ALARM_DISMISS_ACTION_ID = "SIDETONE_ALARM_DISMISS" as const;
-export const SIDETONE_ALARM_SNOOZE_5_ACTION_ID = "SIDETONE_ALARM_SNOOZE_5" as const;
-export const SIDETONE_ALARM_SNOOZE_15_ACTION_ID = "SIDETONE_ALARM_SNOOZE_15" as const;
+export const PAGEWELL_ALARM_CATEGORY_ID = "PAGEWELL_ALARM_V1" as const;
+export const PAGEWELL_ALARM_DISMISS_ACTION_ID = "PAGEWELL_ALARM_DISMISS" as const;
+export const PAGEWELL_ALARM_SNOOZE_5_ACTION_ID = "PAGEWELL_ALARM_SNOOZE_5" as const;
+export const PAGEWELL_ALARM_SNOOZE_15_ACTION_ID = "PAGEWELL_ALARM_SNOOZE_15" as const;
 
 export const ALARM_STATUSES = [
   "scheduled",
@@ -3108,7 +3108,7 @@ export const alarmCreateSchema = z
     body: z.string().trim().max(500).nullable().optional(),
     url: publicHttpsUrlSchema.nullable().optional(),
     fireAt: z.iso.datetime({ offset: true }),
-    sound: harkPageSoundSchema.nullable().optional(),
+    sound: pagewellPageSoundSchema.nullable().optional(),
     urgency: alarmUrgencySchema.optional(),
     volume: z.number().min(0.2).max(1).nullable().optional(),
     repeatEveryMinutes: alarmRepeatMinutesSchema.nullable().optional(),
@@ -3125,7 +3125,7 @@ export const alarmUpdateSchema = z
     body: z.string().trim().max(500).nullable().optional(),
     url: publicHttpsUrlSchema.nullable().optional(),
     fireAt: z.iso.datetime({ offset: true }).optional(),
-    sound: harkPageSoundSchema.nullable().optional(),
+    sound: pagewellPageSoundSchema.nullable().optional(),
     urgency: alarmUrgencySchema.optional(),
     volume: z.number().min(0.2).max(1).nullable().optional(),
     repeatEveryMinutes: alarmRepeatMinutesSchema.nullable().optional(),
@@ -3157,8 +3157,8 @@ export interface AlarmDto {
   url: string | null;
   fireAt: string;
   nextRingAt: string | null;
-  sound: HarkPageSound | null;
-  effectiveSound: HarkPageSound;
+  sound: PagewellPageSound | null;
+  effectiveSound: PagewellPageSound;
   urgency: AlarmUrgency;
   volume: number | null;
   repeatEveryMinutes: AlarmRepeatMinutes | null;
@@ -3191,7 +3191,7 @@ export const interactionClosedPushDataSchema = z.object({
 export const alarmPushDataSchema = z.object({
   v: z.literal(PUSH_SCHEMA_VERSION),
   alarmId: z.string(),
-  categoryId: z.literal(SIDETONE_ALARM_CATEGORY_ID),
+  categoryId: z.literal(PAGEWELL_ALARM_CATEGORY_ID),
   /** Lock-screen credential for dismissing or snoozing this alarm. */
   responseToken: z
     .string()
@@ -3248,7 +3248,7 @@ export interface ApiError {
 export const API_ERROR_CODE_NOT_FOUND = "not_found" as const;
 
 // ---------------------------------------------------------------------------
-// Feedback to the Hark team (bug reports and requests from agents)
+// Feedback to the Pagewell team (bug reports and requests from agents)
 // ---------------------------------------------------------------------------
 
 export const FEEDBACK_KINDS = ["bug", "feature", "question", "other"] as const;

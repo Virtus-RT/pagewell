@@ -3,7 +3,7 @@ import { env } from "../env";
 
 function registrationToken(deliveryId: string, activityId: string, expiresAt: Date): string {
   return createHmac("sha256", env.BETTER_AUTH_SECRET)
-    .update("hark:live-activity-registration:v1\0", "utf8")
+    .update("pagewell:live-activity-registration:v1\0", "utf8")
     .update(deliveryId, "utf8")
     .update("\0", "utf8")
     .update(activityId, "utf8")

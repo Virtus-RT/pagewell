@@ -37,7 +37,7 @@ function Cta() {
 const hintLink =
   "underline decoration-white/20 underline-offset-[3px] transition-colors duration-150 hover:text-white hover:decoration-white/60";
 
-/** Everything else Hark does, each a link into the docs, then the legal pages. */
+/** Everything else Pagewell does, each a link into the docs, then the legal pages. */
 function Hint() {
   return (
     <>
@@ -78,7 +78,7 @@ function Hint() {
  */
 export function Landing() {
   return (
-    <div className="hark-landing flex h-dvh flex-col overflow-hidden">
+    <div className="pagewell-landing flex h-dvh flex-col overflow-hidden">
       <HalloweenBats />
       <SiteHeader />
       <main className={`${LANDING_COLUMN} flex min-h-0 flex-1 flex-col`}>
