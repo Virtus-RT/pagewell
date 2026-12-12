@@ -1,14 +1,16 @@
 import { oauthProviderClient } from "@better-auth/oauth-provider/client";
+import { ssoClient } from "@better-auth/sso/client";
 import type { OAuthClientGrantListResponse } from "@pagewell/contracts";
 import { createAuthClient } from "better-auth/react";
 import { markAuthPending, trackWebEvent } from "./analytics";
+import { SSO_PROVIDER_ID } from "./auth";
 
 /**
  * Better Auth client with the OAuth provider plugin. On the consent page it
  * attaches the signed authorization query (`oauth_query`) to sign-in and
  * consent requests, so signing in resumes the MCP client's authorization.
  */
-export const oauthAuthClient = createAuthClient({ plugins: [oauthProviderClient()] });
+export const oauthAuthClient = createAuthClient({ plugins: [oauthProviderClient(), ssoClient()] });
 
 /** Public details of the OAuth client asking for access. */
 export interface OAuthClientInfo {
@@ -91,9 +93,16 @@ export function signInForOAuth(provider: "apple" | "google"): Promise<unknown> {
     path: window.location.pathname,
     properties: { provider },
   });
+  const callbackURL = `${window.location.pathname}${window.location.search}`;
+  if (provider === "google") {
+    return oauthAuthClient.signIn.sso({
+      providerId: SSO_PROVIDER_ID,
+      callbackURL,
+    });
+  }
   return oauthAuthClient.signIn.social({
     provider,
-    callbackURL: `${window.location.pathname}${window.location.search}`,
+    callbackURL,
   });
 }
 

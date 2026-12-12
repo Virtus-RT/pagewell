@@ -253,6 +253,13 @@
       "when": 1796682774341,
       "tag": "0035_alarms",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1797049200000,
+      "tag": "0036_sso_provider",
+      "breakpoints": true
     }
   ]
 }

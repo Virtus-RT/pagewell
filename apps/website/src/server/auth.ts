@@ -1,5 +1,6 @@
 import { expo } from "@better-auth/expo";
 import { oauthProvider } from "@better-auth/oauth-provider";
+import { sso } from "@better-auth/sso";
 import { OAUTH_SCOPES, sanitizeDisplayText, USER_NAME_MAX_CHARS } from "@pagewell/contracts";
 import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -17,8 +18,8 @@ import {
 import { deleteAccountAskUploads } from "./lib/asks";
 import {
   assertAppleProfileAllowed,
-  assertGoogleProfileAllowed,
   buildAuthAccessPolicy,
+  buildDefaultSsoProviders,
 } from "./lib/auth-policy";
 import { allowedAppleSignInBundleIds } from "./lib/bundle-ids";
 import {
@@ -150,22 +151,49 @@ const APPLE_ORIGIN = "https://appleid.apple.com";
 const STATIC_TRUSTED_ORIGINS = [...publicOrigins(), "pagewell://", "pagewell://*"];
 
 const authAccessPolicy = buildAuthAccessPolicy({
-  googleAllowedHostedDomains: env.GOOGLE_ALLOWED_HOSTED_DOMAINS,
+  ssoDomain: env.SSO_DOMAIN,
   authAllowedEmails: env.AUTH_ALLOWED_EMAILS,
   appleAllowedEmails: env.APPLE_ALLOWED_EMAILS,
   appleRequireAllowlist: env.APPLE_REQUIRE_ALLOWLIST,
 });
-const primaryGoogleHostedDomain =
-  authAccessPolicy.googleAllowedHostedDomains.size === 1
-    ? [...authAccessPolicy.googleAllowedHostedDomains][0]
-    : undefined;
 
-/** Apple's cross-site form POST is trusted only on its own OAuth callback. */
+const defaultSsoProviders = buildDefaultSsoProviders({
+  appUrl: env.APP_URL,
+  providerId: env.SSO_PROVIDER_ID,
+  domain: env.SSO_DOMAIN,
+  samlIssuer: env.SSO_SAML_ISSUER,
+  samlEntryPoint: env.SSO_SAML_ENTRY_POINT,
+  samlCert: env.SSO_SAML_CERT,
+  oidcIssuer: env.SSO_OIDC_ISSUER,
+  oidcDiscoveryEndpoint: env.SSO_OIDC_DISCOVERY_ENDPOINT,
+  oidcClientId: env.SSO_OIDC_CLIENT_ID,
+  oidcClientSecret: env.SSO_OIDC_CLIENT_SECRET,
+});
+
+const SAML_IDP_ORIGINS = [
+  ...new Set(
+    [env.SSO_SAML_ENTRY_POINT, env.SSO_SAML_ISSUER]
+      .filter((v): v is string => Boolean(v))
+      .flatMap((v) => {
+        try {
+          return [new URL(v).origin];
+        } catch {
+          return [];
+        }
+      }),
+  ),
+];
+
+/** Apple and SAML IdP cross-site form POSTs are trusted only on their own callback paths. */
 function trustedOrigins(request?: Request): string[] {
   if (!request) return STATIC_TRUSTED_ORIGINS;
   try {
-    if (new URL(request.url).pathname === "/api/auth/callback/apple") {
+    const pathname = new URL(request.url).pathname;
+    if (pathname === "/api/auth/callback/apple") {
       return [...STATIC_TRUSTED_ORIGINS, APPLE_ORIGIN];
+    }
+    if (pathname.startsWith("/api/auth/sso/saml2/callback/") && SAML_IDP_ORIGINS.length > 0) {
+      return [...STATIC_TRUSTED_ORIGINS, ...SAML_IDP_ORIGINS];
     }
   } catch {}
   return STATIC_TRUSTED_ORIGINS;
@@ -225,29 +253,6 @@ export const auth = betterAuth({
     disableSignUp: true,
   },
   socialProviders: {
-    google: {
-      clientId: env.GOOGLE_CLIENT_ID ?? "",
-      clientSecret: env.GOOGLE_CLIENT_SECRET ?? "",
-      disableDefaultScope: true,
-      scope: ["openid", "email", "profile"],
-      ...(primaryGoogleHostedDomain ? { hd: primaryGoogleHostedDomain } : {}),
-      mapProfileToUser: (profile) => {
-        assertGoogleProfileAllowed(
-          {
-            email: profile.email,
-            emailVerified: profile.email_verified,
-            hostedDomain: typeof profile.hd === "string" ? profile.hd : undefined,
-          },
-          authAccessPolicy,
-        );
-        return {
-          name: profile.name,
-          email: profile.email,
-          image: profile.picture,
-          emailVerified: profile.email_verified,
-        };
-      },
-    },
     apple: async () => {
       const clientId = env.APPLE_SIGN_IN_SERVICE_ID ?? "";
       const configured =
@@ -304,6 +309,11 @@ export const auth = betterAuth({
   },
   plugins: [
     expo(),
+    sso({
+      providersLimit: 0,
+      defaultOverrideUserInfo: true,
+      ...(defaultSsoProviders.length > 0 ? { defaultSSO: defaultSsoProviders } : {}),
+    }),
     // OAuth 2.1 authorization server for the remote MCP server at /mcp.
     oauthProvider({
       loginPage: OAUTH_CONSENT_PAGE,

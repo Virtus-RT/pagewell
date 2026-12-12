@@ -51,7 +51,7 @@ const simulatorPreview = __DEV__ && !Device.isDevice;
  * read like "RequestUnknownException: … (at …swift:61)", so they get a plain
  * sentence; messages from the server are already written for people.
  */
-function signInError(error: unknown, provider: "Apple" | "Google" | "Email"): string {
+function signInError(error: unknown, provider: "Apple" | "SSO" | "Email"): string {
   const code = typeof error === "object" && error !== null && "code" in error ? error.code : null;
   if (typeof code === "string" && code.startsWith("ERR_")) {
     return `Couldn’t sign in with ${provider}. Try again.`;
@@ -168,16 +168,23 @@ export default function SignInScreen() {
     return signedInRoute ? <Redirect href={signedInRoute} /> : <View style={styles.screen} />;
   }
 
-  const signInWithGoogle = async () => {
+  const signInWithSso = async () => {
     setBusy("google");
     setError(null);
     try {
       void trackAppEvent("auth_started", { path: "/", properties: { provider: "google" } });
-      const result = await authClient.signIn.social({ provider: "google", callbackURL: "/home" });
+      const result = await (
+        authClient.signIn as unknown as {
+          sso: (opts: {
+            providerId: string;
+            callbackURL: string;
+          }) => Promise<{ error?: { message?: string } | null }>;
+        }
+      ).sso({ providerId: "workspace", callbackURL: "/home" });
       if (result.error) throw new Error(result.error.message ?? "");
       void trackAppEvent("auth_completed", { path: "/home", properties: { provider: "google" } });
     } catch (err) {
-      setError(signInError(err, "Google"));
+      setError(signInError(err, "SSO"));
     } finally {
       setBusy(null);
     }
@@ -334,11 +341,11 @@ export default function SignInScreen() {
               ) : null}
             </View>
             <Pressable
-              accessibilityLabel={busy === "google" ? "Signing in with Google" : undefined}
+              accessibilityLabel={busy === "google" ? "Signing in with SSO" : undefined}
               accessibilityRole="button"
               accessibilityState={{ disabled: busy !== null, busy: busy === "google" }}
               disabled={busy !== null}
-              onPress={() => void signInWithGoogle()}
+              onPress={() => void signInWithSso()}
               style={({ pressed }) => [
                 styles.googleButton,
                 pressed && styles.googlePressed,
@@ -355,7 +362,7 @@ export default function SignInScreen() {
                   variant="headline"
                   weight="500"
                 >
-                  Continue with Google
+                  Continue with SSO
                 </Text>
               )}
             </Pressable>

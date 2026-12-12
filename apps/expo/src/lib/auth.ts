@@ -1,4 +1,5 @@
 import { expoClient } from "@better-auth/expo/client";
+import { ssoClient } from "@better-auth/sso/client";
 import type { BetterAuthClientPlugin } from "better-auth";
 import { createAuthClient } from "better-auth/react";
 import * as SecureStore from "expo-secure-store";
@@ -226,9 +227,11 @@ const expoPlugin = expoClient({
   storage: authStorage,
 }) as unknown as BetterAuthClientPlugin;
 
+const ssoPlugin = ssoClient() as unknown as BetterAuthClientPlugin;
+
 export const authClient = createAuthClient({
   baseURL: API_URL,
-  plugins: [expoPlugin, lockedKeychainGuard],
+  plugins: [expoPlugin, ssoPlugin, lockedKeychainGuard],
 });
 
 // Retry session hydration as soon as the phone is unlocked and returned to foreground.

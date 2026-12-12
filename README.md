@@ -320,9 +320,9 @@ its scopes, and its request and response schemas are described by the public Ope
 Pagewell runs on an independent AWS stack (`infra/`) behind a Cloudflare Tunnel at
 [pagewell.xyz](https://pagewell.xyz), with production deploys authenticated via GitHub Actions OIDC.
 
-- **Google Workspace Sign-In**: Set `GOOGLE_ALLOWED_HOSTED_DOMAINS` to restrict Google OAuth
-  sign-in to verified accounts in your Google Workspace domain (auto-provisioning accounts on first
-  sign-in).
+- **Workspace SSO (SAML 2.0 / OIDC)**: Public Google social sign-in is disabled. Set `SSO_DOMAIN`
+  along with either `SSO_SAML_ISSUER` / `SSO_SAML_ENTRY_POINT` / `SSO_SAML_CERT` (Google Workspace
+  Custom SAML App) or `SSO_OIDC_*` so workspace members auto-provision on first SSO sign-in.
 - **Sign in with Apple**: Set `APPLE_REQUIRE_ALLOWLIST=1` and `APPLE_ALLOWED_EMAILS` so Apple
   sign-in is restricted to existing approved accounts and explicitly allowlisted addresses.
 - **App Store Review Account**: Public email/password self-registration is disabled. Setting

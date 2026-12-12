@@ -110,6 +110,25 @@ export const appleNativeGrant = sqliteTable(
   ],
 );
 
+/** Better Auth SSO plugin provider table (`@better-auth/sso`). */
+export const ssoProvider = sqliteTable(
+  "ssoProvider",
+  {
+    id: text("id").primaryKey(),
+    issuer: text("issuer").notNull(),
+    oidcConfig: text("oidcConfig"),
+    samlConfig: text("samlConfig"),
+    userId: text("userId").references(() => user.id, { onDelete: "cascade" }),
+    providerId: text("providerId").notNull().unique(),
+    organizationId: text("organizationId"),
+    domain: text("domain").notNull(),
+  },
+  (table) => [
+    index("sso_provider_domain_idx").on(table.domain),
+    index("sso_provider_user_id_idx").on(table.userId),
+  ],
+);
+
 // ---------------------------------------------------------------------------
 // Pagewell domain tables
 // ---------------------------------------------------------------------------

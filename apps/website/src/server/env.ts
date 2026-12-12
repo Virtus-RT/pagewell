@@ -27,11 +27,25 @@ const envSchema = z.object({
    */
   APP_PASS_ISSUER: z.url().optional(),
   BETTER_AUTH_SECRET: z.string().min(16).default(DEV_SECRET),
-  GOOGLE_CLIENT_ID: z.string().optional(),
-  GOOGLE_CLIENT_SECRET: z.string().optional(),
-  /** Comma-separated Google Workspace hosted domains (`hd`) allowed to sign in. */
-  GOOGLE_ALLOWED_HOSTED_DOMAINS: optionalSetting(z.string()),
-  /** Comma-separated emails explicitly allowed to sign in with Google or Apple. */
+  /** Workspace SSO provider identifier (used in callback URLs and client sign-in). */
+  SSO_PROVIDER_ID: z.string().trim().min(1).default("workspace"),
+  /** Workspace email domain bound to the SSO provider (e.g. company domain). */
+  SSO_DOMAIN: optionalSetting(z.string().trim().min(1)),
+  /** SAML 2.0 IdP Entity ID (e.g. Google Workspace Custom SAML App Entity ID). */
+  SSO_SAML_ISSUER: optionalSetting(z.string().trim().min(1)),
+  /** SAML 2.0 IdP SSO redirect URL. */
+  SSO_SAML_ENTRY_POINT: optionalSetting(z.url()),
+  /** SAML 2.0 IdP X.509 signing certificate (PEM with \n or base64-encoded PEM). */
+  SSO_SAML_CERT: optionalSetting(z.string().trim().min(1)),
+  /** Optional OIDC SSO issuer URL (alternative to SAML 2.0). */
+  SSO_OIDC_ISSUER: optionalSetting(z.url()),
+  /** Optional OIDC discovery endpoint (defaults to <SSO_OIDC_ISSUER>/.well-known/openid-configuration). */
+  SSO_OIDC_DISCOVERY_ENDPOINT: optionalSetting(z.url()),
+  /** Optional OIDC client ID. */
+  SSO_OIDC_CLIENT_ID: optionalSetting(z.string().trim().min(1)),
+  /** Optional OIDC client secret. */
+  SSO_OIDC_CLIENT_SECRET: optionalSetting(z.string().trim().min(1)),
+  /** Comma-separated emails explicitly allowed to sign in with Apple. */
   AUTH_ALLOWED_EMAILS: optionalSetting(z.string()),
   /** Comma-separated emails explicitly allowed to create/sign in with Apple. */
   APPLE_ALLOWED_EMAILS: optionalSetting(z.string()),
@@ -196,9 +210,15 @@ export const env = {
 /** Startup checks that warn (dev) or fail (production) without real credentials. */
 export function assertRuntimeEnv(): void {
   const problems: string[] = [];
-  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+  const hasSaml = Boolean(
+    env.SSO_DOMAIN && env.SSO_SAML_ISSUER && env.SSO_SAML_ENTRY_POINT && env.SSO_SAML_CERT,
+  );
+  const hasOidc = Boolean(
+    env.SSO_DOMAIN && env.SSO_OIDC_ISSUER && env.SSO_OIDC_CLIENT_ID && env.SSO_OIDC_CLIENT_SECRET,
+  );
+  if (!hasSaml && !hasOidc) {
     problems.push(
-      "GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not set — Google sign-in will fail until configured.",
+      "Workspace SSO is not configured (set SSO_DOMAIN + SSO_SAML_* or SSO_OIDC_*) — SSO sign-in will fail until configured.",
     );
   }
   if (
