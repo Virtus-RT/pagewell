@@ -29,6 +29,17 @@ const envSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(16).default(DEV_SECRET),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  /** Comma-separated Google Workspace hosted domains (`hd`) allowed to sign in. */
+  GOOGLE_ALLOWED_HOSTED_DOMAINS: optionalSetting(z.string()),
+  /** Comma-separated emails explicitly allowed to sign in with Google or Apple. */
+  AUTH_ALLOWED_EMAILS: optionalSetting(z.string()),
+  /** Comma-separated emails explicitly allowed to create/sign in with Apple. */
+  APPLE_ALLOWED_EMAILS: optionalSetting(z.string()),
+  /** When "1"/"true", Apple sign-ins are limited to existing users + allowlisted emails. */
+  APPLE_REQUIRE_ALLOWLIST: optionalSetting(z.string()),
+  /** Dedicated pre-provisioned App Store Review test account (email/password). */
+  REVIEW_ACCOUNT_EMAIL: optionalSetting(z.email()),
+  REVIEW_ACCOUNT_PASSWORD: optionalSetting(z.string().min(12)),
   /** Sign in with Apple Services ID used by the web OAuth flow. */
   APPLE_SIGN_IN_SERVICE_ID: z.string().optional(),
   /** Native App ID / bundle identifier. This is also the native token audience. */
@@ -176,6 +187,9 @@ export const env = {
   ATTACHMENTS_SECRET_ACCESS_KEY: parsed.data.ATTACHMENTS_SECRET_ACCESS_KEY?.trim() || undefined,
   ATTACHMENTS_ALLOW_CHUNKED: ["1", "true", "yes"].includes(
     parsed.data.ATTACHMENTS_ALLOW_CHUNKED?.trim().toLowerCase() ?? "",
+  ),
+  APPLE_REQUIRE_ALLOWLIST: ["1", "true", "yes"].includes(
+    parsed.data.APPLE_REQUIRE_ALLOWLIST?.trim().toLowerCase() ?? "",
   ),
 };
 

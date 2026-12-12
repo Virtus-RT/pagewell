@@ -7,9 +7,12 @@ import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -48,7 +51,7 @@ const simulatorPreview = __DEV__ && !Device.isDevice;
  * read like "RequestUnknownException: … (at …swift:61)", so they get a plain
  * sentence; messages from the server are already written for people.
  */
-function signInError(error: unknown, provider: "Apple" | "Google"): string {
+function signInError(error: unknown, provider: "Apple" | "Google" | "Email"): string {
   const code = typeof error === "object" && error !== null && "code" in error ? error.code : null;
   if (typeof code === "string" && code.startsWith("ERR_")) {
     return `Couldn’t sign in with ${provider}. Try again.`;
@@ -133,8 +136,11 @@ function usePendingInvite(
 export default function SignInScreen() {
   const { data: session, isPending } = useSession();
   const insets = useSafeAreaInsets();
-  const [busy, setBusy] = useState<"apple" | "google" | null>(null);
+  const [busy, setBusy] = useState<"apple" | "google" | "email" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showEmailForm, setShowEmailForm] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const scrollView = useRef<ScrollView>(null);
   const [contentHeight, setContentHeight] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(0);
@@ -193,8 +199,29 @@ export default function SignInScreen() {
     }
   };
 
+  const signInWithEmail = async () => {
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail || !password) {
+      setError("Enter your email and password.");
+      return;
+    }
+    setBusy("email");
+    setError(null);
+    try {
+      const result = await authClient.signIn.email({ email: trimmedEmail, password });
+      if (result.error) throw new Error(result.error.message ?? "");
+    } catch (err) {
+      setError(signInError(err, "Email"));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={styles.screen}
+    >
       {/*
         Only the wordmark and the message scroll; the sign-in buttons stay
         pinned above the bottom safe area, as on Apple's own welcome screens,
@@ -332,10 +359,75 @@ export default function SignInScreen() {
                 </Text>
               )}
             </Pressable>
+            {showEmailForm ? (
+              <View style={styles.emailForm}>
+                <TextInput
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  autoCorrect={false}
+                  editable={busy === null}
+                  keyboardType="email-address"
+                  onChangeText={setEmail}
+                  placeholder="Email"
+                  placeholderTextColor={colors.secondaryLabel}
+                  style={styles.input}
+                  textContentType="username"
+                  value={email}
+                />
+                <TextInput
+                  autoCapitalize="none"
+                  autoComplete="password"
+                  autoCorrect={false}
+                  editable={busy === null}
+                  onChangeText={setPassword}
+                  onSubmitEditing={() => void signInWithEmail()}
+                  placeholder="Password"
+                  placeholderTextColor={colors.secondaryLabel}
+                  returnKeyType="go"
+                  secureTextEntry
+                  style={styles.input}
+                  textContentType="password"
+                  value={password}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: busy !== null, busy: busy === "email" }}
+                  disabled={busy !== null}
+                  onPress={() => void signInWithEmail()}
+                  style={({ pressed }) => [
+                    styles.googleButton,
+                    pressed && styles.googlePressed,
+                    busy !== null && busy !== "email" && styles.disabled,
+                  ]}
+                >
+                  {busy === "email" ? (
+                    <ActivityIndicator />
+                  ) : (
+                    <Text align="center" variant="headline" weight="500">
+                      Sign In
+                    </Text>
+                  )}
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                disabled={busy !== null}
+                onPress={() => {
+                  setError(null);
+                  setShowEmailForm(true);
+                }}
+                style={styles.emailToggle}
+              >
+                <Text align="center" color="secondaryLabel" variant="footnote">
+                  Sign in with Email
+                </Text>
+              </Pressable>
+            )}
           </>
         )}
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -442,5 +534,24 @@ const styles = StyleSheet.create({
   },
   error: {
     paddingHorizontal: space.m,
+  },
+  emailToggle: {
+    paddingVertical: space.xs,
+  },
+  emailForm: {
+    gap: space.xs,
+    paddingTop: space.xs,
+  },
+  input: {
+    minHeight: 44,
+    paddingHorizontal: space.m,
+    paddingVertical: space.xs,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.separator,
+    borderRadius: 12,
+    borderCurve: "continuous",
+    backgroundColor: colors.cell,
+    color: colors.label,
+    fontSize: 16,
   },
 });

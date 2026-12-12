@@ -23,6 +23,7 @@ const bundleIdentifier = process.env.PAGEWELL_IOS_BUNDLE_ID?.trim() || "xyz.page
 export default ({ config: _config }: ConfigContext): ExpoConfig => ({
   name: "Pagewell",
   slug: "pagewell",
+  owner: "virtus-rt",
   version: "1.4.2",
   icon: "./assets/icon.png",
   scheme: "pagewell",
@@ -193,27 +194,19 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
         frequentUpdates: true,
       },
     ],
-    ...(process.env.APPLE_TEAM_ID
-      ? [
-          [
-            "@bacons/apple-targets",
-            {
-              appleTeamId: process.env.APPLE_TEAM_ID,
-            },
-          ] as [string, { appleTeamId: string }],
-        ]
-      : ["@bacons/apple-targets"]),
+    [
+      "@bacons/apple-targets",
+      {
+        appleTeamId: process.env.APPLE_TEAM_ID || "YG8TW2523B",
+      },
+    ],
     "./plugins/with-ios-aps-environment",
   ],
   extra: {
     /** Read by the app to decide whether to offer the Critical Alerts prompt. */
     criticalAlerts,
-    ...(process.env.EAS_PROJECT_ID
-      ? {
-          eas: {
-            projectId: process.env.EAS_PROJECT_ID,
-          },
-        }
-      : {}),
+    eas: {
+      projectId: process.env.EAS_PROJECT_ID || "d37427fb-f462-40a9-b90b-6ff991564e47",
+    },
   },
 });

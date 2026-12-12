@@ -30,6 +30,7 @@ import {
 } from "./lib/asks";
 import { startInteractionCallbackWorker } from "./lib/interaction-callbacks";
 import { startOncallEscalationWorker } from "./lib/oncall";
+import { ensureReviewAccount } from "./lib/review-account";
 
 const CLOSED_INVITE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 /** Pagewell's App Store listing, for the Smart App Banner on invite pages. */
@@ -80,6 +81,11 @@ function sweepExpiredRows(): void {
 
 assertRuntimeEnv();
 runMigrations();
+if (env.REVIEW_ACCOUNT_EMAIL && env.REVIEW_ACCOUNT_PASSWORD) {
+  void ensureReviewAccount(env.REVIEW_ACCOUNT_EMAIL, env.REVIEW_ACCOUNT_PASSWORD).catch((error) => {
+    console.error("[auth] Failed to provision review account", error);
+  });
+}
 // Bounds the analytics log at startup; long-running processes prune opportunistically.
 pruneAnalytics();
 sweepExpiredRows();

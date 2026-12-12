@@ -4,6 +4,7 @@ import { OAUTH_SCOPES, sanitizeDisplayText, USER_NAME_MAX_CHARS } from "@pagewel
 import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { and, eq } from "drizzle-orm";
 import { db } from "./db";
 import * as schema from "./db/schema";
 import { env } from "./env";
@@ -14,6 +15,11 @@ import {
   revokeAppleGrantsForUser,
 } from "./lib/apple";
 import { deleteAccountAskUploads } from "./lib/asks";
+import {
+  assertAppleProfileAllowed,
+  assertGoogleProfileAllowed,
+  buildAuthAccessPolicy,
+} from "./lib/auth-policy";
 import { allowedAppleSignInBundleIds } from "./lib/bundle-ids";
 import {
   clientDefaultScopes,
@@ -141,13 +147,18 @@ const userProfileLimits = {
 } satisfies BetterAuthPlugin;
 
 const APPLE_ORIGIN = "https://appleid.apple.com";
-const STATIC_TRUSTED_ORIGINS = [
-  ...publicOrigins(),
-  "pagewell://",
-  "pagewell://*",
-  "pagewell://",
-  "pagewell://*",
-];
+const STATIC_TRUSTED_ORIGINS = [...publicOrigins(), "pagewell://", "pagewell://*"];
+
+const authAccessPolicy = buildAuthAccessPolicy({
+  googleAllowedHostedDomains: env.GOOGLE_ALLOWED_HOSTED_DOMAINS,
+  authAllowedEmails: env.AUTH_ALLOWED_EMAILS,
+  appleAllowedEmails: env.APPLE_ALLOWED_EMAILS,
+  appleRequireAllowlist: env.APPLE_REQUIRE_ALLOWLIST,
+});
+const primaryGoogleHostedDomain =
+  authAccessPolicy.googleAllowedHostedDomains.size === 1
+    ? [...authAccessPolicy.googleAllowedHostedDomains][0]
+    : undefined;
 
 /** Apple's cross-site form POST is trusted only on its own OAuth callback. */
 function trustedOrigins(request?: Request): string[] {
@@ -207,12 +218,35 @@ export const auth = betterAuth({
       beforeDelete: async (user) => beforeDeleteUser(user.id),
     },
   },
+  emailAndPassword: {
+    enabled: true,
+    // Public self-registration stays off; only the pre-provisioned App Review
+    // credential account can sign in with email and password.
+    disableSignUp: true,
+  },
   socialProviders: {
     google: {
       clientId: env.GOOGLE_CLIENT_ID ?? "",
       clientSecret: env.GOOGLE_CLIENT_SECRET ?? "",
       disableDefaultScope: true,
       scope: ["openid", "email", "profile"],
+      ...(primaryGoogleHostedDomain ? { hd: primaryGoogleHostedDomain } : {}),
+      mapProfileToUser: (profile) => {
+        assertGoogleProfileAllowed(
+          {
+            email: profile.email,
+            emailVerified: profile.email_verified,
+            hostedDomain: typeof profile.hd === "string" ? profile.hd : undefined,
+          },
+          authAccessPolicy,
+        );
+        return {
+          name: profile.name,
+          email: profile.email,
+          image: profile.picture,
+          emailVerified: profile.email_verified,
+        };
+      },
     },
     apple: async () => {
       const clientId = env.APPLE_SIGN_IN_SERVICE_ID ?? "";
@@ -232,6 +266,39 @@ export const auth = betterAuth({
         // Better Auth 1.6.25's appBundleIdentifier alone replaces the web audience;
         // audience explicitly accepts the Services ID and every active native App ID.
         audience: [...new Set([clientId, ...allowedAppleSignInBundleIds()])],
+        mapProfileToUser: async (profile) => {
+          const normalizedEmail = profile.email?.trim().toLowerCase() ?? "";
+          let hasExistingApprovedUser = false;
+          if (profile.sub) {
+            const linked = await db
+              .select({ id: schema.account.id })
+              .from(schema.account)
+              .where(
+                and(
+                  eq(schema.account.providerId, "apple"),
+                  eq(schema.account.accountId, profile.sub),
+                ),
+              )
+              .limit(1);
+            hasExistingApprovedUser = linked.length > 0;
+          }
+          if (!hasExistingApprovedUser && normalizedEmail) {
+            const existing = await db
+              .select({ id: schema.user.id })
+              .from(schema.user)
+              .where(eq(schema.user.email, normalizedEmail))
+              .limit(1);
+            hasExistingApprovedUser = existing.length > 0;
+          }
+          assertAppleProfileAllowed(
+            {
+              email: normalizedEmail,
+              hasExistingApprovedUser,
+            },
+            authAccessPolicy,
+          );
+          return {};
+        },
       };
     },
   },

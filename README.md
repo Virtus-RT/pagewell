@@ -1,7 +1,5 @@
 # Pagewell
 
-https://github.com/user-attachments/assets/74fd0670-2106-4af5-93c8-d31f99b33908
-
 Pagewell turns webhooks into clean, source-branded iPhone notifications. Connect CI jobs, agents,
 scripts, monitoring tools, or anything else that can send an HTTP request.
 
@@ -317,7 +315,23 @@ its scopes, and its request and response schemas are described by the public Ope
 [`/api/agent/openapi.json`](https://pagewell.xyz/api/agent/openapi.json); see the
 [Agent API docs](https://pagewell.xyz/docs#agent-api).
 
+## Authentication & Deployment
+
+Pagewell runs on an independent AWS stack (`infra/`) behind a Cloudflare Tunnel at
+[pagewell.xyz](https://pagewell.xyz), with production deploys authenticated via GitHub Actions OIDC.
+
+- **Google Workspace Sign-In**: Set `GOOGLE_ALLOWED_HOSTED_DOMAINS` to restrict Google OAuth
+  sign-in to verified accounts in your Google Workspace domain (auto-provisioning accounts on first
+  sign-in).
+- **Sign in with Apple**: Set `APPLE_REQUIRE_ALLOWLIST=1` and `APPLE_ALLOWED_EMAILS` so Apple
+  sign-in is restricted to existing approved accounts and explicitly allowlisted addresses.
+- **App Store Review Account**: Public email/password self-registration is disabled. Setting
+  `REVIEW_ACCOUNT_EMAIL` and `REVIEW_ACCOUNT_PASSWORD` idempotently provisions a single reviewer
+  account on startup.
+
+See [`infra/README.md`](./infra/README.md) and [`.env.example`](./.env.example) for full setup and
+operations documentation.
+
 ## License
 
-Pagewell is source-available under the
-[MIT License](./LICENSE).
+Pagewell is open source under the [MIT License](./LICENSE) (original upstream copyright preserved).
