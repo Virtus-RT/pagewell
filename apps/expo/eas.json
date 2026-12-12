@@ -44,8 +44,10 @@
   "submit": {
     "production": {
       "ios": {
-        "appName": "Pagewell",
+        "appName": "Pagewell: Alerts & Paging",
         "bundleIdentifier": "xyz.pagewell.app",
+        "ascAppId": "6846320151",
+        "appleTeamId": "YG8TW2523B",
         "language": "en-US"
       }
     }
