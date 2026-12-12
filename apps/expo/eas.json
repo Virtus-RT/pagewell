@@ -10,7 +10,7 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://pagewell.xyz",
         "EXPO_PUBLIC_APNS_ENVIRONMENT": "sandbox",
-        "PAGEWELL_CRITICAL_ALERTS": "1",
+        "PAGEWELL_CRITICAL_ALERTS": "0",
         "PAGEWELL_ASSOCIATED_DOMAINS": "1"
       }
     },
@@ -23,7 +23,7 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://pagewell.xyz",
         "EXPO_PUBLIC_APNS_ENVIRONMENT": "sandbox",
-        "PAGEWELL_CRITICAL_ALERTS": "1",
+        "PAGEWELL_CRITICAL_ALERTS": "0",
         "PAGEWELL_ASSOCIATED_DOMAINS": "1"
       }
     },
@@ -36,7 +36,7 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://pagewell.xyz",
         "EXPO_PUBLIC_APNS_ENVIRONMENT": "production",
-        "PAGEWELL_CRITICAL_ALERTS": "1",
+        "PAGEWELL_CRITICAL_ALERTS": "0",
         "PAGEWELL_ASSOCIATED_DOMAINS": "1"
       }
     }
