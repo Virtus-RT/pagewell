@@ -76,11 +76,38 @@ export class PagewellStack extends cdk.Stack {
     });
 
     // No ingress at all: the only way in is the outbound Cloudflare Tunnel.
+    // Egress is locked to Cloudflare Tunnel's fixed edge CIDRs (7844 TCP/UDP),
+    // HTTPS (443) for AWS APIs/SSM/ECR/S3/APNs/SSO/webhooks, VPC DNS (53), and
+    // Amazon Time Sync (123).
     const securityGroup = new ec2.SecurityGroup(this, "InstanceSecurityGroup", {
       vpc,
       description: "Pagewell host: egress only, ingress arrives through Cloudflare Tunnel",
-      allowAllOutbound: true,
+      allowAllOutbound: false,
     });
+    for (const cidr of ["198.41.192.0/24", "198.41.200.0/24"]) {
+      securityGroup.addEgressRule(
+        ec2.Peer.ipv4(cidr),
+        ec2.Port.udp(7844),
+        "Cloudflare Tunnel QUIC",
+      );
+      securityGroup.addEgressRule(
+        ec2.Peer.ipv4(cidr),
+        ec2.Port.tcp(7844),
+        "Cloudflare Tunnel HTTP/2 fallback",
+      );
+    }
+    securityGroup.addEgressRule(
+      ec2.Peer.anyIpv4(),
+      ec2.Port.tcp(443),
+      "HTTPS (AWS SSM/ECR/S3, APNs, Expo, SSO, webhooks)",
+    );
+    securityGroup.addEgressRule(ec2.Peer.ipv4("10.80.0.2/32"), ec2.Port.udp(53), "VPC DNS UDP");
+    securityGroup.addEgressRule(ec2.Peer.ipv4("10.80.0.2/32"), ec2.Port.tcp(53), "VPC DNS TCP");
+    securityGroup.addEgressRule(
+      ec2.Peer.ipv4("169.254.169.123/32"),
+      ec2.Port.udp(123),
+      "Amazon Time Sync",
+    );
 
     const repository = new ecr.Repository(this, "Repository", {
       repositoryName: REPOSITORY_NAME,
@@ -303,6 +330,13 @@ export class PagewellStack extends cdk.Stack {
       userData,
     });
     cdk.Tags.of(instance).add(BACKUP_TAG.key, BACKUP_TAG.value);
+
+    // Static outbound IPv4 so Pagewell's egress IP never changes across stop/start.
+    const eip = new ec2.CfnEIP(this, "InstanceEip", {
+      domain: "vpc",
+      instanceId: instance.instanceId,
+      tags: [{ key: "Name", value: "pagewell-prod" }],
+    });
 
     // Daily crash-consistent snapshots of the instance's volume, a second backup
     // mechanism that does not depend on Litestream or the instance's credentials.
@@ -610,6 +644,7 @@ export class PagewellStack extends cdk.Stack {
     );
 
     new cdk.CfnOutput(this, "InstanceId", { value: instance.instanceId });
+    new cdk.CfnOutput(this, "StaticOutboundIp", { value: eip.ref });
     new cdk.CfnOutput(this, "RepositoryUri", { value: repository.repositoryUri });
     new cdk.CfnOutput(this, "BackupsBucketName", { value: backupsBucket.bucketName });
     new cdk.CfnOutput(this, "DeployDocumentName", { value: deployDocumentName });
