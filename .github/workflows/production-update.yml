@@ -143,3 +143,13 @@ jobs:
             | grep --fixed-strings '<urlset' >/dev/null
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
             https://pagewell.xyz/seo-smoke-test-missing)" = "404"
+
+      - name: Notify Pagewell
+        if: always()
+        uses: ./.github/actions/notify
+        with:
+          enabled: ${{ vars.PAGEWELL_ENABLED != 'false' }}
+          webhook-url: ${{ secrets.PAGEWELL_WEBHOOK_URL }}
+          title: "Pagewell Deploy (${{ job.status }})"
+          body: "Commit `${{ github.sha }}` on `${{ github.ref_name }}` finished with status **${{ job.status }}**."
+          project: pagewell

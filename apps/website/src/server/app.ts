@@ -45,6 +45,7 @@ import {
   pagesAgentRoute,
   pagesSessionRoute,
 } from "./routes/oncall";
+import { opsMiniAppRoute } from "./routes/ops-mini-app";
 import { servicesAgentRoute, servicesRoute } from "./routes/services";
 import { teamInvitesRoute, teamsAgentRoute, teamsSessionRoute } from "./routes/teams";
 
@@ -334,6 +335,7 @@ app.route(
 );
 app.route("/api/oauth", oauthClientsRoute);
 
+app.route("/ops", opsMiniAppRoute);
 app.route("/api/services", servicesRoute);
 app.route("/api/analytics", analyticsRoute);
 app.route("/api/api-tokens", apiTokensRoute);

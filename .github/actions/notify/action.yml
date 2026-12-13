@@ -1,0 +1,106 @@
+name: Pagewell Notify, Live Activity & Approval
+description: Send source-branded notifications, track deploy/batch progress with iOS Live Activities, or request human approvals via Pagewell (pagewell.xyz).
+
+inputs:
+  enabled:
+    description: Set to "false" or "0" to silently skip (e.g. via repo/org variable PAGEWELL_ENABLED).
+    required: false
+    default: "true"
+  mode:
+    description: "Operation mode: notify | activity-start | activity-update | activity-end | ask"
+    required: false
+    default: "notify"
+  api-url:
+    description: Pagewell base URL
+    required: false
+    default: "https://pagewell.xyz"
+  webhook-url:
+    description: Pagewell service webhook URL (required for mode=notify unless agent-token is set)
+    required: false
+    default: ""
+  agent-token:
+    description: Scoped Pagewell agent token (pagewell_..., required for activities and asks)
+    required: false
+    default: ""
+  title:
+    description: Notification title, activity title, or ask question
+    required: false
+    default: ""
+  body:
+    description: Notification body, activity subtitle/status, or ask context
+    required: false
+    default: ""
+  summary:
+    description: Optional short digest for push banner
+    required: false
+    default: ""
+  project:
+    description: Project name for inbox grouping (defaults to repository name)
+    required: false
+    default: ""
+  url:
+    description: Deep link URL (defaults to current GitHub Actions run URL)
+    required: false
+    default: ""
+  body-format:
+    description: "text or markdown"
+    required: false
+    default: "markdown"
+  activity-id:
+    description: Activity ID (required for activity-update and activity-end)
+    required: false
+    default: ""
+  progress:
+    description: Optional progress fraction 0..1 for Live Activities
+    required: false
+    default: ""
+  status:
+    description: Optional short status label for Live Activities (e.g. building, migrating, live, failed)
+    required: false
+    default: ""
+  options:
+    description: Comma-separated approval options for mode=ask (default "Approve,Deny")
+    required: false
+    default: "Approve,Deny"
+  timeout-seconds:
+    description: Seconds to wait for human reply in mode=ask (default 600)
+    required: false
+    default: "600"
+
+outputs:
+  activity-id:
+    description: Created or updated Live Activity ID
+    value: ${{ steps.run.outputs.activity-id }}
+  event-id:
+    description: Created notification event ID
+    value: ${{ steps.run.outputs.event-id }}
+  answer:
+    description: Selected option or reply text for mode=ask
+    value: ${{ steps.run.outputs.answer }}
+  approved:
+    description: '"true" if the first option (or Approve) was selected in mode=ask'
+    value: ${{ steps.run.outputs.approved }}
+
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        PW_ENABLED: ${{ inputs.enabled }}
+        PW_MODE: ${{ inputs.mode }}
+        PW_API_URL: ${{ inputs.api-url }}
+        PW_WEBHOOK_URL: ${{ inputs.webhook-url }}
+        PW_AGENT_TOKEN: ${{ inputs.agent-token }}
+        PW_TITLE: ${{ inputs.title }}
+        PW_BODY: ${{ inputs.body }}
+        PW_SUMMARY: ${{ inputs.summary }}
+        PW_PROJECT: ${{ inputs.project }}
+        PW_URL: ${{ inputs.url }}
+        PW_BODY_FORMAT: ${{ inputs.body-format }}
+        PW_ACTIVITY_ID: ${{ inputs.activity-id }}
+        PW_PROGRESS: ${{ inputs.progress }}
+        PW_STATUS: ${{ inputs.status }}
+        PW_OPTIONS: ${{ inputs.options }}
+        PW_TIMEOUT_SECONDS: ${{ inputs.timeout-seconds }}
+      run: node "${{ github.action_path }}/notify.mjs"
