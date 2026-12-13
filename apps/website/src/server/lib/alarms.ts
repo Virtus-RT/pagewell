@@ -3,11 +3,14 @@ import {
   ALARM_DEFAULT_MAX_RINGS,
   ALARM_MAX_ACTIVE_PER_USER,
   ALARM_REPEAT_MINUTES,
+  ALARM_RING_REASONS,
+  ALARM_RING_STATUSES,
   type AlarmCreateInput,
   type AlarmCreateResult,
   type AlarmDto,
   type AlarmListFilter,
   type AlarmRepeatMinutes,
+  type AlarmRingOutcomeDto,
   type AlarmSnoozeMinutes,
   type AlarmStatus,
   type AlarmUpdateInput,
@@ -43,6 +46,12 @@ const MAX_FUTURE_MS = 365 * 24 * 60 * 60 * 1000;
 const TERMINAL_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const WORKER_INTERVAL_MS = 5_000;
 const WORKER_BATCH_LIMIT = 50;
+/**
+ * Wait after failed attempt n (index) of one ring before the next. The claim
+ * sets it before sending, so a crash mid-send is retried too. After the last,
+ * the ring is recorded as failed and the alarm moves on.
+ */
+const RING_RETRY_DELAYS_MS = [15_000, 30_000, 60_000, 120_000, 300_000] as const;
 
 export type AlarmOutcome<T> =
   | { ok: true; status: 200 | 201; data: T }
@@ -196,6 +205,17 @@ export function toAlarmDto(row: AlarmRow, userPageSound: PagewellPageSound): Ala
     canceledAt: row.canceledAt ? row.canceledAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+    lastRing: lastRingOf(row),
+  };
+}
+
+function lastRingOf(row: AlarmRow): AlarmRingOutcomeDto | null {
+  const status = ALARM_RING_STATUSES.find((value) => value === row.lastRingStatus);
+  if (!status) return null;
+  return {
+    status,
+    accepted: row.lastRingAccepted,
+    reason: ALARM_RING_REASONS.find((value) => value === row.lastRingReason) ?? null,
   };
 }
 
@@ -319,6 +339,7 @@ export async function createAlarm(
           status: "scheduled",
           snoozedUntil: null,
           ringCount: 0,
+          ringAttempts: 0,
           updatedAt: now,
         })
         .where(
@@ -651,6 +672,7 @@ export async function snoozeAlarm(
       snoozedUntil,
       nextRingAt: snoozedUntil,
       ringCount: 0,
+      ringAttempts: 0,
       responseTokenHash: null,
       updatedAt: now,
     })
@@ -702,24 +724,23 @@ export async function processAlarmWork(nowMs = Date.now()): Promise<number> {
   let processed = 0;
 
   for (const row of due) {
-    const nextCount = row.ringCount + 1;
     const responseToken = generateAlarmResponseToken();
     const responseTokenHash = hashAlarmResponseToken(responseToken);
-    const hasMoreRings = row.repeatEveryMinutes != null && nextCount < row.maxRings;
-    const nextStatus: AlarmStatus = hasMoreRings ? "ringing" : "fired";
-    const nextRingAt = hasMoreRings
-      ? new Date(nowMs + (row.repeatEveryMinutes ?? 0) * 60_000)
-      : null;
+    const attempt = row.ringAttempts + 1;
+    const retryDelay = RING_RETRY_DELAYS_MS[attempt - 1];
 
+    // Claimed as ringing with its retry time, so a ring nobody accepted (or a
+    // crash mid-send) comes due again instead of being lost.
     const [claimed] = await db
       .update(alarm)
       .set({
-        status: nextStatus,
-        ringCount: nextCount,
+        status: "ringing",
+        ringAttempts: attempt,
         firedAt: row.firedAt ?? nowDate,
         snoozedUntil: null,
-        nextRingAt,
+        nextRingAt: new Date(nowMs + (retryDelay ?? RING_RETRY_DELAYS_MS[0])),
         responseTokenHash,
+        lastRingStatus: "sending",
         updatedAt: nowDate,
       })
       .where(
@@ -727,6 +748,7 @@ export async function processAlarmWork(nowMs = Date.now()): Promise<number> {
           eq(alarm.id, row.id),
           eq(alarm.status, row.status),
           eq(alarm.ringCount, row.ringCount),
+          eq(alarm.ringAttempts, row.ringAttempts),
           isNotNull(alarm.nextRingAt),
           lte(alarm.nextRingAt, nowDate),
         ),
@@ -736,48 +758,101 @@ export async function processAlarmWork(nowMs = Date.now()): Promise<number> {
     if (!claimed) continue;
     processed += 1;
 
+    let accepted = 0;
+    let reason: AlarmRingReason = "no_devices";
     try {
       const [targets, pref] = await Promise.all([
         activeDevicesOf(claimed.userId),
         userPreference(claimed.userId),
       ]);
-      if (targets.length === 0) continue;
+      if (targets.length > 0) {
+        reason = "push_failed";
+        const soundKey = parseSoundOrNull(claimed.sound) ?? resolvePageSound(pref?.pageSound);
+        const soundFile = pagewellPageSoundFile(soundKey);
+        const criticalVolume = claimed.volume ?? pref?.criticalVolume ?? 1;
+        const body =
+          claimed.body ?? (claimed.source ? `Alarm from ${claimed.source}` : "Scheduled alarm");
 
-      const soundKey = parseSoundOrNull(claimed.sound) ?? resolvePageSound(pref?.pageSound);
-      const soundFile = pagewellPageSoundFile(soundKey);
-      const criticalVolume = claimed.volume ?? pref?.criticalVolume ?? 1;
-      const body =
-        claimed.body ?? (claimed.source ? `Alarm from ${claimed.source}` : "Scheduled alarm");
-
-      const result = await sendPushMessages(
-        buildAlarmPushMessages({
-          to: targets.map(
-            (target): PageTarget => ({
-              token: target.token,
-              platform: target.platform === "android" ? "android" : "ios",
-              critical: target.criticalAlerts === "authorized",
-              sound: soundFile,
-              criticalVolume,
-            }),
-          ),
-          alarmId: claimed.id,
-          title: claimed.title,
-          body,
-          urgency: parseUrgency(claimed.urgency),
-          responseToken,
-          ...(claimed.url ? { url: claimed.url } : {}),
-          ring: nextCount,
-          ...(claimed.source ? { source: claimed.source } : {}),
-        }),
-      );
-      await deactivateStaleTokens(result.staleTokens);
+        const result = await sendPushMessages(
+          buildAlarmPushMessages({
+            to: targets.map(
+              (target): PageTarget => ({
+                token: target.token,
+                platform: target.platform === "android" ? "android" : "ios",
+                critical: target.criticalAlerts === "authorized",
+                sound: soundFile,
+                criticalVolume,
+              }),
+            ),
+            alarmId: claimed.id,
+            title: claimed.title,
+            body,
+            urgency: parseUrgency(claimed.urgency),
+            responseToken,
+            ...(claimed.url ? { url: claimed.url } : {}),
+            ring: claimed.ringCount + 1,
+            ...(claimed.source ? { source: claimed.source } : {}),
+          }),
+          // A retry here rings again with a fresh credential, and never after a dismissal.
+          { retry: false },
+        );
+        accepted = result.accepted;
+        await deactivateStaleTokens(result.staleTokens);
+      }
     } catch (error) {
       console.error(`[alarms] Push delivery failed for ${claimed.id}`, error);
       reportServerError("Alarm delivery", error);
     }
+    await settleRing(claimed, accepted, reason, retryDelay !== undefined, nowMs);
   }
 
   return processed;
+}
+
+type AlarmRingReason = NonNullable<AlarmRingOutcomeDto["reason"]>;
+
+/**
+ * Records a ring attempt. A ring some phone accepted, or one out of retries,
+ * is done: the alarm moves to its next repeat or to `fired`. Otherwise the
+ * claim's retry time stands. Conditional on the claim, so a dismissal or
+ * snooze in the meantime wins.
+ */
+async function settleRing(
+  claimed: AlarmRow,
+  accepted: number,
+  reason: AlarmRingReason,
+  canRetry: boolean,
+  nowMs: number,
+): Promise<void> {
+  const done = accepted > 0 || !canRetry;
+  const nextCount = claimed.ringCount + 1;
+  const hasMoreRings = claimed.repeatEveryMinutes != null && nextCount < claimed.maxRings;
+  await db
+    .update(alarm)
+    .set({
+      lastRingStatus: accepted > 0 ? "accepted" : done ? "failed" : "retrying",
+      lastRingAccepted: accepted,
+      lastRingReason: accepted > 0 ? null : reason,
+      ...(done
+        ? {
+            ringCount: nextCount,
+            ringAttempts: 0,
+            status: hasMoreRings ? "ringing" : "fired",
+            nextRingAt: hasMoreRings
+              ? new Date(nowMs + (claimed.repeatEveryMinutes ?? 0) * 60_000)
+              : null,
+          }
+        : {}),
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(alarm.id, claimed.id),
+        eq(alarm.status, "ringing"),
+        eq(alarm.ringAttempts, claimed.ringAttempts),
+        eq(alarm.ringCount, claimed.ringCount),
+      ),
+    );
 }
 
 /** Deletes terminal alarms (`fired`, `dismissed`, `canceled`) older than 90 days. */

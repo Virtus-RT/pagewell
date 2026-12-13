@@ -1904,6 +1904,10 @@ pagewell services update svc_... --oncall ocg_...`,
             text: "In MCP, call `alarms_create`, `alarms_list`, `alarms_get`, `alarms_update`, and `alarms_cancel`. Unknown keys in write payloads are rejected strictly.",
           },
           {
+            kind: "p",
+            text: "Every alarm carries `lastRing`, how its most recent ring went: `accepted` with the number of phones whose push service took it, `retrying` while no phone has accepted it yet (Pagewell tries again for about nine minutes), or `failed` when it did not ring on any phone, with `reason` `no_devices` or `push_failed`. It is `null` before the first ring.",
+          },
+          {
             kind: "note",
             text: "Agents can only edit or cancel future `scheduled` or `snoozed` alarms. Once an alarm is `ringing`, `DELETE /api/agent/alarms/:id` returns `409`: only you can dismiss or snooze a ringing alarm from the Lock Screen, iPhone app, or dashboard.",
           },

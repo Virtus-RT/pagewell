@@ -1,6 +1,8 @@
 import {
   ALARM_LIST_FILTERS,
   ALARM_REPEAT_MINUTES,
+  ALARM_RING_REASONS,
+  ALARM_RING_STATUSES,
   ALARM_STATUSES,
   ALARM_URGENCIES,
   API_TOKEN_SCOPES,
@@ -752,6 +754,16 @@ const schemas: Record<string, JsonSchema> = {
     canceledAt: nullableDateTime,
     createdAt: dateTime,
     updatedAt: dateTime,
+    lastRing: {
+      anyOf: [ref("AlarmRingOutcome"), { type: "null" }],
+      description:
+        "How the most recent ring went; null before the first ring. `failed` means no phone accepted it, so the alarm did not ring.",
+    },
+  }),
+  AlarmRingOutcome: object({
+    status: { type: "string", enum: [...ALARM_RING_STATUSES] },
+    accepted: int,
+    reason: { anyOf: [{ type: "string", enum: [...ALARM_RING_REASONS] }, { type: "null" }] },
   }),
   AlarmCreateResult: object({
     alarm: ref("Alarm"),

@@ -798,6 +798,8 @@ export const MCP_TOOLS: McpToolSpec[] = [
     title: "Get an alarm",
     operation: "GET /alarms/{id}",
     kind: "read",
+    guidance:
+      "`lastRing` says how the most recent ring went: `retrying` means no phone has accepted it yet, and `failed` means it did not ring on any phone (`reason`: `no_devices` or `push_failed`). Tell the user when an alarm did not ring.",
     path: { id: id("Alarm ID (alm_…).") },
   },
   {

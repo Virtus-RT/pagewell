@@ -3186,6 +3186,24 @@ export interface AlarmDto {
   canceledAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * How the most recent ring went; null before the alarm first rings. Absent
+   * on older servers. `failed` means no phone accepted it, so the alarm did
+   * not ring.
+   */
+  lastRing?: AlarmRingOutcomeDto | null;
+}
+
+export const ALARM_RING_STATUSES = ["sending", "accepted", "retrying", "failed"] as const;
+export const ALARM_RING_REASONS = ["no_devices", "push_failed"] as const;
+
+export interface AlarmRingOutcomeDto {
+  /** `retrying`: no phone accepted it yet and Pagewell tries again for a few minutes. */
+  status: (typeof ALARM_RING_STATUSES)[number];
+  /** Phones whose push service accepted the ring. */
+  accepted: number;
+  /** Why no phone accepted it; null once one did. */
+  reason: (typeof ALARM_RING_REASONS)[number] | null;
 }
 
 export interface AlarmCreateResult {

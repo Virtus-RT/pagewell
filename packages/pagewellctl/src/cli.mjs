@@ -1309,6 +1309,11 @@ function formatAlarm(alarm) {
   const parts = [alarm.id, alarm.status, alarm.fireAt, alarm.title];
   if (alarm.repeatEveryMinutes) parts.push(`repeat=${alarm.repeatEveryMinutes}m`);
   if (alarm.source) parts.push(`[${alarm.source}]`);
+  if (alarm.lastRing && alarm.lastRing.status !== "accepted") {
+    parts.push(
+      `ring=${alarm.lastRing.status}${alarm.lastRing.reason ? `:${alarm.lastRing.reason}` : ""}`,
+    );
+  }
   return parts.join("  ");
 }
 
