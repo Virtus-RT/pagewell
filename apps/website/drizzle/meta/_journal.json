@@ -260,6 +260,13 @@
       "when": 1797049200000,
       "tag": "0036_sso_provider",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1797140874017,
+      "tag": "0037_mixed_amphibian",
+      "breakpoints": true
     }
   ]
 }
