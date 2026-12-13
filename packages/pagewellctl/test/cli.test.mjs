@@ -2918,3 +2918,109 @@ test("alarms create/list/get/update/cancel build expected API requests", async (
     /--in must be a positive duration/,
   );
 });
+
+test("notify delivery reads the delivery route and stays a plain body otherwise", async () => {
+  await withMockServer(
+    () => Response.json({ delivery: { state: "opened" } }),
+    async (requests) => {
+      const result = await execute(["notify", "delivery", "anot_1"], AGENT_ENV);
+      assert.equal(result.exitCode, 0);
+      assert.deepEqual(result.body, { delivery: { state: "opened" } });
+      assert.deepEqual(requests, [
+        { path: "/api/agent/notifications/anot_1/delivery", method: "GET", body: undefined },
+      ]);
+    },
+  );
+  await withMockServer(
+    () => Response.json({ notification: { id: "anot_2" }, accepted: 1 }, { status: 201 }),
+    async (requests) => {
+      await execute(["notify", "delivery", "of", "the", "build", "failed"], AGENT_ENV);
+      assert.deepEqual(requests[0].body, { body: "delivery of the build failed" });
+    },
+  );
+});
+
+test("notify --callback-url sends the token from the environment, never argv", async () => {
+  await withMockServer(
+    () => Response.json({ notification: { id: "anot_1" }, accepted: 1 }, { status: 201 }),
+    async (requests) => {
+      await execute(["notify", "Done", "--callback-url", "https://hooks.example.com/p"], {
+        ...AGENT_ENV,
+        PAGEWELL_CALLBACK_TOKEN: "callback-token-0123456789",
+      });
+      assert.deepEqual(requests[0].body, {
+        body: "Done",
+        callback: { url: "https://hooks.example.com/p", token: "callback-token-0123456789" },
+      });
+    },
+  );
+  await assert.rejects(
+    execute(["notify", "Done", "--callback-url", "https://hooks.example.com/p"], AGENT_ENV),
+    /PAGEWELL_CALLBACK_TOKEN/,
+  );
+  assert.throws(() => parseArgs(["notify", "Done", "--callback-token", "x"]), /Unknown option/);
+  await assert.rejects(
+    execute(["notify", "Done", "--oncall", "ocg_1", "--callback-url", "https://h.example.com/p"], {
+      ...AGENT_ENV,
+      PAGEWELL_CALLBACK_TOKEN: "callback-token-0123456789",
+    }),
+    /cannot be combined/,
+  );
+});
+
+test("notify --team sends to teammates and reports an empty audience as exit 7", async () => {
+  await withMockServer(
+    () => Response.json({ id: "tnot_1", team: { id: "team_1", name: "Ops" }, reached: 2 }),
+    async (requests) => {
+      const all = await execute(["notify", "Deploy done", "--team", "team_1"], AGENT_ENV);
+      assert.equal(all.exitCode, 0);
+      assert.deepEqual(requests[0].body, { body: "Deploy done", recipient: { teamId: "team_1" } });
+      await execute(["notify", "Hi", "--team", "team_1", "--user", "user_2"], AGENT_ENV);
+      assert.deepEqual(requests[1].body, {
+        body: "Hi",
+        recipient: { teamId: "team_1", userId: "user_2" },
+      });
+    },
+  );
+  await withMockServer(
+    () => Response.json({ id: "tnot_2", team: { id: "team_1", name: "Ops" }, reached: 0 }),
+    async () => {
+      const empty = await execute(["notify", "Hi", "--team", "team_1"], AGENT_ENV);
+      assert.equal(empty.exitCode, 7);
+    },
+  );
+  await assert.rejects(
+    execute(["notify", "Hi", "--user", "user_2"], AGENT_ENV),
+    /--user needs --team/,
+  );
+  await assert.rejects(
+    execute(["notify", "Hi", "--team", "team_1", "--device", "dev_1"], AGENT_ENV),
+    /cannot be combined/,
+  );
+});
+
+test("services create and update set or clear the default callback", async () => {
+  const env = { ...AGENT_ENV, PAGEWELL_CALLBACK_TOKEN: "callback-token-0123456789" };
+  await withMockServer(
+    () => Response.json({ service: { id: "svc_1" } }),
+    async (requests) => {
+      await execute(
+        ["services", "create", "--title", "Bot", "--callback-url", "https://h.example.com/s"],
+        env,
+      );
+      assert.deepEqual(requests[0].body, {
+        title: "Bot",
+        feedbackCallback: { url: "https://h.example.com/s", token: "callback-token-0123456789" },
+      });
+      await execute(["services", "update", "svc_1", "--no-callback"], AGENT_ENV);
+      assert.deepEqual(requests[1].body, { feedbackCallback: null });
+    },
+  );
+  await assert.rejects(
+    execute(
+      ["services", "update", "svc_1", "--callback-url", "https://h.example.com/s", "--no-callback"],
+      env,
+    ),
+    /cannot be used together/,
+  );
+});
