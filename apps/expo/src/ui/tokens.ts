@@ -1,5 +1,18 @@
-import { DefaultTheme, type NativeStackNavigationOptions, type Theme } from "expo-router";
-import { type ColorValue, DynamicColorIOS, type TextProps, type TextStyle } from "react-native";
+import {
+  DarkTheme,
+  DefaultTheme,
+  type NativeStackNavigationOptions,
+  type Theme,
+} from "expo-router";
+import {
+  Appearance,
+  type ColorValue,
+  DynamicColorIOS,
+  Platform,
+  type TextProps,
+  type TextStyle,
+  useColorScheme,
+} from "react-native";
 
 /**
  * Design tokens for the signed-in app (DESIGN.md 3.1–3.4, 3.12, 5.0).
@@ -7,13 +20,15 @@ import { type ColorValue, DynamicColorIOS, type TextProps, type TextStyle } from
  */
 
 /**
- * Brand hex values (3.2), from Virtus's editorial palette (light): a cream page
- * and grouped ground, and ink as the one action colour (Virtus: "selection and
- * emphasis use ink, not a hue"). The Virtus coral lives in the icon's dot.
- * Content uses `colors`, which adds the Increase Contrast variants; these plain
- * strings are for APIs that need a string.
+ * Brand hex values (3.2), from Virtus's editorial palette: a cream page and
+ * grouped ground with ink as the one action colour (Virtus: "selection and
+ * emphasis use ink, not a hue"); in dark mode the ground is ink and the
+ * action colour turns to cream. The Virtus coral lives in the icon's dot.
+ * Content uses `colors`, which follows the system appearance and Increase
+ * Contrast by itself; these plain strings are for APIs that need a string
+ * (read them through `usePalette()` so they follow the appearance).
  */
-export const palette = {
+const lightPalette = {
   background: "#FAF9F5",
   groupedBackground: "#F5F0E8",
   cell: "#FFFFFF",
@@ -30,41 +45,102 @@ export const palette = {
   accentSoft: "#E8E0D2",
   danger: "#C93B2C",
   dangerSoft: "#FBEAE7",
+  /** Danger text on `dangerSoft`. */
+  dangerOnSoft: "#A32A1E",
   warning: "#D48A16",
+  /** Warning text on a warning wash. */
+  warningOnSoft: "#9A6209",
+  warningSoft: "#FBF1DF",
   onAccent: "#FAF9F5",
+  /** Code blocks and other inset surfaces on a cell. */
+  codeSurface: "#F5F4F0",
+  /** Hairline around images and tiles that sit on the page. */
+  hairline: "rgba(0, 0, 0, 0.08)",
+  /** Toasts stay dark in both appearances (raised off the ink ground in dark). */
+  toast: "#141413",
+  onToast: "#FAF9F5",
 } as const;
 
-/** The app is light-only: dark mirrors light, Increase Contrast gets `increased`. */
-function withIncreasedContrast(light: string, increased: string): ColorValue {
+type Palette = Record<keyof typeof lightPalette, string>;
+
+/** Dark (warm ink ground, cream ink). Text meets 4.5:1 on `cell`. */
+const darkPalette: Palette = {
+  background: "#141413",
+  groupedBackground: "#0E0E0D",
+  cell: "#1F1E1C",
+  label: "#F4F2EC",
+  secondaryLabel: "#A8A59D",
+  tertiaryLabel: "#A8A59D",
+  placeholder: "#6E6B65",
+  separator: "#34322E",
+  fill: "#262522",
+  fillPressed: "#302F2B",
+  accent: "#F4F2EC",
+  accentPressed: "#FFFFFF",
+  accentSoft: "#302E2A",
+  danger: "#F07062",
+  dangerSoft: "#3A1D19",
+  dangerOnSoft: "#F58577",
+  warning: "#E8A23A",
+  warningOnSoft: "#F0B95E",
+  warningSoft: "#33270F",
+  onAccent: "#141413",
+  codeSurface: "#181816",
+  hairline: "rgba(255, 255, 255, 0.1)",
+  toast: "#33322E",
+  onToast: "#F4F2EC",
+};
+
+/** Increase Contrast variants, where they differ. */
+const increasedLight: Partial<Palette> = {
+  label: "#000000",
+  secondaryLabel: "#4F4E48",
+  tertiaryLabel: "#57564F",
+  placeholder: lightPalette.tertiaryLabel,
+  separator: "#C9C6BE",
+  fill: "#E4E1DA",
+  fillPressed: "#D9D6CE",
+  danger: "#A32A1E",
+};
+const increasedDark: Partial<Palette> = {
+  label: "#FFFFFF",
+  secondaryLabel: "#C9C6BE",
+  tertiaryLabel: "#BFBCB4",
+  placeholder: darkPalette.tertiaryLabel,
+  separator: "#4A4843",
+  fill: "#2E2D29",
+  fillPressed: "#3A3834",
+  danger: "#FF8A7D",
+};
+
+export const palettes = { light: lightPalette as Palette, dark: darkPalette } as const;
+
+/** The plain-string palette for the current appearance, for APIs that need a string. */
+export function usePalette(): Palette {
+  return useColorScheme() === "dark" ? palettes.dark : palettes.light;
+}
+
+/**
+ * iOS swaps these by itself when the appearance or Increase Contrast changes,
+ * without a re-render. Android has no dynamic colours in React Native, so it
+ * takes the appearance at launch.
+ */
+function dynamic(name: keyof Palette): ColorValue {
+  const light = lightPalette[name];
+  const dark = darkPalette[name];
+  if (Platform.OS !== "ios") return Appearance.getColorScheme() === "dark" ? dark : light;
   return DynamicColorIOS({
     light,
-    dark: light,
-    highContrastLight: increased,
-    highContrastDark: increased,
+    dark,
+    highContrastLight: increasedLight[name] ?? light,
+    highContrastDark: increasedDark[name] ?? dark,
   });
 }
 
 /** Semantic colours (3.2). `placeholder` is for non-text only; input placeholders should use `secondaryLabel` or `tertiaryLabel`. */
-export const colors = {
-  background: palette.background,
-  groupedBackground: palette.groupedBackground,
-  cell: palette.cell,
-  label: withIncreasedContrast(palette.label, "#000000"),
-  secondaryLabel: withIncreasedContrast(palette.secondaryLabel, "#4F4E48"),
-  tertiaryLabel: withIncreasedContrast(palette.tertiaryLabel, "#57564F"),
-  /** Non-text UI chrome only (chevrons, trailing glyphs, inactive dots). For `TextInput` `placeholderTextColor`, use `colors.secondaryLabel` or `colors.tertiaryLabel`. */
-  placeholder: withIncreasedContrast(palette.placeholder, palette.tertiaryLabel),
-  separator: withIncreasedContrast(palette.separator, "#C9C6BE"),
-  fill: withIncreasedContrast(palette.fill, "#E4E1DA"),
-  fillPressed: withIncreasedContrast(palette.fillPressed, "#D9D6CE"),
-  accent: palette.accent,
-  accentPressed: palette.accentPressed,
-  accentSoft: palette.accentSoft,
-  danger: withIncreasedContrast(palette.danger, "#A32A1E"),
-  dangerSoft: palette.dangerSoft,
-  warning: palette.warning,
-  onAccent: palette.onAccent,
-} as const satisfies Record<keyof typeof palette, ColorValue>;
+export const colors = Object.fromEntries(
+  (Object.keys(lightPalette) as (keyof Palette)[]).map((name) => [name, dynamic(name)]),
+) as Record<keyof Palette, ColorValue>;
 
 export type ColorName = keyof typeof colors;
 
@@ -181,21 +257,33 @@ export const typography = {
 export type TextVariant = keyof typeof typography;
 
 /**
- * React Navigation theme (3.2). Also gives native tabs the right background,
- * so switching tabs never flashes white.
+ * React Navigation theme (3.2), one for each appearance. Also gives native
+ * tabs the right background, so switching tabs never flashes white, and is
+ * the bar tint (`primary`) for every stack and sheet, so bar items follow the
+ * appearance without each screen asking for it.
  */
-export const navigationTheme: Theme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: palette.accent,
-    background: palette.background,
-    card: palette.cell,
-    text: palette.label,
-    border: palette.separator,
-    notification: palette.danger,
-  },
-};
+function navigationThemeFor(scheme: "light" | "dark"): Theme {
+  const base = scheme === "dark" ? DarkTheme : DefaultTheme;
+  const p = palettes[scheme];
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: p.accent,
+      background: p.background,
+      card: p.cell,
+      text: p.label,
+      border: p.separator,
+      notification: p.danger,
+    },
+  };
+}
+
+const navigationThemes = { light: navigationThemeFor("light"), dark: navigationThemeFor("dark") };
+
+export function useNavigationTheme(): Theme {
+  return useColorScheme() === "dark" ? navigationThemes.dark : navigationThemes.light;
+}
 
 /**
  * Navigation titles in UIKit's own title fonts, which follow Dynamic Type
@@ -216,13 +304,12 @@ const systemTitleStyle: { color?: ColorValue; fontFamily?: string; fontWeight?: 
 /**
  * Every native-stack screen (3.12): transparent header so content scrolls
  * under the glass bar with the system's soft scroll-edge effect, minimal
- * back button, ink bar items. Never add `headerStyle.backgroundColor`,
+ * back button, ink bar items (the theme's `primary`). Never add `headerStyle.backgroundColor`,
  * `headerBlurEffect` or `headerShadowVisible`.
  */
 export const stackScreenOptions = {
   headerTransparent: true,
   headerBackButtonDisplayMode: "minimal",
-  headerTintColor: palette.label,
   headerTitleStyle: systemTitleStyle,
   headerLargeTitleStyle: systemTitleStyle,
   // The soft edges are explicit: "automatic" drew nothing under the iPad top
@@ -230,7 +317,7 @@ export const stackScreenOptions = {
   // bar and pages accessory (rows ran crisp behind them and green buttons
   // tinted the tab bar). Both checked in the simulator.
   scrollEdgeEffects: { top: "soft", bottom: "soft", left: "automatic", right: "automatic" },
-  contentStyle: { backgroundColor: palette.background },
+  contentStyle: { backgroundColor: colors.background },
 } satisfies NativeStackNavigationOptions;
 
 /**
@@ -245,7 +332,6 @@ export const sheetOptions = {
   title: "",
   headerTransparent: true,
   headerBackButtonDisplayMode: "minimal",
-  headerTintColor: palette.label,
   headerTitleStyle: systemTitleStyle,
   // Same soft edges as stacks. With "automatic" the Reply sheet drew the hard
   // style (opaque band and divider) under its header even at rest, because
@@ -253,5 +339,5 @@ export const sheetOptions = {
   // toolbars (checked in the simulator).
   scrollEdgeEffects: { top: "soft", bottom: "soft", left: "automatic", right: "automatic" },
   sheetAllowedDetents: [1],
-  contentStyle: { backgroundColor: palette.groupedBackground },
+  contentStyle: { backgroundColor: colors.groupedBackground },
 } satisfies NativeStackNavigationOptions;

@@ -44,7 +44,7 @@ import { spoken } from "../../src/ui/a11y";
 import { EmptyState, ErrorState, isNetworkError, LoadingState } from "../../src/ui/empty-state";
 import { Cell, Chevron, List, Section } from "../../src/ui/list";
 import { Text } from "../../src/ui/text";
-import { colors, metrics, palette, radius, space } from "../../src/ui/tokens";
+import { colors, metrics, radius, space } from "../../src/ui/tokens";
 
 const simulatorPreview = __DEV__ && !Device.isDevice;
 const POLL_MS = 30_000;
@@ -258,10 +258,10 @@ function AlarmRow({ alarm, now, onPress }: { alarm: AlarmDto; now: number; onPre
             {time}
           </Text>
           {alarm.status !== "scheduled" ? (
-            <View style={[styles.pill, { backgroundColor: tone.bg }]}>
+            <View style={[styles.pill, { backgroundColor: colors[tone.bg] }]}>
               <Text
                 maxFontSizeMultiplier={1.3}
-                style={{ color: tone.fg }}
+                style={{ color: colors[tone.fg] }}
                 variant="caption1"
                 weight="600"
               >
@@ -793,26 +793,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.capsule(CHOICE_HEIGHT),
     borderCurve: "continuous",
-    backgroundColor: palette.cell,
+    backgroundColor: colors.cell,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.separator,
+    borderColor: colors.separator,
   },
   choiceStretch: {
     flexGrow: 1,
   },
   choiceSelected: {
-    backgroundColor: palette.accent,
-    borderColor: palette.accent,
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   choicePressed: {
-    backgroundColor: palette.fillPressed,
+    backgroundColor: colors.fillPressed,
   },
   inactive: {
     opacity: 0.45,
   },
   sheet: {
     flex: 1,
-    backgroundColor: palette.groupedBackground,
+    backgroundColor: colors.groupedBackground,
   },
   sheetBar: {
     flexDirection: "row",
@@ -820,9 +820,9 @@ const styles = StyleSheet.create({
     gap: space.s,
     paddingHorizontal: space.m,
     paddingVertical: space.s,
-    backgroundColor: palette.groupedBackground,
+    backgroundColor: colors.groupedBackground,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.separator,
+    borderBottomColor: colors.separator,
   },
   sheetTitle: {
     flex: 1,
@@ -834,7 +834,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: metrics.hitTarget / 2,
-    backgroundColor: palette.fill,
+    backgroundColor: colors.fill,
   },
   saveButton: {
     minWidth: metrics.hitTarget + 16,
@@ -844,10 +844,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.capsule(36),
     borderCurve: "continuous",
-    backgroundColor: palette.accent,
+    backgroundColor: colors.accent,
   },
   saveButtonPressed: {
-    backgroundColor: palette.accentPressed,
+    backgroundColor: colors.accentPressed,
   },
   form: {
     padding: space.m,
@@ -865,11 +865,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   card: {
-    backgroundColor: palette.cell,
+    backgroundColor: colors.cell,
     borderRadius: 14,
     borderCurve: "continuous",
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.separator,
+    borderColor: colors.separator,
     overflow: "hidden",
   },
   input: {
@@ -877,7 +877,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 17,
-    color: palette.label,
+    color: colors.label,
   },
   note: {
     minHeight: 88,
@@ -886,7 +886,7 @@ const styles = StyleSheet.create({
   inputSeparator: {
     height: StyleSheet.hairlineWidth,
     marginLeft: 14,
-    backgroundColor: palette.separator,
+    backgroundColor: colors.separator,
   },
   hint: {
     paddingHorizontal: 4,
@@ -908,9 +908,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: metrics.hitTarget / 2,
-    backgroundColor: palette.cell,
+    backgroundColor: colors.cell,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.separator,
+    borderColor: colors.separator,
   },
   minutesField: {
     flex: 1,
@@ -922,9 +922,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: radius.capsule(metrics.hitTarget),
     borderCurve: "continuous",
-    backgroundColor: palette.cell,
+    backgroundColor: colors.cell,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.separator,
+    borderColor: colors.separator,
   },
   minutesInput: {
     minWidth: 40,
@@ -932,7 +932,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontVariant: ["tabular-nums"],
     textAlign: "right",
-    color: palette.label,
+    color: colors.label,
   },
   soundRow: {
     minHeight: metrics.rowMinHeight,
@@ -944,9 +944,9 @@ const styles = StyleSheet.create({
   },
   soundSeparator: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.separator,
+    borderTopColor: colors.separator,
   },
   soundPressed: {
-    backgroundColor: palette.fillPressed,
+    backgroundColor: colors.fillPressed,
   },
 });

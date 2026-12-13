@@ -95,7 +95,7 @@ import { EmptyState, ErrorState, isNetworkError, LoadingState } from "../../src/
 import { List, readingColumn, useScreenMargin, useStackedRows } from "../../src/ui/list";
 import { Text, useFontScale } from "../../src/ui/text";
 import { Timeline, type TimelineEntry, type TimelineTone } from "../../src/ui/timeline";
-import { colors, palette, radius, space, typography } from "../../src/ui/tokens";
+import { colors, radius, space, typography, usePalette } from "../../src/ui/tokens";
 
 const simulatorPreview = __DEV__ && !Device.isDevice;
 /** While the sheet is up it asks the server every 15 s, like the Inbox (SPEC 6.2 Data). */
@@ -870,10 +870,13 @@ function closedFooter(item: AskInteraction, closed: ClosedReason): string {
  * behind Close, the identity and `···`. Set on every render of the sheet
  * (loading included), so the header never changes style mid-life.
  */
-const OPAQUE_BAR = {
-  headerStyle: { backgroundColor: palette.groupedBackground },
-  headerShadowVisible: true,
-} as const;
+function useOpaqueBar() {
+  const { groupedBackground } = usePalette();
+  return useMemo(
+    () => ({ headerStyle: { backgroundColor: groupedBackground }, headerShadowVisible: true }),
+    [groupedBackground],
+  );
+}
 
 /**
  * The sheet's bar: who asks, inline beside Close (no empty row above the
@@ -884,18 +887,19 @@ function AskHeaderTitle({ item }: { item: AskInteraction | null }) {
   const image = item ? (item.imageUrl ?? item.sourceImageUrl) : null;
   const subtitle = item ? identitySubtitle(item) : null;
   const shown = item !== null;
+  const opaqueBar = useOpaqueBar();
   // The identity only changes with these, not with every poll.
   const options = useMemo(
     () =>
       shown
         ? {
-            ...OPAQUE_BAR,
+            ...opaqueBar,
             headerTitle: () => (
               <HeaderIdentity image={image} sourceName={sourceName} subtitle={subtitle} />
             ),
           }
-        : { ...OPAQUE_BAR, title: "" },
-    [image, shown, sourceName, subtitle],
+        : { ...opaqueBar, title: "" },
+    [image, opaqueBar, shown, sourceName, subtitle],
   );
   return <Stack.Screen options={options} />;
 }
@@ -1172,7 +1176,7 @@ function AnswerControls({
             placeholderTextColor={colors.secondaryLabel}
             ref={input}
             scrollEnabled={false}
-            selectionColor={palette.accent}
+            selectionColor={colors.accent}
             style={styles.replyInput}
             value={note}
           />
@@ -1392,7 +1396,7 @@ function NoteField({
         onFocus={() => setFocused(true)}
         placeholder="Add a note for the agent"
         placeholderTextColor={colors.secondaryLabel}
-        selectionColor={palette.accent}
+        selectionColor={colors.accent}
         style={[styles.noteInput, styles.flex]}
         textContentType="none"
         value={note}

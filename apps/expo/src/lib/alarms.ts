@@ -274,12 +274,18 @@ export const STATUS_LABELS: Record<AlarmStatus, string> = {
   dismissed: "Dismissed",
   canceled: "Canceled",
 };
-/** Pill colours per status (tokens' hex values; this module stays React-Native-free). */
-export const STATUS_TONES: Record<AlarmStatus, { fg: string; bg: string }> = {
-  ringing: { fg: "#C93B2C", bg: "#FBEAE7" },
-  snoozed: { fg: "#9A6209", bg: "#FBF1DF" },
-  scheduled: { fg: "#141413", bg: "#E8E0D2" },
-  fired: { fg: "#696761", bg: "#E8E0D2" },
-  dismissed: { fg: "#696761", bg: "#E8E0D2" },
-  canceled: { fg: "#696761", bg: "#E8E0D2" },
+/** Pill colours per status, as token names (`colors[...]`; this module stays React-Native-free). */
+export const STATUS_TONES: Record<
+  AlarmStatus,
+  {
+    fg: "danger" | "warningOnSoft" | "label" | "secondaryLabel";
+    bg: "dangerSoft" | "warningSoft" | "accentSoft";
+  }
+> = {
+  ringing: { fg: "danger", bg: "dangerSoft" },
+  snoozed: { fg: "warningOnSoft", bg: "warningSoft" },
+  scheduled: { fg: "label", bg: "accentSoft" },
+  fired: { fg: "secondaryLabel", bg: "accentSoft" },
+  dismissed: { fg: "secondaryLabel", bg: "accentSoft" },
+  canceled: { fg: "secondaryLabel", bg: "accentSoft" },
 };

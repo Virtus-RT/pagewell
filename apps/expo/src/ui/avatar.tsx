@@ -261,6 +261,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     borderCurve: "continuous",
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.08)",
+    borderColor: colors.hairline,
   },
 });

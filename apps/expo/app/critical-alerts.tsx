@@ -14,7 +14,7 @@ import { backOr } from "../src/lib/navigation";
 import { type NotificationPermission, notificationPermission } from "../src/lib/setup";
 import { List } from "../src/ui/list";
 import { Text } from "../src/ui/text";
-import { colors, metrics, palette, radius, space } from "../src/ui/tokens";
+import { colors, metrics, radius, space } from "../src/ui/tokens";
 
 const TILE = 64;
 
@@ -152,7 +152,7 @@ export default function CriticalAlertsSheet() {
             <Stack.Toolbar.Button
               accessibilityHint="Opens Pagewell in the Settings app"
               onPress={() => void Linking.openSettings()}
-              tintColor={palette.accent}
+              tintColor={colors.accent}
               variant="prominent"
             >
               Open Settings
@@ -161,7 +161,7 @@ export default function CriticalAlertsSheet() {
             <Stack.Toolbar.Button
               disabled={busy}
               onPress={() => void allow()}
-              tintColor={palette.accent}
+              tintColor={colors.accent}
               variant="prominent"
             >
               Allow Critical Alerts
@@ -169,7 +169,7 @@ export default function CriticalAlertsSheet() {
           ) : (
             <Stack.Toolbar.Button
               onPress={() => backOr("/oncall")}
-              tintColor={palette.accent}
+              tintColor={colors.accent}
               variant="prominent"
             >
               Done

@@ -635,8 +635,6 @@ function statusLabel(status: string): string {
 }
 
 /** The code surface's tint: a touch warmer than the grouped background. */
-const CODE_SURFACE = "#F5F4F0";
-const CODE_BORDER = "rgba(0,0,0,0.06)";
 const MONOSPACE = "Menlo";
 
 const styles = StyleSheet.create({
@@ -673,9 +671,9 @@ const styles = StyleSheet.create({
   codeSurface: {
     borderRadius: 10,
     borderCurve: "continuous",
-    backgroundColor: CODE_SURFACE,
+    backgroundColor: colors.codeSurface,
     borderWidth: 1,
-    borderColor: CODE_BORDER,
+    borderColor: colors.hairline,
     overflow: "hidden",
   },
   codePadding: {

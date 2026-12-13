@@ -13,6 +13,7 @@ import {
   ScrollView,
   StyleSheet,
   TextInput,
+  useColorScheme,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -136,6 +137,7 @@ function usePendingInvite(
 export default function SignInScreen() {
   const { data: session, isPending } = useSession();
   const insets = useSafeAreaInsets();
+  const colorScheme = useColorScheme();
   const [busy, setBusy] = useState<"apple" | "google" | "email" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showEmailForm, setShowEmailForm] = useState(false);
@@ -319,7 +321,13 @@ export default function SignInScreen() {
           <>
             <View style={busy !== null && busy !== "apple" ? styles.disabled : null}>
               <AppleAuthentication.AppleAuthenticationButton
-                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                // The native button only reads its style when created.
+                key={colorScheme ?? "light"}
+                buttonStyle={
+                  colorScheme === "dark"
+                    ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+                    : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+                }
                 buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
                 cornerRadius={radius.capsule(BUTTON_HEIGHT)}
                 onPress={() => {
@@ -515,7 +523,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.capsule(BUTTON_HEIGHT),
     borderCurve: "continuous",
-    backgroundColor: "#000000",
+    // Apple's button fill: black in light, white in dark.
+    backgroundColor: colors.accentPressed,
   },
   googleButton: {
     minHeight: BUTTON_HEIGHT,

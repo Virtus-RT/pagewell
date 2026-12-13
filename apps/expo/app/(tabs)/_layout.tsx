@@ -11,7 +11,7 @@ import { useSession } from "../../src/lib/auth";
 import { DEVICE_ID_KEY } from "../../src/lib/interactions";
 import { continuedWithoutNotifications } from "../../src/lib/setup";
 import { pagesNeedingResponse } from "../../src/lib/teams";
-import { colors, palette } from "../../src/ui/tokens";
+import { colors } from "../../src/ui/tokens";
 
 const simulatorPreview = __DEV__ && !Device.isDevice;
 
@@ -85,7 +85,7 @@ function SignedInTabs() {
       <NativeTabs
         minimizeBehavior="onScrollDown"
         sidebarAdaptable
-        tintColor={palette.accent}
+        tintColor={colors.accent}
         unstable_nativeProps={{ ios: { bottomAccessoryHidden: pages.length === 0 } }}
       >
         <NativeTabs.BottomAccessory>

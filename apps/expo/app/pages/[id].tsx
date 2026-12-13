@@ -47,7 +47,7 @@ import {
   useStackedRows,
 } from "../../src/ui/list";
 import { Text, useFontScale } from "../../src/ui/text";
-import { type ColorName, metrics, palette, space } from "../../src/ui/tokens";
+import { type ColorName, colors, metrics, space } from "../../src/ui/tokens";
 
 const simulatorPreview = __DEV__ && !Device.isDevice;
 /** "next in 4 min" and "12 min ago" move on while the page is open. */
@@ -722,7 +722,7 @@ export default function PageSheet() {
                 accessibilityHint="Closes the page for everyone"
                 disabled={busy !== null}
                 onPress={resolve}
-                tintColor={triggered ? undefined : palette.accent}
+                tintColor={triggered ? undefined : colors.accent}
                 variant={triggered ? "plain" : "prominent"}
               >
                 Resolve
@@ -744,7 +744,7 @@ export default function PageSheet() {
               disabled={!triggered || busy !== null}
               hidden={!showAcknowledged}
               onPress={() => void acknowledge()}
-              tintColor={triggered ? palette.accent : undefined}
+              tintColor={triggered ? colors.accent : undefined}
               variant={triggered ? "prominent" : "plain"}
             >
               {triggered ? "Acknowledge" : "Acknowledged"}

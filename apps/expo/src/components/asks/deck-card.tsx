@@ -42,7 +42,7 @@ import { spoken } from "../../ui/a11y";
 import { SourceAvatar } from "../../ui/avatar";
 import { StatusDot } from "../../ui/status-dot";
 import { Text } from "../../ui/text";
-import { type ColorName, colors, palette, space, typography } from "../../ui/tokens";
+import { type ColorName, colors, space, typography } from "../../ui/tokens";
 import { downloadAttachment, FAILURE_WORDS, useAttachmentDownload } from "./attachments";
 import { Markdown } from "./markdown";
 
@@ -1524,7 +1524,7 @@ function MediaSlide({
             />
           ) : (
             <View style={[styles.mediaVideoIdle, { width, height }]}>
-              <SymbolView name="play.fill" size={26} tintColor={palette.onAccent} />
+              <SymbolView name="play.fill" size={26} tintColor={colors.onAccent} />
             </View>
           )
         ) : (
@@ -1551,7 +1551,7 @@ function MediaSlide({
             <SymbolView
               name={muted ? "speaker.slash.fill" : "speaker.wave.2.fill"}
               size={14}
-              tintColor={palette.onAccent}
+              tintColor={colors.onAccent}
               weight="semibold"
             />
           </Pressable>
@@ -1567,7 +1567,7 @@ function MediaSlide({
           <SymbolView
             name="arrow.up.left.and.arrow.down.right"
             size={13}
-            tintColor={palette.onAccent}
+            tintColor={colors.onAccent}
             weight="semibold"
           />
         </Pressable>
@@ -1881,7 +1881,7 @@ const styles = StyleSheet.create({
   },
   optionRowSelected: {
     backgroundColor: colors.accentSoft,
-    borderColor: palette.accent,
+    borderColor: colors.accent,
   },
   optionRowPressed: {
     backgroundColor: colors.fill,
@@ -1972,7 +1972,7 @@ const styles = StyleSheet.create({
     maxHeight: 78,
     fontSize: typography.subheadline.fontSize,
     lineHeight: typography.subheadline.lineHeight,
-    color: palette.label,
+    color: colors.label,
     paddingVertical: 2,
   },
   noteClose: {
@@ -2007,10 +2007,10 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   approveButton: {
-    backgroundColor: palette.accent,
+    backgroundColor: colors.accent,
   },
   approveButtonPressed: {
-    backgroundColor: palette.accentPressed,
+    backgroundColor: colors.accentPressed,
   },
   denyButton: {
     backgroundColor: colors.dangerSoft,
@@ -2054,7 +2054,7 @@ const styles = StyleSheet.create({
     maxHeight: 110,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
-    color: palette.label,
+    color: colors.label,
     textAlignVertical: "top",
   },
   stamp: {
@@ -2069,21 +2069,21 @@ const styles = StyleSheet.create({
     top: 52,
     left: 20,
     backgroundColor: colors.accentSoft,
-    borderColor: palette.accent,
+    borderColor: colors.accent,
     transform: [{ rotate: "-11deg" }],
   },
   stampNegative: {
     top: 52,
     right: 20,
     backgroundColor: colors.dangerSoft,
-    borderColor: palette.danger,
+    borderColor: colors.danger,
     transform: [{ rotate: "11deg" }],
   },
   stampSkip: {
     top: 52,
     alignSelf: "center",
     backgroundColor: colors.fill,
-    borderColor: palette.secondaryLabel,
+    borderColor: colors.secondaryLabel,
   },
   stampText: {
     letterSpacing: 0.8,

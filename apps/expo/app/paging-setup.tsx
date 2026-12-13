@@ -16,7 +16,7 @@ import { useTestPage } from "../src/lib/test-page";
 import { LoadingState } from "../src/ui/empty-state";
 import { List, Section } from "../src/ui/list";
 import { Text } from "../src/ui/text";
-import { colors, metrics, palette, radius, space } from "../src/ui/tokens";
+import { colors, metrics, radius, space } from "../src/ui/tokens";
 
 const TILE = 64;
 
@@ -161,7 +161,7 @@ export default function PagingSetupSheet() {
         <Stack.Toolbar.Spacer />
         <Stack.Toolbar.Button
           onPress={() => backOr("/teams")}
-          tintColor={palette.accent}
+          tintColor={colors.accent}
           variant="prominent"
         >
           Done

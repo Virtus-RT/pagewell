@@ -5,7 +5,7 @@ import { useDirectory } from "../../lib/app-directory";
 import { openWebApp } from "../../lib/navigation";
 import { groupAppsByTeam } from "../../lib/teams";
 import { isDarkColor } from "../../lib/web-apps";
-import { palette, stackScreenOptions } from "../../ui/tokens";
+import { palettes, stackScreenOptions } from "../../ui/tokens";
 import { orderedApps } from "../keyboard-shortcuts";
 
 /**
@@ -32,7 +32,8 @@ export function webHeaderOptions(
       headerShown: true,
       headerTransparent: true,
       headerStyle: {},
-      headerTintColor: palette.label,
+      // The theme's ink, which follows the appearance.
+      headerTintColor: undefined,
       headerBackVisible: false,
       title: "",
       scrollEdgeEffects: stackScreenOptions.scrollEdgeEffects,
@@ -43,7 +44,8 @@ export function webHeaderOptions(
     // Opaque on purpose: pages with fixed headers never slide under the bar.
     headerTransparent: false,
     headerStyle: { backgroundColor: bar.color },
-    headerTintColor: isDarkColor(bar.color) ? "#FFFFFF" : palette.label,
+    // Against the page's own colour, whatever the app's appearance.
+    headerTintColor: isDarkColor(bar.color) ? "#FFFFFF" : palettes.light.label,
     headerBackVisible: false,
     title: bar.title,
     scrollEdgeEffects: stackScreenOptions.scrollEdgeEffects,

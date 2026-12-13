@@ -63,7 +63,7 @@ import { Button } from "../../src/ui/button";
 import { ErrorState, isNetworkError, LoadingState } from "../../src/ui/empty-state";
 import { useReduceMotion } from "../../src/ui/motion";
 import { Text } from "../../src/ui/text";
-import { colors, palette, space } from "../../src/ui/tokens";
+import { colors, space } from "../../src/ui/tokens";
 
 const simulatorPreview = __DEV__ && !Device.isDevice;
 /** Undo window before committing an answer to the API and waking the waiting agent. */
@@ -907,7 +907,7 @@ export function AsksDeckView({
         },
       ]}
     >
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
 
       {/* Top safe-area chrome: Close · Counter + Project · More menu (the tab: Title · More · Account) */}
       {embedded ? (
@@ -1237,7 +1237,7 @@ export function AsksDeckView({
                   tintColor={toast.refusal ? "#F28B82" : "#7FD8BE"}
                 />
                 <Text
-                  color="onAccent"
+                  color="onToast"
                   numberOfLines={1}
                   style={styles.toastLabel}
                   variant="subheadline"
@@ -1255,7 +1255,7 @@ export function AsksDeckView({
                 style={({ pressed }) => [styles.undoBtn, pressed && styles.undoBtnPressed]}
                 testID="deck-undo"
               >
-                <Text color="onAccent" style={styles.undoText} variant="subheadline" weight="700">
+                <Text color="onToast" style={styles.undoText} variant="subheadline" weight="700">
                   Undo
                 </Text>
               </Pressable>
@@ -1390,7 +1390,7 @@ const styles = StyleSheet.create({
   },
   noticeError: {
     backgroundColor: colors.dangerSoft,
-    borderColor: palette.danger,
+    borderColor: colors.danger,
   },
   noticeText: {
     flex: 1,
@@ -1453,7 +1453,7 @@ const styles = StyleSheet.create({
   toastSurface: {
     width: "100%",
     maxWidth: MAX_CARD_WIDTH,
-    backgroundColor: palette.label,
+    backgroundColor: colors.toast,
     borderRadius: 16,
     borderCurve: "continuous",
     overflow: "hidden",
