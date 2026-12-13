@@ -329,6 +329,27 @@ app.get("/.well-known/apple-app-site-association", (c) => {
     },
   });
 });
+
+/**
+ * Lets Android open team invite links (`https://pagewell.xyz/join/*`) directly
+ * in the Pagewell app (Android App Links). Uses the Google Play App Signing
+ * SHA-256 certificate fingerprint for `xyz.pagewell.app`.
+ */
+const ANDROID_APP_LINKS_SHA256 =
+  "B4:84:86:93:AB:27:16:59:C9:76:79:B0:10:D4:5D:BA:6E:20:A8:FC:8D:7D:39:86:73:9C:E8:8A:00:71:32:E7";
+
+app.get("/.well-known/assetlinks.json", (c) => {
+  return c.json([
+    {
+      relation: ["delegate_permission/common.handle_all_urls"],
+      target: {
+        namespace: "android_app",
+        package_name: "xyz.pagewell.app",
+        sha256_cert_fingerprints: [ANDROID_APP_LINKS_SHA256],
+      },
+    },
+  ]);
+});
 app.route(
   "/",
   createMcpRoute(async (request, token) => app.fetch(request, { [INTERNAL_AGENT_TOKEN]: token })),

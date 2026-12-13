@@ -87,6 +87,12 @@ module.exports = function withAndroidNotifications(config) {
       },
     );
     application.service = services;
+    // Allow Android tablets and foldables to rotate freely (Play large-screen
+    // guidance) while keeping iOS's portrait phone / all-orientations iPad split.
+    const mainActivity = AndroidConfig.Manifest.getMainActivity(manifest);
+    if (mainActivity?.$) {
+      mainActivity.$["android:screenOrientation"] = "unspecified";
+    }
     return config;
   });
 

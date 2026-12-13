@@ -385,6 +385,21 @@ describe("dual-bundle device registration and AASA", () => {
           ],
         },
       });
+
+      const assetLinks = await app.request("/.well-known/assetlinks.json");
+      expect(assetLinks.status).toBe(200);
+      expect(await assetLinks.json()).toEqual([
+        {
+          relation: ["delegate_permission/common.handle_all_urls"],
+          target: {
+            namespace: "android_app",
+            package_name: "xyz.pagewell.app",
+            sha256_cert_fingerprints: [
+              "B4:84:86:93:AB:27:16:59:C9:76:79:B0:10:D4:5D:BA:6E:20:A8:FC:8D:7D:39:86:73:9C:E8:8A:00:71:32:E7",
+            ],
+          },
+        },
+      ]);
     } finally {
       env.APNS_BUNDLE_ID = prevPrimary;
       env.LEGACY_APNS_BUNDLE_IDS = prevLegacy;
