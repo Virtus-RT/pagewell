@@ -40,7 +40,9 @@ everything at [pagewell.xyz/agents.md](https://pagewell.xyz/agents.md), and the 
 - Sends rich iOS notifications from a simple webhook.
 - Gives each service its own name, avatar, destination URL, and secret endpoint.
 - Tracks delivery attempts and registered devices in a web dashboard.
-- Supports approvals and text replies for agent workflows.
+- Supports approvals and text replies for agent workflows, answered from the Lock Screen after
+  Face ID or a passcode without opening the app (iPhone; on Android Approve, Deny, Yes, No and
+  Reply open the app).
 - Shows stateful task progress with Live Activities on the Lock Screen and Dynamic Island.
 - Shares web apps and on-call paging with your team.
 

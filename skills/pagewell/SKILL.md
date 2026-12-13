@@ -276,6 +276,9 @@ need must be in the ask.
 Only an ask with just a title and a prompt can be answered from the lock screen (Yes/No,
 Approve/Deny or a typed reply). An ask with a body, files or links opens in the app to be answered,
 so the user sees everything before deciding. For a quick yes/no, keep it to a title and a prompt.
+A lock-screen answer needs Face ID or a passcode, because it can authorize an action, but on iPhone
+it does not open the app. On Android, Approve, Deny, Yes, No and Reply open the app first. An
+answer that could not be sent is kept and retried, and the user is told with a notification.
 
 Pick the kind:
 
