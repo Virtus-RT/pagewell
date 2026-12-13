@@ -26,6 +26,8 @@ const DEFAULT_SCOPES = [
   "teams:write",
   "oncall:read",
   "oncall:write",
+  "quiet:read",
+  "quiet:write",
 ];
 const TERMINAL = new Set([
   "approved",
@@ -226,6 +228,8 @@ export function parseArgs(argv) {
     "kind",
     "context",
     "urgency",
+    "for",
+    "until",
   ]);
   const booleanFlags = new Set([
     "approval",
@@ -860,6 +864,12 @@ function help() {
                         [--escalation-loops <n>] [--escalation-final <f>] [--stdin]
   pagewell oncall settings
   pagewell oncall settings set [--ring-until-ack <on|off>] [--ring-interval <seconds|group>]
+  pagewell quiet
+  pagewell quiet snooze <duration> | --until <iso> | off
+  pagewell quiet hours <HH:MM> <HH:MM> [--timezone <zone>] | off
+  pagewell quiet mute <service|project> <id> [--for <duration> | --until <iso>]
+  pagewell quiet unmute <service|project> <id>
+  pagewell quiet digest <service_id> <minutes|off>
   pagewell oncall override <group_id> --user <user_id> --starts-at <iso> --ends-at <iso>
   pagewell oncall remove-override <group_id> <override_id>
   pagewell page <group_id> <title> [--body <text>] [--url <url>] [--app <app_id>]
@@ -954,6 +964,13 @@ Pages ring until acknowledged: whoever is being paged is re-alerted every
 oncall settings shows your own paging preferences and each iPhone's Critical Alerts
 status; oncall settings set turns ringing off for you or sets a personal interval
 (--ring-interval group goes back to each group's interval).
+
+quiet shows your noise controls for ordinary notifications; the others change them (scope
+quiet:write). A muted, snoozed or digested notification is still stored and in the inbox:
+only its push is dropped or held, and snooze and digest end with one summary push. A
+notify to a muted or snoozed recipient succeeds with "quiet" set and exits 0. Quiet hours
+deliver without sound or banner. Pages, alarms and questions (approvals, yes/no, replies,
+asks) are never quieted. Durations are like 30m, 2h or 1d (snooze up to 7d).
 
 Escalation policy: level 0 is whoever is on call; --escalation adds up to 5 levels as
 <minutes>:<target>[=<arg>], comma-separated, where minutes is how long the level before
@@ -1428,6 +1445,66 @@ async function alarmsCommand(config, args, options, runtime) {
     }
     default:
       throw new UsageError("Unknown alarms command. Run pagewell --help.");
+  }
+}
+
+function durationMinutes(value) {
+  return Math.max(1, Math.ceil(parseDuration(value) / 60));
+}
+
+function quietMuteTarget(kind, id) {
+  if (kind !== "service" && kind !== "project") {
+    throw new UsageError("quiet mute and unmute need <service|project> <id>");
+  }
+  return { kind, targetId: requireId(id, `quiet ${kind}`) };
+}
+
+async function quietCommand(config, args, options) {
+  const [action, first, second] = args;
+  const change = (payload) =>
+    scopedRequest(config, "/api/agent/quiet", { method: "PATCH", body: JSON.stringify(payload) });
+  switch (action) {
+    case undefined:
+      return scopedRequest(config, "/api/agent/quiet");
+    case "snooze":
+      if (first === "off") return change({ snooze: null });
+      if (options.until) return change({ snooze: { until: options.until } });
+      if (!first) throw new UsageError("quiet snooze needs a duration (30m, 2h), --until, or off");
+      return change({ snooze: { minutes: durationMinutes(first) } });
+    case "hours":
+      if (first === "off") return change({ quietHours: null });
+      if (!first || !second) throw new UsageError("quiet hours needs <HH:MM> <HH:MM> or off");
+      return change({
+        quietHours: {
+          start: first,
+          end: second,
+          timezone: options.timezone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"),
+        },
+      });
+    case "mute": {
+      const target = quietMuteTarget(first, second);
+      if (options.for && options.until) {
+        throw new UsageError("--for and --until cannot be used together");
+      }
+      const until = options.until
+        ? options.until
+        : options.for
+          ? new Date(Date.now() + parseDuration(options.for) * 1000).toISOString()
+          : null;
+      return change({ mute: { ...target, until } });
+    }
+    case "unmute":
+      return change({ unmute: quietMuteTarget(first, second) });
+    case "digest":
+      if (!first || !second) throw new UsageError("quiet digest needs <service_id> <minutes|off>");
+      return change({
+        digest: {
+          serviceId: first,
+          intervalMinutes: second === "off" ? null : Number.parseInt(second, 10),
+        },
+      });
+    default:
+      throw new UsageError("Unknown quiet command. Run pagewell --help.");
   }
 }
 
@@ -1999,6 +2076,9 @@ export async function execute(argv, env = process.env, overrides = {}) {
   if (group === "oncall") {
     return { body: await oncallCommand(config, positionals.slice(1), options), exitCode: 0 };
   }
+  if (group === "quiet") {
+    return { body: await quietCommand(config, positionals.slice(1), options), exitCode: 0 };
+  }
   if (group === "page") {
     const groupId = positionals[1];
     const title = positionals.slice(2).join(" ");
@@ -2177,7 +2257,7 @@ export async function execute(argv, env = process.env, overrides = {}) {
       body: JSON.stringify(payload),
     });
     if (options.oncall) return { body, exitCode: pageExitCode(body) };
-    return { body, exitCode: body.accepted === 0 ? 7 : 0 };
+    return { body, exitCode: body.accepted === 0 && !body.quiet ? 7 : 0 };
   }
   throw new UsageError("Unknown command. Run pagewell --help.");
 }
