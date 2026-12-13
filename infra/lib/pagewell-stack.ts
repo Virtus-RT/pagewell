@@ -337,6 +337,10 @@ export class PagewellStack extends cdk.Stack {
       detailedMonitoring: false,
       disableApiTermination: true,
       userData,
+      // Host files change with the repo. They reach the running host through the
+      // PagewellUpdateHost document, so a changed bootstrap must not replace the
+      // production instance.
+      userDataCausesReplacement: false,
     });
     cdk.Tags.of(instance).add(BACKUP_TAG.key, BACKUP_TAG.value);
 
