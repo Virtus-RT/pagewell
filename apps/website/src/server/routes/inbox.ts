@@ -19,6 +19,7 @@ import { Hono } from "hono";
 import { db } from "../db";
 import { agentNotification, app, event, project, service } from "../db/schema";
 import { toAppSummaryDto, visibleAppsFilter } from "../lib/apps";
+import { recordNotificationOpened } from "../lib/notification-feedback";
 import {
   type AgentEnv,
   type AuthedEnv,
@@ -754,6 +755,12 @@ export const inboxRoute = new Hono<AuthedEnv>()
   })
   .post("/notifications/:id/read", async (c) => {
     const result = await markInboxRead(c.get("user").id, c.req.param("id"));
+    // Only the app's own read counts as opening it: agent tokens and read-all do not.
+    if (result.ok) {
+      await recordNotificationOpened(c.get("user").id, c.req.param("id")).catch((error: unknown) =>
+        console.error("[inbox] Opened signal failed", error),
+      );
+    }
     return result.ok ? c.json(result.body) : c.json(result.body, result.status);
   })
   .post("/notifications/:id/unread", async (c) => {

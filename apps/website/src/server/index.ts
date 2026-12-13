@@ -29,6 +29,7 @@ import {
   UPLOAD_PACE,
 } from "./lib/asks";
 import { startInteractionCallbackWorker } from "./lib/interaction-callbacks";
+import { startFeedbackCallbackWorker } from "./lib/notification-feedback";
 import { startOncallEscalationWorker } from "./lib/oncall";
 import { ensureReviewAccount } from "./lib/review-account";
 
@@ -91,6 +92,7 @@ pruneAnalytics();
 sweepExpiredRows();
 setInterval(sweepExpiredRows, 24 * 60 * 60 * 1000).unref();
 startInteractionCallbackWorker();
+startFeedbackCallbackWorker();
 startOncallEscalationWorker();
 startAlarmWorker();
 

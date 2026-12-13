@@ -24,6 +24,7 @@ import { memberGroup } from "../lib/oncall";
 import { hasRole, membership } from "../lib/teams";
 import {
   decryptWebhookToken,
+  encryptCallbackToken,
   encryptWebhookToken,
   generateWebhookToken,
   hashWebhookToken,
@@ -51,6 +52,7 @@ export function serviceToDto(row: typeof service.$inferSelect): ServiceDto {
     imageUrl: row.imageUrl,
     url: row.url,
     webhookUrl,
+    feedbackCallbackUrl: row.feedbackCallbackUrl,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -71,6 +73,10 @@ export async function createServiceForUser(
       imageUrl: input.imageUrl ?? null,
       url: input.url ?? null,
       oncallGroupId: input.oncallGroupId ?? null,
+      feedbackCallbackUrl: input.feedbackCallback?.url ?? null,
+      feedbackCallbackTokenCiphertext: input.feedbackCallback
+        ? encryptCallbackToken(input.feedbackCallback.token)
+        : null,
       tokenHash: hashWebhookToken(token),
       tokenCiphertext: encryptWebhookToken(token),
       createdAt: now,
@@ -99,6 +105,7 @@ function toAgentServiceDto(row: ServiceRow): AgentServiceDto {
     title: row.title,
     imageUrl: row.imageUrl,
     url: row.url,
+    feedbackCallbackUrl: row.feedbackCallbackUrl,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -317,10 +324,19 @@ async function updateServiceForUser(
   input: ServiceUpdateInput,
 ): Promise<ServiceRow | undefined> {
   if (!(await manageableService(userId, id))) return undefined;
+  const { feedbackCallback, ...fields } = input;
   const [row] = await db
     .update(service)
     .set({
-      ...input,
+      ...fields,
+      ...(feedbackCallback === undefined
+        ? {}
+        : {
+            feedbackCallbackUrl: feedbackCallback?.url ?? null,
+            feedbackCallbackTokenCiphertext: feedbackCallback
+              ? encryptCallbackToken(feedbackCallback.token)
+              : null,
+          }),
       imageUrl: input.imageUrl === undefined ? undefined : (input.imageUrl ?? null),
       url: input.url === undefined ? undefined : (input.url ?? null),
       updatedAt: new Date(),
