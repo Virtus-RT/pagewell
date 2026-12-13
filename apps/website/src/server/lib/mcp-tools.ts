@@ -684,6 +684,21 @@ export const MCP_TOOLS: McpToolSpec[] = [
     guidance:
       "Turning `ringUntilAcknowledged` off makes pages alert once instead of repeating, including pages ringing now. Change these only when the user asked.",
   },
+  // Quiet settings
+  {
+    name: "quiet_get",
+    title: "Your mutes, snooze, quiet hours and digests",
+    operation: "GET /quiet",
+    kind: "read",
+  },
+  {
+    name: "quiet_update",
+    title: "Mute, snooze, or set quiet hours and digests",
+    operation: "PATCH /quiet",
+    kind: "write",
+    guidance:
+      "Quieting hides ordinary notifications from the user, so change it only when the user asked. Pages, alarms and questions are never quieted. A snooze or digest ends with one summary push.",
+  },
   {
     name: "oncall_get",
     title: "Get an on-call group",

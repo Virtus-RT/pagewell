@@ -47,6 +47,7 @@ import {
   pagesSessionRoute,
 } from "./routes/oncall";
 import { opsMiniAppRoute } from "./routes/ops-mini-app";
+import { quietAgentRoute, quietSessionRoute } from "./routes/quiet";
 import { servicesAgentRoute, servicesRoute } from "./routes/services";
 import { teamInvitesRoute, teamsAgentRoute, teamsSessionRoute } from "./routes/teams";
 
@@ -378,6 +379,7 @@ app.route("/api/agent/feedback", feedbackAgentRoute);
 app.route("/api/agent/inbox", inboxAgentRoute);
 app.route("/api/agent/oncall", oncallAgentRoute);
 app.route("/api/agent/pages", pagesAgentRoute);
+app.route("/api/agent/quiet", quietAgentRoute);
 app.route("/api/agent/services", servicesAgentRoute);
 app.route("/api/agent/teams", teamsAgentRoute);
 app.route("/api/agent/tokens", apiTokensAgentRoute);
@@ -398,6 +400,7 @@ app.route("/api/teams", teamsSessionRoute);
 app.route("/api/team-invites", teamInvitesRoute);
 app.route("/api/oncall", oncallSessionRoute);
 app.route("/api/pages", pagesSessionRoute);
+app.route("/api/quiet", quietSessionRoute);
 app.route("/api/page-responses", pageResponsesRoute);
 app.route("/api/devices", devicesRoute);
 app.route("/api/events", eventsRoute);

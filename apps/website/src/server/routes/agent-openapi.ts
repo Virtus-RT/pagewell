@@ -48,6 +48,9 @@ import {
   oncallPageResolveSchema,
   oncallSettingsUpdateSchema,
   PAGEWELL_PAGE_SOUNDS,
+  QUIET_MUTE_KINDS,
+  QUIET_PUSH_OUTCOMES,
+  quietSettingsUpdateSchema,
   SERVICE_RECEIVED_ACTIONS,
   SERVICE_RECEIVED_OUTCOMES,
   serviceCreateSchema,
@@ -249,8 +252,13 @@ const schemas: Record<string, JsonSchema> = {
       accepted: int,
       idempotent: bool,
       message: str,
+      quiet: {
+        enum: [...QUIET_PUSH_OUTCOMES],
+        description:
+          "Present when the recipient's quiet settings changed the push: `muted`, `snoozed` and `digest` mean no push now (`accepted` is 0), `quiet_hours` means it arrived without sound or banner. The notification is in their inbox either way.",
+      },
     },
-    ["idempotent", "message"],
+    ["idempotent", "message", "quiet"],
   ),
   AgentNotificationWithdrawn: object({
     ok: { const: true },
@@ -712,6 +720,33 @@ const schemas: Record<string, JsonSchema> = {
         criticalAlerts: { anyOf: [{ enum: [...CRITICAL_ALERT_STATES] }, { type: "null" }] },
       }),
     ),
+  }),
+  QuietSettings: object({
+    snoozedUntil: nullableDateTime,
+    quietHours: {
+      anyOf: [
+        object({
+          start: {
+            ...str,
+            description: "`HH:MM` local to `timezone`; the window may cross midnight.",
+          },
+          end: str,
+          timezone: { ...str, description: "IANA time zone; daylight saving is followed." },
+        }),
+        { type: "null" },
+      ],
+    },
+    mutes: arrayOf(
+      object({
+        id: str,
+        kind: { enum: [...QUIET_MUTE_KINDS] },
+        targetId: str,
+        name: nullableStr,
+        until: nullableDateTime,
+        createdAt: dateTime,
+      }),
+    ),
+    digests: arrayOf(object({ serviceId: str, serviceTitle: nullableStr, intervalMinutes: int })),
   }),
   OncallPageCreated: object({
     page: ref("OncallPage"),
@@ -1320,6 +1355,24 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       scopes: ["oncall:write"],
       request: oncallSettingsUpdateSchema,
       response: wrap("settings", ref("OncallSettings")),
+    },
+  },
+  "/quiet": {
+    get: {
+      summary: "Your mutes, snooze, quiet hours and digests for ordinary notifications",
+      scopes: ["quiet:read"],
+      response: wrap("settings", ref("QuietSettings")),
+      description:
+        "Quiet settings change only ordinary notifications, and only their push: the notification is still stored and in the inbox. On-call pages, alarms and prompts that wait for an answer (approvals, yes/no, replies, asks) are never muted, snoozed, held or softened.",
+    },
+    patch: {
+      summary:
+        "Mute a service or project, snooze, set quiet hours, or limit a service to one push per interval",
+      scopes: ["quiet:write"],
+      request: quietSettingsUpdateSchema,
+      response: wrap("settings", ref("QuietSettings")),
+      description:
+        "Send any of `snooze` (`{minutes}` or `{until}`, up to 7 days, or null to end it), `quietHours` (`{start, end, timezone}` or null), `mute` (`{kind, targetId, until?}`), `unmute` (`{kind, targetId}`), `digest` (`{serviceId, intervalMinutes}`, or null to turn off). A snooze or digest ends with one summary push saying how many notifications arrived and from which services. A sender's response carries `quiet` when its push was muted, held or softened.",
     },
   },
   "/oncall/{groupId}": {

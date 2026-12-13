@@ -212,6 +212,26 @@ best-effort basis. Your own code pages by adding `"oncall": "ocg_..."` to the pa
 until acknowledged). Acknowledging is human-only; agents can raise and resolve pages. See the
 [Teams](https://pagewell.xyz/docs#teams) and [On-call](https://pagewell.xyz/docs#oncall) docs.
 
+## Quiet Controls
+
+The person receiving notifications can quiet a noisy sender. A quieted notification is still stored and
+appears in the inbox; only its push is muted, held, or softened.
+
+```sh
+pagewell quiet snooze 2h                       # hold ordinary pushes, then one summary push
+pagewell quiet hours 22:00 07:00 --timezone Europe/London   # arrive without sound or banner
+pagewell quiet mute service svc_... --for 1d   # or: mute project prj_...
+pagewell quiet digest svc_... 30               # at most one push every 30 minutes
+```
+
+Quiet hours follow daylight saving time and deliver (iOS passive interruption level, a
+low-importance channel on Android). Mutes, snoozes, and digests send no push now, so the sender's
+response stays successful and carries `quiet` (`muted`, `snoozed`, `digest`, or `quiet_hours`) next to
+`delivered`. A snooze or digest ends with one summary push. On-call pages, alarms, and prompts that
+wait for an answer (approvals, yes/no, replies, asks) are never quieted. Agents use `quiet:read` and
+`quiet:write` (`/api/agent/quiet`, `quiet_get`, `quiet_update`); people use Settings, Quiet controls
+in the app.
+
 ## Agent Workflows
 
 The [`pagewell`](./packages/pagewellctl) CLI can send one-shot notifications, ask for approvals or short
@@ -287,7 +307,8 @@ them as `kind: "oauth"` entries in `GET /api/agent/tokens`.
 OAuth scopes are the [agent API](#agent-api) scopes one to one (`notifications:send`,
 `interactions:create`, `interactions:read`, `activities:read`/`write`, `services:read`/`write`,
 `devices:read`/`write`, `events:read`, `apps:read`/`write`, `inbox:read`/`write`,
-`billing:read`, `tokens:manage`, `teams:read`/`write`, `oncall:read`/`write`) plus
+`billing:read`, `tokens:manage`, `teams:read`/`write`, `oncall:read`/`write`,
+`quiet:read`/`write`) plus
 `offline_access`. A client that requests no scope gets everything except `tokens:manage`.
 
 There is one tool per agent API operation, from `notify` and `activities_*` to services, the

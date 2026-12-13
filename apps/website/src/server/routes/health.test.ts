@@ -31,7 +31,7 @@ async function startEveryWorker(): Promise<Record<string, () => void>> {
   const { startAlarmWorker } = await import("../lib/alarms");
   const { startOncallEscalationWorker } = await import("../lib/oncall");
   const { startInteractionCallbackWorker } = await import("../lib/interaction-callbacks");
-  const started = {
+  const started: Record<string, () => void> = {
     alarms: health.monitorWorker("alarms", startAlarmWorker),
     escalations: health.monitorWorker("escalations", startOncallEscalationWorker),
     callbacks: health.monitorWorker("callbacks", startInteractionCallbackWorker),
@@ -41,6 +41,12 @@ async function startEveryWorker(): Promise<Record<string, () => void>> {
     }),
     dbWrite: health.startDbHeartbeat(),
   };
+  for (const name of health.MONITORED_WORKERS) {
+    started[name] ??= health.monitorWorker(name, () => {
+      const timer = setInterval(() => {}, 30_000);
+      return () => clearInterval(timer);
+    });
+  }
   stops.push(...Object.values(started));
   return started;
 }
@@ -52,7 +58,7 @@ describe("GET /api/health/deep", () => {
     expect(status).toBe(503);
     expect(body.ok).toBe(false);
     expect(Object.keys(body.workers as object).sort()).toEqual(
-      ["alarms", "askExpiry", "callbacks", "dbWrite", "escalations"].sort(),
+      [...health.MONITORED_WORKERS].sort(),
     );
   });
 

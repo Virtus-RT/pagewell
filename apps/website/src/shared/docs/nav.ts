@@ -103,6 +103,14 @@ export const DOC_NAV = [
     ],
   },
   {
+    id: "quiet",
+    label: "Quiet controls",
+    items: [
+      { id: "quiet-controls", label: "Mute, snooze, quiet hours, digest" },
+      { id: "quiet-api", label: "Change them" },
+    ],
+  },
+  {
     id: "agent-api",
     label: "Agent API",
     items: [

@@ -3009,3 +3009,96 @@ test("alarms create/list/get/update/cancel build expected API requests", async (
     /--in must be a positive duration/,
   );
 });
+
+test("quiet commands call the agent quiet route", async () => {
+  const cases = [
+    [["quiet"], "GET", undefined],
+    [["quiet", "snooze", "2h"], "PATCH", { snooze: { minutes: 120 } }],
+    [["quiet", "snooze", "90s"], "PATCH", { snooze: { minutes: 2 } }],
+    [
+      ["quiet", "snooze", "--until", "2026-06-11T08:00:00-04:00"],
+      "PATCH",
+      { snooze: { until: "2026-06-11T08:00:00-04:00" } },
+    ],
+    [["quiet", "snooze", "off"], "PATCH", { snooze: null }],
+    [
+      ["quiet", "hours", "22:00", "07:00", "--timezone", "Europe/London"],
+      "PATCH",
+      { quietHours: { start: "22:00", end: "07:00", timezone: "Europe/London" } },
+    ],
+    [["quiet", "hours", "off"], "PATCH", { quietHours: null }],
+    [
+      ["quiet", "mute", "service", "svc_1"],
+      "PATCH",
+      { mute: { kind: "service", targetId: "svc_1", until: null } },
+    ],
+    [
+      ["quiet", "mute", "project", "prj_1", "--until", "2026-07-01T00:00:00Z"],
+      "PATCH",
+      { mute: { kind: "project", targetId: "prj_1", until: "2026-07-01T00:00:00Z" } },
+    ],
+    [
+      ["quiet", "unmute", "project", "prj_1"],
+      "PATCH",
+      { unmute: { kind: "project", targetId: "prj_1" } },
+    ],
+    [
+      ["quiet", "digest", "svc_1", "30"],
+      "PATCH",
+      { digest: { serviceId: "svc_1", intervalMinutes: 30 } },
+    ],
+    [
+      ["quiet", "digest", "svc_1", "off"],
+      "PATCH",
+      { digest: { serviceId: "svc_1", intervalMinutes: null } },
+    ],
+  ];
+  for (const [argv, method, body] of cases) {
+    await withMockServer(
+      () => Response.json({ settings: {} }),
+      async (requests) => {
+        const result = await execute(argv, AGENT_ENV);
+        assert.equal(result.exitCode, 0, argv.join(" "));
+        assert.deepEqual(requests, [{ path: "/api/agent/quiet", method, body }], argv.join(" "));
+      },
+    );
+  }
+  await withMockServer(
+    () => Response.json({ settings: {} }),
+    async (requests) => {
+      const before = Date.now();
+      await execute(["quiet", "mute", "service", "svc_1", "--for", "1h"], AGENT_ENV);
+      const until = Date.parse(requests[0].body.mute.until);
+      assert.ok(until >= before + 3_600_000 && until <= Date.now() + 3_600_000);
+    },
+  );
+  for (const [argv, message] of [
+    [["quiet", "snooze"], /needs a duration/],
+    [["quiet", "hours", "22:00"], /needs <HH:MM>/],
+    [["quiet", "mute", "page", "x"], /service\|project/],
+    [
+      ["quiet", "mute", "service", "svc_1", "--for", "1h", "--until", "x"],
+      /cannot be used together/,
+    ],
+    [["quiet", "digest", "svc_1"], /needs <service_id>/],
+    [["quiet", "pages"], /Unknown quiet command/],
+  ]) {
+    await assert.rejects(execute(argv, AGENT_ENV), message, argv.join(" "));
+  }
+});
+
+test("notify exits 0 when the recipient's quiet settings muted the push", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    Response.json(
+      { accepted: 0, quiet: "muted", notification: { id: "anot_quiet" }, message: "Muted" },
+      { status: 201 },
+    );
+  try {
+    const result = await execute(["notify", "Quiet please"], { PAGEWELL_TOKEN: "pagewell_test" });
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.body.quiet, "muted");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

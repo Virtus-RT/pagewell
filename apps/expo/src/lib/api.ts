@@ -30,6 +30,8 @@ import type {
   OncallSettingsUpdateInput,
   OncallShiftDto,
   PendingTeamInviteDto,
+  QuietSettingsDto,
+  QuietSettingsUpdateInput,
   ServiceCreatedResponse,
   ServiceDto,
   TeamDto,
@@ -271,6 +273,12 @@ export const api = {
   getOncallSettings: () => request<{ settings: OncallSettingsDto }>("/api/oncall/settings"),
   updateOncallSettings: (input: OncallSettingsUpdateInput) =>
     request<{ settings: OncallSettingsDto }>("/api/oncall/settings", {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  getQuietSettings: () => request<{ settings: QuietSettingsDto }>("/api/quiet"),
+  updateQuietSettings: (input: QuietSettingsUpdateInput) =>
+    request<{ settings: QuietSettingsDto }>("/api/quiet", {
       method: "PATCH",
       body: JSON.stringify(input),
     }),

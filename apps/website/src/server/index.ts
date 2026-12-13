@@ -30,6 +30,7 @@ import {
 } from "./lib/asks";
 import { startInteractionCallbackWorker } from "./lib/interaction-callbacks";
 import { startOncallEscalationWorker } from "./lib/oncall";
+import { startQuietWorker } from "./lib/quiet";
 import { ensureReviewAccount } from "./lib/review-account";
 import { monitorWorker, startDbHeartbeat } from "./lib/worker-health";
 
@@ -94,6 +95,7 @@ setInterval(sweepExpiredRows, 24 * 60 * 60 * 1000).unref();
 monitorWorker("callbacks", startInteractionCallbackWorker);
 monitorWorker("escalations", startOncallEscalationWorker);
 monitorWorker("alarms", startAlarmWorker);
+monitorWorker("quiet", startQuietWorker);
 startDbHeartbeat();
 
 /** Expires token-created prompts proactively, so ask.closed fires when they expire. */

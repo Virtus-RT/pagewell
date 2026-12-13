@@ -1,4 +1,7 @@
 import { z } from "zod";
+import type { QuietPushOutcome } from "./quiet";
+
+export * from "./quiet";
 
 /** Version of the push `data` payload schema understood by the iOS extension. */
 export const PUSH_SCHEMA_VERSION = 1 as const;
@@ -543,6 +546,8 @@ export type WebhookResponse =
       action?: ServiceReceivedAction;
       /** With `action: "resolve"`: whether an open page was found and resolved. */
       resolved?: boolean;
+      /** Why the push was muted, held, or softened by the recipient's quiet settings. The notification is still in their inbox. */
+      quiet?: QuietPushOutcome;
     }
   | { ok: false; error: string; issues?: unknown; retryAfterSeconds?: number };
 
@@ -1017,6 +1022,8 @@ export const API_TOKEN_SCOPES = [
   "teams:write",
   "oncall:read",
   "oncall:write",
+  "quiet:read",
+  "quiet:write",
 ] as const;
 export const apiTokenScopeSchema = z.enum(API_TOKEN_SCOPES);
 export type ApiTokenScope = z.infer<typeof apiTokenScopeSchema>;
@@ -1113,6 +1120,15 @@ export const API_TOKEN_SCOPE_DESCRIPTIONS: Record<
   "oncall:write": {
     label: "Page and manage on-call",
     description: "Page people, edit schedules and overrides, and resolve pages.",
+  },
+  "quiet:read": {
+    label: "Read quiet settings",
+    description: "See your mutes, snooze, quiet hours, and digests.",
+  },
+  "quiet:write": {
+    label: "Change quiet settings",
+    description:
+      "Mute services and projects, snooze, and set quiet hours and digests for ordinary notifications. Pages, alarms, and questions are never quieted.",
   },
 };
 
@@ -2225,6 +2241,8 @@ export interface AgentNotificationCreateResponse {
   accepted: number;
   idempotent?: boolean;
   message?: string;
+  /** Why the push was muted, held, or softened by the recipient's quiet settings. The notification is still in their inbox. */
+  quiet?: QuietPushOutcome;
 }
 
 /**

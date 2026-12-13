@@ -1,4 +1,4 @@
-import type { EventDto } from "@pagewell/contracts";
+import { type EventDto, quietHeldStatusLabel } from "@pagewell/contracts";
 import { memo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { formatListDate } from "../lib/dates";
@@ -36,6 +36,8 @@ export function deliveryStatus(event: EventDto): string {
   if (event.status === "partial") return "Partially delivered";
   if (event.status === "no_devices") return "No active devices";
   if (event.status === "processing") return "Processing";
+  const held = quietHeldStatusLabel(event.status);
+  if (held) return held;
   return event.error ? `Failed · ${event.error}` : "Failed";
 }
 

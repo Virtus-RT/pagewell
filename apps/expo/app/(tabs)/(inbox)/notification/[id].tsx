@@ -627,6 +627,10 @@ function deliveryStyle(status: string): { symbol: SFSymbol; tint?: ColorValue } 
       return { symbol: "exclamationmark.triangle", tint: colors.danger };
     case "no_devices":
       return { symbol: "iphone.slash" };
+    case "muted":
+    case "snoozed":
+    case "digest":
+      return { symbol: "bell.slash" };
     case "withdrawn":
     case "withdraw_partial":
       return { symbol: "arrow.uturn.backward" };
@@ -651,6 +655,12 @@ function statusLabel(status: string): string {
     case "pending":
     case "processing":
       return "Processing";
+    case "muted":
+      return "Muted";
+    case "snoozed":
+      return "Snoozed";
+    case "digest":
+      return "Held for Digest";
     default:
       return status;
   }

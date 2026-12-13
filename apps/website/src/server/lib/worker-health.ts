@@ -7,6 +7,7 @@ export const MONITORED_WORKERS = [
   "alarms",
   "callbacks",
   "askExpiry",
+  "quiet",
   "dbWrite",
 ] as const;
 export type WorkerName = (typeof MONITORED_WORKERS)[number];
