@@ -118,6 +118,10 @@ export const DOC_CONTENT: DocSection[] = [
             kind: "p",
             text: "There are two APIs, both authenticated by the same webhook token. The Notification API sends one-shot pushes and optional approval prompts. The Activity API drives a stateful Live Activity on the Lock Screen and in the Dynamic Island.",
           },
+          {
+            kind: "p",
+            text: "The iPhone app also offers a Pagewell widget for the Home Screen (small and medium) and the Lock Screen (circular and rectangular). It shows three counts: unread notifications, prompts waiting for your answer, and whether you are on call now. It never shows notification text, so nothing private appears on a locked screen. Tapping it opens the Inbox, or the on-call screen when you are on call with nothing waiting. The counts refresh whenever you open the app or a push arrives while it is open, and the widget asks you to open the app once they are six hours old.",
+          },
         ],
       },
       {
