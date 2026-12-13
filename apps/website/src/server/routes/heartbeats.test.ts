@@ -266,7 +266,7 @@ describe("silencing a heartbeat", () => {
       await call("DELETE", `/api/agent/heartbeats/${id}`, NOTIFIER),
     ];
     expect(attempts.map((response) => response.status)).toEqual([403, 403, 403]);
-    expect((await rowOf(id))?.pausedAt ?? null).toBeNull();
+    expect((await rowOf(id))?.paused).toBe(false);
     expect(
       (await call("PATCH", `/api/agent/heartbeats/${id}`, WRITER, { paused: true })).status,
     ).toBe(200);
