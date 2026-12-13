@@ -29,6 +29,12 @@ const settings: QuietSettingsDto = {
   digests: [],
 };
 
+function tomorrowUntil(now: Date): Date {
+  const preset = snoozePresets(now)[2];
+  if (!preset || !("until" in preset.input)) throw new Error("missing tomorrow preset");
+  return new Date(preset.input.until);
+}
+
 describe("snoozePresets", () => {
   it("offers hours and tomorrow at 8:00 on the device's calendar", () => {
     const presets = snoozePresets(new Date(2026, 5, 10, 21, 30));
@@ -38,8 +44,7 @@ describe("snoozePresets", () => {
       "Until Tomorrow 8:00",
     ]);
     expect(presets[0]?.input).toEqual({ minutes: 60 });
-    const until = (presets[2]?.input as { until: string }).until;
-    const tomorrow = new Date(until);
+    const tomorrow = tomorrowUntil(new Date(2026, 5, 10, 21, 30));
     expect([tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate()]).toEqual([
       2026, 5, 11,
     ]);
@@ -47,10 +52,9 @@ describe("snoozePresets", () => {
   });
 
   it("rolls over a month end", () => {
-    const until = (snoozePresets(new Date(2026, 0, 31, 23, 0))[2]?.input as { until: string })
-      .until;
-    expect(new Date(until).getMonth()).toBe(1);
-    expect(new Date(until).getDate()).toBe(1);
+    const until = tomorrowUntil(new Date(2026, 0, 31, 23, 0));
+    expect(until.getMonth()).toBe(1);
+    expect(until.getDate()).toBe(1);
   });
 });
 
