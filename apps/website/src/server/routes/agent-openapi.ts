@@ -20,6 +20,8 @@ import {
   askCreateSchema,
   askWithdrawSchema,
   CRITICAL_ALERT_STATES,
+  FALLBACK_CHANNELS,
+  FALLBACK_OUTCOMES,
   FEEDBACK_LIMIT_PER_DAY,
   FEEDBACK_LIMIT_PER_HOUR,
   feedbackCreateSchema,
@@ -658,16 +660,29 @@ const schemas: Record<string, JsonSchema> = {
     },
     timeline: {
       ...arrayOf(
-        object({
-          at: dateTime,
-          kind: { enum: [...ONCALL_PAGE_EVENT_KINDS] },
-          level: { type: ["integer", "null"] },
-          loop: { type: ["integer", "null"] },
-          people: arrayOf(ref("OncallPerson")),
-          escalatedBy: { anyOf: [ref("OncallPerson"), { type: "null" }] },
-        }),
+        object(
+          {
+            at: dateTime,
+            kind: { enum: [...ONCALL_PAGE_EVENT_KINDS] },
+            level: { type: ["integer", "null"] },
+            loop: { type: ["integer", "null"] },
+            people: arrayOf(ref("OncallPerson")),
+            escalatedBy: { anyOf: [ref("OncallPerson"), { type: "null" }] },
+            fallback: {
+              ...object({
+                channel: { enum: [...FALLBACK_CHANNELS] },
+                outcome: { enum: [...FALLBACK_OUTCOMES] },
+                reason: nullableStr,
+              }),
+              description:
+                "On `fallback` entries: the email, SMS or call tried after the push went unanswered, and whether it was sent.",
+            },
+          },
+          ["fallback"],
+        ),
       ),
-      description: "Who was paged at each level and when, and who claimed or resolved it.",
+      description:
+        "Who was paged at each level and when, who claimed or resolved it, and the fallback messages tried.",
     },
     escalationStep: int,
     nextEscalationAt: nullableDateTime,
@@ -706,6 +721,41 @@ const schemas: Record<string, JsonSchema> = {
         id: str,
         deviceName: nullableStr,
         criticalAlerts: { anyOf: [{ enum: [...CRITICAL_ALERT_STATES] }, { type: "null" }] },
+      }),
+    ),
+  }),
+  OncallFallback: object({
+    rule: {
+      ...object({
+        email: { type: ["integer", "null"] },
+        sms: { type: ["integer", "null"] },
+        voice: { type: ["integer", "null"] },
+      }),
+      description:
+        "Minutes without an acknowledgement before each channel fires; null turns it off.",
+    },
+    ruleIsDefault: bool,
+    serverChannels: {
+      ...object({ email: bool, sms: bool, voice: bool }),
+      description: "Channels this server can send.",
+    },
+    email: object({ address: str }),
+    phone: object({
+      status: { enum: ["none", "pending", "verified"] },
+      masked: { ...nullableStr, description: "Always null for agents: the number is the person's own." },
+      codeExpiresAt: nullableDateTime,
+    }),
+    active: {
+      ...arrayOf({ enum: [...FALLBACK_CHANNELS] }),
+      description: "Channels that will fire: on in the rule, sendable here, and with a verified contact.",
+    },
+  }),
+  OncallFallbackCoverage: object({
+    members: arrayOf(
+      object({
+        person: ref("OncallPerson"),
+        active: arrayOf({ enum: [...FALLBACK_CHANNELS] }),
+        phoneVerified: bool,
       }),
     ),
   }),
@@ -1316,6 +1366,23 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       scopes: ["oncall:write"],
       request: oncallSettingsUpdateSchema,
       response: wrap("settings", ref("OncallSettings")),
+    },
+  },
+  "/oncall/fallback": {
+    get: {
+      summary:
+        "How you are reached when a page's push goes unanswered: your fallback rule and whether your phone is verified (read only; a person edits it in the app or dashboard)",
+      scopes: ["oncall:read"],
+      response: wrap("fallback", ref("OncallFallback")),
+    },
+  },
+  "/teams/{id}/oncall-fallback": {
+    get: {
+      summary:
+        "Which team members can be reached by email, SMS or call when a push goes unanswered, never the numbers (admin or owner)",
+      scopes: ["oncall:read"],
+      params: [idParam()],
+      response: ref("OncallFallbackCoverage"),
     },
   },
   "/oncall/{groupId}": {

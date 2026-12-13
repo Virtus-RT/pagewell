@@ -119,7 +119,7 @@ async function call(method: string, path: string, body?: unknown, bearer?: strin
 }
 
 const inMinutes = (page: OncallPageDto, minutes: number) =>
-  new Date(new Date(page.createdAt).getTime() + minutes * MINUTE);
+  new Date(new Date(page.createdAt).getTime() + minutes * MINUTE + 1000);
 
 const sentVia = (channel: string) => fake.sent.filter((message) => message.channel === channel);
 

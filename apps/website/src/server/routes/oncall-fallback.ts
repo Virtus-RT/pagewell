@@ -154,6 +154,6 @@ export const fallbackAgentRoute = new Hono<AgentEnv>()
 
 export const teamFallbackAgentRoute = new Hono<AgentEnv>()
   .use("*", requireApiToken)
-  .get("/:teamId/oncall-fallback", requireScopes("oncall:read"), async (c) =>
-    withAgent(c, (actor) => teamCoverage(actor, c.req.param("teamId"))),
+  .get("/:id/oncall-fallback", requireScopes("oncall:read"), async (c) =>
+    withAgent(c, (actor) => teamCoverage(actor, c.req.param("id"))),
   );
