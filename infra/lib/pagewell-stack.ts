@@ -30,6 +30,9 @@ const GITHUB_DEPLOY_WORKFLOW = `${GITHUB_REPO}/.github/workflows/production-upda
 const REPOSITORY_NAME = "pagewell";
 /** SSM Parameter Store path holding the app's .env (SecureString per key). */
 const PARAMETER_PATH = "/pagewell/prod";
+// Outside PARAMETER_PATH on purpose: deploy.sh renders every parameter under that
+// path into the app's environment.
+const HOST_BUNDLE_PARAMETER = "/pagewell/host/bundle-url";
 /** Customer managed key for the parameters; put-env.sh encrypts with it. */
 const PARAMETER_KEY_ALIAS = "alias/pagewell-prod";
 /** Instance tag the daily EBS snapshot policy selects. */
@@ -155,6 +158,14 @@ export class PagewellStack extends cdk.Stack {
     const hostBundle = new s3Assets.Asset(this, "HostBundle", {
       path: join(__dirname, "../host"),
     });
+    // The bundle's S3 URL changes with every host file. The host reads it from this
+    // parameter, so user data stays the same text and CloudFormation has no reason
+    // to stop and start the instance.
+    const hostBundleUrl = new ssm.StringParameter(this, "HostBundleUrl", {
+      parameterName: HOST_BUNDLE_PARAMETER,
+      description: "S3 URL of the host bundle this stack version uploaded",
+      stringValue: hostBundle.s3ObjectUrl,
+    });
 
     const parameterArn = (suffix: string) =>
       cdk.Stack.of(this).formatArn({
@@ -252,6 +263,12 @@ export class PagewellStack extends cdk.Stack {
     );
     instanceRole.addToPolicy(
       new iam.PolicyStatement({
+        actions: ["ssm:GetParameter"],
+        resources: [hostBundleUrl.parameterArn],
+      }),
+    );
+    instanceRole.addToPolicy(
+      new iam.PolicyStatement({
         // Only this bundle, not the whole CDK assets bucket (Asset.grantRead).
         actions: ["s3:GetObject"],
         resources: [
@@ -294,7 +311,8 @@ export class PagewellStack extends cdk.Stack {
       `export LITESTREAM_BUCKET=${backupsBucket.bucketName}`,
       `export AWS_REGION=${this.region}`,
       "staging=$(mktemp -d)",
-      `aws s3 cp --region ${this.region} --only-show-errors ${hostBundle.s3ObjectUrl} "$staging/host.zip"`,
+      `bundle=$(aws ssm get-parameter --region ${this.region} --name ${HOST_BUNDLE_PARAMETER} --query Parameter.Value --output text)`,
+      `aws s3 cp --region ${this.region} --only-show-errors "$bundle" "$staging/host.zip"`,
       'python3 -m zipfile -e "$staging/host.zip" "$staging/host"',
       'bash "$staging/host/bootstrap.sh" "$staging/host"',
       'rm -rf "$staging"',
@@ -337,10 +355,6 @@ export class PagewellStack extends cdk.Stack {
       detailedMonitoring: false,
       disableApiTermination: true,
       userData,
-      // Host files change with the repo. They reach the running host through the
-      // PagewellUpdateHost document, so a changed bootstrap must not replace the
-      // production instance.
-      userDataCausesReplacement: false,
     });
     cdk.Tags.of(instance).add(BACKUP_TAG.key, BACKUP_TAG.value);
 

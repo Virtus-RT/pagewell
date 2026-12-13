@@ -12,7 +12,8 @@ PAGEWELL_DIR=/opt/pagewell
 # StateDirectory=pagewell-monitor in the unit; keeps the newest key seen, so
 # each run lists only the files written since.
 STATE=${STATE_DIRECTORY:-/var/lib/pagewell-monitor}/newest-l0
-L0_PREFIX=pagewell.sqlite/ltx/0/
+# Litestream 0.5 keeps each level under a four-digit directory; 0000 is level 0.
+L0_PREFIX=pagewell.sqlite/0000/
 
 # shellcheck source=/dev/null
 source "$PAGEWELL_DIR/instance.env"
@@ -25,9 +26,11 @@ if [[ -f "$STATE" ]]; then
   read -r last_key last_modified <"$STATE" || true
 fi
 # Level-0 names are zero-padded hex TXIDs, so the last key listed is the newest.
+# With text output the CLI runs the query on each page of 1000 keys and prints one
+# line per page, so the newest key is on the last line.
 newest=$(aws s3api list-objects-v2 --region "$AWS_REGION" --bucket "$LITESTREAM_BUCKET" \
   --prefix "$L0_PREFIX" ${last_key:+--start-after "$last_key"} \
-  --query 'Contents[-1].[Key, LastModified]' --output text)
+  --query 'Contents[-1].[Key, LastModified]' --output text | tail -n 1)
 if [[ "$newest" != "None" && -n "$newest" ]]; then
   read -r last_key last_modified <<<"$newest"
   printf '%s %s\n' "$last_key" "$last_modified" >"$STATE.tmp"
