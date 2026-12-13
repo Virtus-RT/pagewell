@@ -17,6 +17,7 @@ import java.net.URLEncoder
 object PagewellApi {
   private const val TAG = "PagewellApi"
   private const val API_URL_META_DATA = "xyz.pagewell.API_URL"
+  private const val BACKGROUND_ANSWERS_META_DATA = "xyz.pagewell.BACKGROUND_ANSWERS"
   private const val DEFAULT_API_URL = "https://pagewell.xyz"
   private const val HTTP_TIMEOUT_MS = 8_000
 
@@ -43,13 +44,20 @@ object PagewellApi {
     }
   }
 
+  /** Whether this build answers notification actions natively (EXPO_PUBLIC_BACKGROUND_ANSWERS=1). */
+  fun backgroundAnswers(context: Context): Boolean =
+    metaData(context, BACKGROUND_ANSWERS_META_DATA) == "on"
+
   private fun apiUrl(context: Context): String {
-    val configured = try {
+    val configured = metaData(context, API_URL_META_DATA)
+    return (configured?.takeIf { it.startsWith("http") } ?: DEFAULT_API_URL).trimEnd('/')
+  }
+
+  private fun metaData(context: Context, name: String): String? =
+    try {
       val info = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
-      info.metaData?.getString(API_URL_META_DATA)
+      info.metaData?.getString(name)
     } catch (_: PackageManager.NameNotFoundException) {
       null
     }
-    return (configured?.takeIf { it.startsWith("http") } ?: DEFAULT_API_URL).trimEnd('/')
-  }
 }

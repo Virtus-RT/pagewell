@@ -687,14 +687,10 @@ export async function processQuietWork(nowMs = Date.now()): Promise<number> {
     } catch (error) {
       console.error(`[quiet] Summary failed for ${group.userId}`, error);
       reportServerError("Quiet summary", error);
-    } finally {
-      await db.delete(quietHeld).where(
-        inArray(
-          quietHeld.id,
-          claimed.map((row) => row.id),
-        ),
-      );
     }
+    // The claimed rows stay as the record that these pushes were held, so a
+    // sender's replay is not mistaken for a failed delivery; sweepQuiet drops
+    // them after STALE_CLAIM_MS.
   }
   return sent;
 }

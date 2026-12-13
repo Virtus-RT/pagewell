@@ -2339,17 +2339,17 @@ curl -fsS "$PAGEWELL_HEARTBEAT_URL/fail?msg=disk%20full" > /dev/null`,
                 method: "PATCH",
                 path: "/api/agent/heartbeats/:id",
                 detail:
-                  "Update, or pause and resume with `paused`. Resuming starts a fresh window. `notifications:send`.",
+                  "Update, or pause and resume with `paused`. Resuming starts a fresh window. `services:write`, because pausing silences the monitor.",
               },
               {
                 method: "POST",
                 path: "/api/agent/heartbeats/:id/rotate",
-                detail: "Replace the secret URL; the old one stops working. `notifications:send`.",
+                detail: "Replace the secret URL; the old one stops working. `services:write`.",
               },
               {
                 method: "DELETE",
                 path: "/api/agent/heartbeats/:id",
-                detail: "Delete, resolving its open page. `notifications:send`.",
+                detail: "Delete, resolving its open page. `services:write`.",
               },
             ],
           },
@@ -2901,7 +2901,8 @@ pagewell tokens list   # needs --scope tokens:manage at login`,
               {
                 name: "`services:write`",
                 type: "Unticked",
-                detail: "Edit, rotate, and delete webhook services.",
+                detail:
+                  "Edit, rotate, and delete webhook services, and pause, rotate, and delete heartbeats.",
               },
               {
                 name: "`devices:write`",

@@ -4,6 +4,8 @@ import { agentNotification, event, interaction, pushDelivery } from "../db/schem
 
 /** A delivery still `processing` this long after it started, with nothing left to send, died mid-way. */
 export const STALE_DELIVERY_MS = 150_000;
+/** The push TTL: a notification older than this is not delivered again. */
+const REDRIVE_MAX_AGE_MS = 60 * 60_000;
 
 type EventRow = typeof event.$inferSelect;
 type NotificationRow = typeof agentNotification.$inferSelect;
@@ -126,6 +128,8 @@ export async function claimNotificationRedrive(
   now = new Date(),
 ): Promise<NotificationRow | null> {
   const started = row.deliveryStartedAt ?? row.createdAt;
+  // A push this old would arrive stale, and the record of why it was held is gone by then.
+  if (now.getTime() - row.createdAt.getTime() > REDRIVE_MAX_AGE_MS) return null;
   const totals = await pushTotals(row.id, started);
   if (totals.pending > 0 || totals.accepted > 0) return null;
   if (totals.total === 0 && now.getTime() - started.getTime() < STALE_DELIVERY_MS) return null;

@@ -37,6 +37,7 @@ const EXPO_RECEIVER = "expo.modules.notifications.service.NotificationsService";
 const PAGEWELL_RECEIVER = ".notifications.PagewellNotificationsService";
 const ALERT_ACTIVITY = ".notifications.PagewellAlertActivity";
 const API_URL_META_DATA = "xyz.pagewell.API_URL";
+const BACKGROUND_ANSWERS_META_DATA = "xyz.pagewell.BACKGROUND_ANSWERS";
 const SOURCE_DIR = path.join(__dirname, "android", "notifications");
 const SOUND_DIR = path.join(__dirname, "..", "assets", "sounds", "android");
 const KOTLIN_FILES = [
@@ -163,12 +164,19 @@ module.exports = function withAndroidNotifications(config) {
     // Where the full-screen alert sends Acknowledge / Dismiss (the JS client's API_URL).
     application["meta-data"] = replaceByName(
       application["meta-data"],
-      [API_URL_META_DATA],
+      [API_URL_META_DATA, BACKGROUND_ANSWERS_META_DATA],
       [
         {
           $: {
             "android:name": API_URL_META_DATA,
             "android:value": process.env.EXPO_PUBLIC_API_URL || "https://pagewell.xyz",
+          },
+        },
+        {
+          // The same build flag that gates background answers in interactions.ts.
+          $: {
+            "android:name": BACKGROUND_ANSWERS_META_DATA,
+            "android:value": process.env.EXPO_PUBLIC_BACKGROUND_ANSWERS === "1" ? "on" : "off",
           },
         },
       ],

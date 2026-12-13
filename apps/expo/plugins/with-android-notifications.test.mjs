@@ -12,3 +12,18 @@ it("hands Android silent commands to the JS withdrawal task", () => {
   expect(start).toBeGreaterThan(-1);
   expect(service.slice(start, end)).toContain("runTaskManagerTasks(");
 });
+
+it("answers natively on Android only when the build turns background answers on", () => {
+  const answers = readFileSync(
+    join(import.meta.dirname, "android/notifications/PagewellAnswers.kt"),
+    "utf8",
+  );
+  const delegate = answers.slice(
+    answers.indexOf("override fun handleNotificationResponse"),
+    answers.indexOf("object PagewellAnswers"),
+  );
+  expect(delegate).toMatch(/backgroundAnswers\(context\)\s*&&\s*PagewellAnswers\.answer\(/);
+
+  const plugin = readFileSync(join(import.meta.dirname, "with-android-notifications.js"), "utf8");
+  expect(plugin).toContain('process.env.EXPO_PUBLIC_BACKGROUND_ANSWERS === "1" ? "on" : "off"');
+});

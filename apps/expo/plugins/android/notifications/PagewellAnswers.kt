@@ -27,9 +27,9 @@ class PagewellHandlingDelegate(
   private val expo: HandlingDelegate = ExpoHandlingDelegate(context),
 ) : HandlingDelegate by expo {
   override fun handleNotificationResponse(notificationResponse: NotificationResponse) {
-    if (!PagewellAnswers.answer(context, notificationResponse)) {
-      expo.handleNotificationResponse(notificationResponse)
-    }
+    val answered =
+      PagewellApi.backgroundAnswers(context) && PagewellAnswers.answer(context, notificationResponse)
+    if (!answered) expo.handleNotificationResponse(notificationResponse)
   }
 }
 

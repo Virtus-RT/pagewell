@@ -388,7 +388,7 @@ any opt-in permission the person already granted that client ticked.
 | `notifications:send`, `interactions:create`, `activities:write` | Ticked | Sending: notifications, prompts, asks, alarms, Live Activities |
 | `interactions:read`, `activities:read`, `services:read`, `devices:read`, `events:read`, `apps:read`, `inbox:read`, `billing:read`, `teams:read`, `oncall:read`, `quiet:read` | Ticked | Reading |
 | `inbox:write` | Ticked | Marks items read or unread; deletes nothing |
-| `services:write` | Unticked | Edits, rotates, and deletes webhook services |
+| `services:write` | Unticked | Edits, rotates, and deletes webhook services; pauses, rotates, and deletes heartbeats |
 | `devices:write` | Unticked | Removes devices, which stops their pushes |
 | `apps:write` | Unticked | Edits, shares, and removes web apps; revokes their sign-in |
 | `teams:write` | Unticked | Notifies teammates, removes members, changes roles, deletes teams |

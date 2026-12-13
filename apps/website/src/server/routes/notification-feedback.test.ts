@@ -378,6 +378,23 @@ describe("callback targets", () => {
   });
 });
 
+describe("a delivery that is sent again", () => {
+  it("keeps its callback target instead of failing on the second registration", async () => {
+    const target = { url: "https://sender.example.com/again", token: "t".repeat(24) };
+    const first = await feedback.registerFeedbackTarget({
+      notificationId: "evt_redriven",
+      userId: "user_a",
+      callback: target,
+    });
+    const second = await feedback.registerFeedbackTarget({
+      notificationId: "evt_redriven",
+      userId: "user_a",
+      callback: target,
+    });
+    expect([first, second]).toEqual([true, true]);
+  });
+});
+
 describe("opened signal", () => {
   it("fires once when the app reads a notification, not when an agent token does", async () => {
     const eventId = await sendHook(HOOK, {

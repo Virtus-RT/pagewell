@@ -52,7 +52,7 @@ export const heartbeatsAgentRoute = new Hono<AgentEnv>()
     if (!found) return c.json({ error: "Heartbeat not found" }, 404);
     return c.json({ heartbeat: found });
   })
-  .patch("/:id", requireScopes("notifications:send"), async (c) => {
+  .patch("/:id", requireScopes("services:write"), async (c) => {
     const parsed = heartbeatUpdateSchema.safeParse(await readJson(c));
     if (!parsed.success) {
       return c.json({ error: "Invalid heartbeat update", issues: parsed.error.issues }, 400);
@@ -63,10 +63,10 @@ export const heartbeatsAgentRoute = new Hono<AgentEnv>()
       await updateHeartbeat(c.get("apiToken").userId, c.req.param("id"), parsed.data),
     );
   })
-  .post("/:id/rotate", requireScopes("notifications:send"), async (c) =>
+  .post("/:id/rotate", requireScopes("services:write"), async (c) =>
     sendOutcome(c, await rotateHeartbeat(c.get("apiToken").userId, c.req.param("id"))),
   )
-  .delete("/:id", requireScopes("notifications:send"), async (c) =>
+  .delete("/:id", requireScopes("services:write"), async (c) =>
     sendOutcome(c, await deleteHeartbeat(c.get("apiToken").userId, c.req.param("id"))),
   );
 

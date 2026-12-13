@@ -294,6 +294,27 @@ describe("snooze", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("does not push a held notification when its sender replays it after the summary", async () => {
+    await patch({ snooze: { minutes: 60 } });
+    const notify = () =>
+      app.request("/api/agent/notifications", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${SENDER}`,
+          "content-type": "application/json",
+          "idempotency-key": "held-then-replayed",
+        },
+        body: JSON.stringify({ title: "Agent", body: "held" }),
+      });
+    expect(await (await notify()).json()).toMatchObject({ accepted: 0, quiet: "snoozed" });
+    expect(await quiet.processQuietWork(T0 + HOUR)).toBe(1);
+    expect(sent).toHaveLength(1);
+
+    at(T0 + HOUR + 10 * 60 * 1000);
+    expect(await (await notify()).json()).toMatchObject({ idempotent: true, quiet: "snoozed" });
+    expect(sent).toHaveLength(1);
+  });
+
   it("sends the summary once when two workers race", async () => {
     await patch({ snooze: { minutes: 10 } });
     await hook(HOOK_1, { body: "one" });

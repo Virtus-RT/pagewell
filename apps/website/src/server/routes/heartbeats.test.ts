@@ -150,13 +150,18 @@ beforeAll(async () => {
     .values([
       token("tok_writer", "user_a", WRITER, [
         "notifications:send",
+        "services:write",
         "inbox:read",
         "oncall:read",
         "oncall:write",
       ]),
       token("tok_notifier", "user_a", NOTIFIER, ["notifications:send", "inbox:read"]),
       token("tok_reader", "user_a", READER, ["inbox:read"]),
-      token("tok_foreign", "user_x", FOREIGN, ["notifications:send", "inbox:read"]),
+      token("tok_foreign", "user_x", FOREIGN, [
+        "notifications:send",
+        "services:write",
+        "inbox:read",
+      ]),
       token("tok_foreign_pager", "user_x", FOREIGN_PAGER, ["notifications:send", "oncall:write"]),
     ]);
 });
@@ -248,6 +253,23 @@ describe("heartbeat API", () => {
     expect(next.pingUrl).not.toBe(json.pingUrl);
     expect((await call("GET", pathOf(json.pingUrl))).status).toBe(404);
     expect((await call("GET", pathOf(next.pingUrl))).status).toBe(200);
+  });
+});
+
+describe("silencing a heartbeat", () => {
+  it("needs services:write: a send-only token cannot pause, rotate or delete one", async () => {
+    const created = await create({ name: "Nightly backup", periodSeconds: 3600 }, NOTIFIER);
+    const id = created.json.heartbeat.id;
+    const attempts = [
+      await call("PATCH", `/api/agent/heartbeats/${id}`, NOTIFIER, { paused: true }),
+      await call("POST", `/api/agent/heartbeats/${id}/rotate`, NOTIFIER),
+      await call("DELETE", `/api/agent/heartbeats/${id}`, NOTIFIER),
+    ];
+    expect(attempts.map((response) => response.status)).toEqual([403, 403, 403]);
+    expect((await rowOf(id))?.pausedAt ?? null).toBeNull();
+    expect(
+      (await call("PATCH", `/api/agent/heartbeats/${id}`, WRITER, { paused: true })).status,
+    ).toBe(200);
   });
 });
 

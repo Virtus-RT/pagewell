@@ -1793,7 +1793,7 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
     },
     patch: {
       summary: "Update, pause or resume a heartbeat",
-      scopes: ["notifications:send"],
+      scopes: ["services:write"],
       params: [idParam()],
       request: heartbeatUpdateSchema,
       response: wrap("heartbeat", ref("Heartbeat")),
@@ -1802,7 +1802,7 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
     },
     delete: {
       summary: "Delete a heartbeat",
-      scopes: ["notifications:send"],
+      scopes: ["services:write"],
       params: [idParam()],
       response: object({ deleted: bool }),
       description: "Also resolves the heartbeat's open on-call page, if any.",
@@ -1811,7 +1811,7 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
   "/heartbeats/{id}/rotate": {
     post: {
       summary: "Replace a heartbeat's secret ping URL",
-      scopes: ["notifications:send"],
+      scopes: ["services:write"],
       params: [idParam()],
       response: ref("HeartbeatSecretResult"),
       description:

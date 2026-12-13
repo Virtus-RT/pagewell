@@ -82,13 +82,17 @@ export async function registerFeedbackTarget(input: {
     ? { url: input.callback.url, tokenCiphertext: encryptCallbackToken(input.callback.token) }
     : (input.fallback ?? null);
   if (!target) return false;
-  await db.insert(notificationFeedbackTarget).values({
-    notificationId: input.notificationId,
-    userId: input.userId,
-    url: target.url,
-    tokenCiphertext: target.tokenCiphertext,
-    createdAt: new Date(),
-  });
+  // A re-driven delivery keeps its notification ID, so the target may already be there.
+  await db
+    .insert(notificationFeedbackTarget)
+    .values({
+      notificationId: input.notificationId,
+      userId: input.userId,
+      url: target.url,
+      tokenCiphertext: target.tokenCiphertext,
+      createdAt: new Date(),
+    })
+    .onConflictDoNothing();
   return true;
 }
 
