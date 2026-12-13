@@ -25,6 +25,7 @@ import {
   pushDataSchema,
   sanitizeDisplayText,
   serviceCreateSchema,
+  serviceUpdateSchema,
   teamNameSchema,
   truncateToUtf8Bytes,
   uploadCreateSchema,
@@ -1152,5 +1153,41 @@ describe("sanitizeDisplayText", () => {
     expect(teamNameSchema.parse(" Acme\u202a  Ops ")).toBe("Acme Ops");
     expect(teamNameSchema.safeParse("\u200b\u2069").success).toBe(false);
     expect(teamNameSchema.safeParse("a\nb").success).toBe(false);
+  });
+});
+
+describe("notification feedback and teammate recipients", () => {
+  const callback = { url: "https://hooks.example.com/pagewell", token: "a".repeat(20) };
+
+  it("accepts a callback and a team recipient on webhook and agent notifications", () => {
+    const recipient = { teamId: "team_Ab3dEf9h1JkL", userId: "user_1" };
+    expect(webhookRequestSchema.safeParse({ body: "Hi", callback, recipient }).success).toBe(true);
+    expect(
+      agentNotificationCreateSchema.safeParse({ body: "Hi", callback, recipient }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a plain-http callback and a malformed team ID", () => {
+    expect(
+      webhookRequestSchema.safeParse({
+        body: "Hi",
+        callback: { ...callback, url: "http://hooks.example.com/pagewell" },
+      }).success,
+    ).toBe(false);
+    expect(
+      agentNotificationCreateSchema.safeParse({ body: "Hi", recipient: { teamId: "nope" } })
+        .success,
+    ).toBe(false);
+  });
+
+  it("leaves the parsed output of a request without the new fields unchanged", () => {
+    expect(webhookRequestSchema.parse({ body: "Hi" })).toEqual({ body: "Hi" });
+  });
+
+  it("lets a service carry or clear a default callback", () => {
+    expect(
+      serviceCreateSchema.safeParse({ title: "Bot", feedbackCallback: callback }).success,
+    ).toBe(true);
+    expect(serviceUpdateSchema.safeParse({ feedbackCallback: null }).success).toBe(true);
   });
 });

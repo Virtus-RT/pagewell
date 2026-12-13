@@ -2259,7 +2259,12 @@ export interface NotificationFeedbackCallbackPayload {
  * How far a notification got. `accepted` means Expo took it, `delivered` that
  * a device reported receiving it, `opened` that its recipient opened it in the app.
  */
-export const NOTIFICATION_DELIVERY_STATES = ["not_accepted", "accepted", "delivered", "opened"] as const;
+export const NOTIFICATION_DELIVERY_STATES = [
+  "not_accepted",
+  "accepted",
+  "delivered",
+  "opened",
+] as const;
 export type NotificationDeliveryState = (typeof NOTIFICATION_DELIVERY_STATES)[number];
 
 export interface NotificationDeliveryDto {
@@ -2284,6 +2289,8 @@ export interface NotificationDeliveryResponse {
 
 /** Answer to an agent or webhook send addressed to teammates with `recipient`. */
 export interface TeamNotificationResponse {
+  /** The send (`tnot_…`), for support; recipients' inbox rows have their own IDs. */
+  id: string;
   team: { id: string; name: string };
   /** Members whose inbox received it. */
   reached: number;
