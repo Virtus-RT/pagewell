@@ -116,6 +116,25 @@ CREATE UNIQUE INDEX `oncall_page_fallback_unique` ON `oncall_page_fallback` (`pa
 CREATE INDEX `oncall_page_fallback_due_idx` ON `oncall_page_fallback` (`status`,`due_at`);--> statement-breakpoint
 CREATE INDEX `oncall_page_fallback_user_cap_idx` ON `oncall_page_fallback` (`user_id`,`channel`,`claimed_at`);--> statement-breakpoint
 CREATE INDEX `oncall_page_fallback_team_cap_idx` ON `oncall_page_fallback` (`team_id`,`channel`,`claimed_at`);--> statement-breakpoint
+CREATE TABLE `push_delivery` (
+	`id` text PRIMARY KEY NOT NULL,
+	`token` text NOT NULL,
+	`message` text,
+	`source_kind` text,
+	`source_id` text,
+	`status` text NOT NULL,
+	`attempts` integer DEFAULT 0 NOT NULL,
+	`next_attempt_at` integer,
+	`ticket_id` text,
+	`error` text,
+	`expires_at` integer NOT NULL,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE INDEX `push_delivery_due_idx` ON `push_delivery` (`status`,`next_attempt_at`);--> statement-breakpoint
+CREATE INDEX `push_delivery_source_idx` ON `push_delivery` (`source_kind`,`source_id`);--> statement-breakpoint
+CREATE INDEX `push_delivery_created_idx` ON `push_delivery` (`created_at`);--> statement-breakpoint
 CREATE TABLE `quiet_digest` (
 	`id` text PRIMARY KEY NOT NULL,
 	`user_id` text NOT NULL,
@@ -221,10 +240,16 @@ ALTER TABLE `agent_notification` ADD `update_key` text;--> statement-breakpoint
 ALTER TABLE `agent_notification` ADD `superseded_by_id` text;--> statement-breakpoint
 ALTER TABLE `agent_notification` ADD `picture_url` text;--> statement-breakpoint
 ALTER TABLE `agent_notification` ADD `team_notification_id` text REFERENCES team_notification(id) ON UPDATE no action ON DELETE set null;--> statement-breakpoint
+ALTER TABLE `agent_notification` ADD `delivery_started_at` integer;--> statement-breakpoint
 CREATE INDEX `agent_notification_token_update_key_idx` ON `agent_notification` (`requester_token_id`,`update_key`) WHERE "update_key" is not null;--> statement-breakpoint
+ALTER TABLE `alarm` ADD `last_ring_status` text;--> statement-breakpoint
+ALTER TABLE `alarm` ADD `last_ring_accepted` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE `alarm` ADD `last_ring_reason` text;--> statement-breakpoint
+ALTER TABLE `alarm` ADD `ring_attempts` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE `event` ADD `update_key` text;--> statement-breakpoint
 ALTER TABLE `event` ADD `superseded_by_id` text;--> statement-breakpoint
 ALTER TABLE `event` ADD `picture_url` text;--> statement-breakpoint
+ALTER TABLE `event` ADD `delivery_started_at` integer;--> statement-breakpoint
 CREATE INDEX `event_service_update_key_idx` ON `event` (`service_id`,`update_key`) WHERE "update_key" is not null;--> statement-breakpoint
 ALTER TABLE `service` ADD `feedback_callback_url` text;--> statement-breakpoint
 ALTER TABLE `service` ADD `feedback_callback_token_ciphertext` text;

@@ -84,7 +84,7 @@ Only `body` is required.
 | `key` | Optional update key (up to 200 characters). A later notification with the same key from the same service replaces the earlier one on the device and in the inbox. Unlike `Idempotency-Key`, which only dedupes retries of one request. |
 | `pictureUrl` | Optional public HTTPS picture shown inside the notification (`imageUrl` stays the sender avatar). The phone downloads it, never Pagewell. iPhone attaches JPEG, PNG or GIF up to 5 MB; Android shows it as a big picture; the app detail screen shows it too. |
 
-Successful requests return an event ID and the number of push requests accepted for delivery:
+Successful requests return an event ID and the number of push requests the push service (Expo) accepted. `delivered` is not a device receipt: Apple or Google can still reject a push, which Pagewell learns from Expo's receipts shortly afterwards.
 
 ```json
 {
@@ -94,7 +94,7 @@ Successful requests return an event ID and the number of push requests accepted 
 }
 ```
 
-Use an `Idempotency-Key` header when retrying requests to prevent duplicate notifications.
+Use an `Idempotency-Key` header when retrying requests to prevent duplicate notifications. A retry with the same key after a failed delivery (`502`) delivers the notification again. When the push service is unreachable, Pagewell answers `202` with `delivered: 0` and retries for up to an hour.
 
 ### Withdraw a Delivered Notification
 

@@ -258,6 +258,8 @@ export const event = sqliteTable(
     supersededById: text("superseded_by_id"),
     /** Sender-attached picture shown inside the notification; fetched by the phone only. */
     pictureUrl: text("picture_url"),
+    /** When the latest delivery attempt started; an Idempotency-Key replay re-drives a stale one. Null means `createdAt`. */
+    deliveryStartedAt: integer("delivery_started_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
@@ -345,6 +347,8 @@ export const agentNotification = sqliteTable(
       (): AnySQLiteColumn => teamNotification.id,
       { onDelete: "set null" },
     ),
+    /** When the latest delivery attempt started; an Idempotency-Key replay re-drives a stale one. Null means `createdAt`. */
+    deliveryStartedAt: integer("delivery_started_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
@@ -1545,6 +1549,14 @@ export const alarm = sqliteTable(
     snoozedUntil: integer("snoozed_until", { mode: "timestamp_ms" }),
     dismissedAt: integer("dismissed_at", { mode: "timestamp_ms" }),
     canceledAt: integer("canceled_at", { mode: "timestamp_ms" }),
+    /** Latest ring: `sending`, `accepted`, `retrying` (no device accepted it yet), or `failed`; null before the first ring. */
+    lastRingStatus: text("last_ring_status"),
+    /** Devices whose push service accepted the latest ring. */
+    lastRingAccepted: integer("last_ring_accepted").notNull().default(0),
+    /** Why the latest ring reached no device: `no_devices` or `push_failed`. */
+    lastRingReason: text("last_ring_reason"),
+    /** Send attempts for the ring in progress; reset when a ring is settled. */
+    ringAttempts: integer("ring_attempts").notNull().default(0),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
@@ -1748,5 +1760,39 @@ export const scheduledSend = sqliteTable(
     index("scheduled_send_due_idx").on(table.status, table.nextRunAt),
     index("scheduled_send_user_status_idx").on(table.userId, table.status),
     index("scheduled_send_user_key_idx").on(table.userId, table.key),
+  ],
+);
+
+/**
+ * One push message to one Expo token: its retry state while the push service
+ * is unreachable, then its Expo ticket until the receipt settles it. A ticket
+ * id means Expo accepted the message. `message` is kept only while a retry may
+ * still resend it, because it can carry a lock-screen credential.
+ */
+export const pushDelivery = sqliteTable(
+  "push_delivery",
+  {
+    id: text("id").primaryKey(),
+    token: text("token").notNull(),
+    message: text("message", { mode: "json" }).$type<Record<string, unknown>>(),
+    /** What the push is about, read from its data: `event`, `alarm`, `page`, `interaction`, a command name, ... */
+    sourceKind: text("source_kind"),
+    sourceId: text("source_id"),
+    /** `sending`, `retrying`, `accepted`, `delivered`, `failed`, or `unknown` (no receipt within a day). */
+    status: text("status").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    /** Lease end while `sending`, next send while `retrying`, next receipt check while `accepted`. */
+    nextAttemptAt: integer("next_attempt_at", { mode: "timestamp_ms" }),
+    ticketId: text("ticket_id"),
+    error: text("error"),
+    /** The message's TTL: no retry after it. */
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("push_delivery_due_idx").on(table.status, table.nextAttemptAt),
+    index("push_delivery_source_idx").on(table.sourceKind, table.sourceId),
+    index("push_delivery_created_idx").on(table.createdAt),
   ],
 );

@@ -24,8 +24,7 @@ import {
   type PushData,
   type WebhookRequest,
 } from "@pagewell/contracts";
-import { Expo, type ExpoPushMessage, type ExpoPushTicket } from "expo-server-sdk";
-import { env } from "../env";
+import type { ExpoPushMessage } from "expo-server-sdk";
 import { priorityDelivery } from "./notification-options";
 import { updateCollapseId } from "./notification-updates";
 import { fitPushMessage } from "./push-preview";
@@ -622,46 +621,4 @@ export function buildLiveActivityPushMessage(input: BuildLiveActivityPushInput):
   };
 }
 
-let expoClient: Expo | undefined;
-function getExpo(): Expo {
-  if (!expoClient) {
-    expoClient = new Expo(env.EXPO_ACCESS_TOKEN ? { accessToken: env.EXPO_ACCESS_TOKEN } : {});
-  }
-  return expoClient;
-}
-
-export interface SendResult {
-  /** Requests accepted by Expo. This is not a device-delivery receipt. */
-  accepted: number;
-  errors: string[];
-  /** Expo push tokens that Expo reported as no longer registered. */
-  staleTokens: string[];
-}
-
-export async function sendPushMessages(messages: ExpoPushMessage[]): Promise<SendResult> {
-  const expo = getExpo();
-  const result: SendResult = { accepted: 0, errors: [], staleTokens: [] };
-
-  for (const chunk of expo.chunkPushNotifications(messages)) {
-    let tickets: ExpoPushTicket[];
-    try {
-      tickets = await expo.sendPushNotificationsAsync(chunk);
-    } catch (error) {
-      result.errors.push(error instanceof Error ? error.message : "Expo push request failed");
-      continue;
-    }
-    tickets.forEach((ticket, index) => {
-      if (ticket.status === "ok") {
-        result.accepted += 1;
-        return;
-      }
-      result.errors.push(ticket.message ?? "Unknown push error");
-      const to = chunk[index]?.to;
-      if (ticket.details?.error === "DeviceNotRegistered" && typeof to === "string") {
-        result.staleTokens.push(to);
-      }
-    });
-  }
-
-  return result;
-}
+export { type SendOptions, type SendResult, sendPushMessages } from "./push-delivery";

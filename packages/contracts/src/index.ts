@@ -567,6 +567,11 @@ export type WebhookResponse =
   | {
       ok: true;
       eventId: string;
+      /**
+       * Push requests the push service (Expo) accepted. Not a device receipt:
+       * Apple or Google can still reject one, which Pagewell learns later from
+       * Expo's receipts.
+       */
       delivered: number;
       response?: { status: "pending"; expiresAt: string };
       idempotent?: boolean;
@@ -2930,6 +2935,12 @@ export interface OncallPageDto {
   /** People notified so far, in order. */
   notified: OncallPersonDto[];
   /**
+   * People this page reached: those whose phones accepted at least one of its
+   * alerts. `0` means no phone accepted it, so nobody was reached. Absent on
+   * older servers.
+   */
+  reached?: number;
+  /**
    * People whose phones are still being re-alerted, with the repeats sent so
    * far and when the next one goes out. Empty once acknowledged or resolved;
    * absent on older servers.
@@ -2984,6 +2995,8 @@ export interface OncallPageCreateResponse {
   deduplicated: boolean;
   /** Push requests accepted for the first notified person. */
   accepted: number;
+  /** Set when no phone accepted the page: nobody was reached, and what happens next. */
+  message?: string;
 }
 
 export const oncallPageResolveSchema = z.strictObject({
@@ -3382,6 +3395,24 @@ export interface AlarmDto {
   canceledAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * How the most recent ring went; null before the alarm first rings. Absent
+   * on older servers. `failed` means no phone accepted it, so the alarm did
+   * not ring.
+   */
+  lastRing?: AlarmRingOutcomeDto | null;
+}
+
+export const ALARM_RING_STATUSES = ["sending", "accepted", "retrying", "failed"] as const;
+export const ALARM_RING_REASONS = ["no_devices", "push_failed"] as const;
+
+export interface AlarmRingOutcomeDto {
+  /** `retrying`: no phone accepted it yet and Pagewell tries again for a few minutes. */
+  status: (typeof ALARM_RING_STATUSES)[number];
+  /** Phones whose push service accepted the ring. */
+  accepted: number;
+  /** Why no phone accepted it; null once one did. */
+  reason: (typeof ALARM_RING_REASONS)[number] | null;
 }
 
 export interface AlarmCreateResult {

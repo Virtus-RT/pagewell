@@ -334,6 +334,9 @@ export async function toPageDtos(rows: PageRow[]): Promise<OncallPageDto[]> {
       notified: recipients
         .filter((recipient) => recipient.pageId === row.id)
         .map((recipient) => personOrUnknown(map, recipient.userId)),
+      reached: recipients.filter(
+        (recipient) => recipient.pageId === row.id && recipient.acceptedCount > 0,
+      ).length,
       ringing:
         row.status === "triggered"
           ? recipients
@@ -584,9 +587,20 @@ async function sendPageAlert(
       ring,
       urgency: page.urgency === "low" ? "low" : "high",
     }),
+    // Repeat alerts and escalation retry a page with fresh state; a replayed alert could follow an acknowledgement.
+    { retry: false },
   );
   await deactivateStale(result.staleTokens);
   return result.accepted;
+}
+
+/** Counts alerts a person's phones accepted, so the page can tell whether it reached them. */
+async function addAccepted(pageId: string, userId: string, sent: number): Promise<void> {
+  if (sent === 0) return;
+  await db
+    .update(oncallPageRecipient)
+    .set({ acceptedCount: sql`${oncallPageRecipient.acceptedCount} + ${sent}` })
+    .where(and(eq(oncallPageRecipient.pageId, pageId), eq(oncallPageRecipient.userId, userId)));
 }
 
 /**
@@ -690,7 +704,7 @@ async function realert(page: PageRow, group: GroupRow, userIds: string[]): Promi
       .where(and(eq(oncallPageRecipient.pageId, page.id), eq(oncallPageRecipient.userId, userId)))
       .returning({ userId: oncallPageRecipient.userId });
     if (!updated) continue;
-    accepted += await sendPageAlert(
+    const sent = await sendPageAlert(
       page,
       group.name,
       targets.filter((target) => target.userId === userId),
@@ -698,6 +712,8 @@ async function realert(page: PageRow, group: GroupRow, userIds: string[]): Promi
       0,
       preferences.get(userId),
     );
+    await addAccepted(page.id, userId, sent);
+    accepted += sent;
   }
   return accepted;
 }
@@ -760,7 +776,11 @@ async function ringOnce(
     .returning({ userId: oncallPageRecipient.userId });
   if (!claimed) return;
   const targets = await devicesOf([userId]);
-  await sendPageAlert(page, group.name, targets, responseToken, nextCount, preference);
+  await addAccepted(
+    page.id,
+    userId,
+    await sendPageAlert(page, group.name, targets, responseToken, nextCount, preference),
+  );
   // Acknowledged while this repeat was in flight: clear it again.
   const [latest] = await db.select().from(oncallPage).where(eq(oncallPage.id, page.id)).limit(1);
   if (latest && latest.status !== "triggered") {
@@ -949,6 +969,61 @@ export function plannedStep(
 function nextEscalationAt(group: GroupRow, index: number, from: number): Date | null {
   const next = plannedStep(group, index);
   return next ? new Date(from + next.delayMinutes * 60_000) : null;
+}
+
+/** Longest a step's alerts may take; a process that dies sending them escalates after this. */
+const STEP_SEND_LEASE_MS = 120_000;
+
+function leased(scheduled: Date | null, now: number): Date | null {
+  return scheduled && new Date(Math.min(scheduled.getTime(), now + STEP_SEND_LEASE_MS));
+}
+
+/**
+ * Once a step's alerts are sent: schedules the next step, which a
+ * high-urgency page that reached nobody runs now instead of after its delay.
+ */
+async function scheduleNextStep(
+  page: PageRow,
+  step: number,
+  scheduled: Date | null,
+  reached: boolean,
+): Promise<PageRow> {
+  const next =
+    scheduled && !reached && page.urgency !== "low" && !page.test ? new Date() : scheduled;
+  const [updated] = await db
+    .update(oncallPage)
+    .set({ nextEscalationAt: next })
+    .where(
+      and(
+        eq(oncallPage.id, page.id),
+        eq(oncallPage.status, "triggered"),
+        eq(oncallPage.escalationStep, step),
+      ),
+    )
+    .returning();
+  return updated ?? page;
+}
+
+async function anyReached(pageId: string, userIds: string[]): Promise<boolean> {
+  if (userIds.length === 0) return false;
+  const [row] = await db
+    .select({ userId: oncallPageRecipient.userId })
+    .from(oncallPageRecipient)
+    .where(
+      and(
+        eq(oncallPageRecipient.pageId, pageId),
+        inArray(oncallPageRecipient.userId, userIds),
+        sql`${oncallPageRecipient.acceptedCount} > 0`,
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+function unreachedMessage(page: PageRow): string {
+  return page.nextEscalationAt
+    ? "No phone accepted this page, so nobody was reached yet. It escalates to the next level now."
+    : "No phone accepted this page, so nobody was reached, and no further escalation is scheduled.";
 }
 
 /** Who a step pages, in the team as it is now. */
@@ -1156,6 +1231,8 @@ export async function raisePage({
   const team = new Set(await memberIds(group.teamId));
   const shift = await onCallNow(group, now);
   const initial = shift && team.has(shift.userId) ? [shift.userId] : await groupMembers(group);
+  // Low-urgency pages wait for a person to escalate them.
+  const scheduled = input.urgency === "low" ? null : nextEscalationAt(group, 0, now);
 
   const values: typeof oncallPage.$inferInsert = {
     id: newId("page"),
@@ -1169,8 +1246,7 @@ export async function raisePage({
     urgency: input.urgency ?? "high",
     dedupKey: input.dedupKey ?? null,
     escalationStep: 0,
-    // Low-urgency pages wait for a person to escalate them.
-    nextEscalationAt: input.urgency === "low" ? null : nextEscalationAt(group, 0, now),
+    nextEscalationAt: leased(scheduled, now),
     lastPagedUserId: initial.length === 1 ? (initial[0] ?? null) : null,
     sourceName,
     createdByUserId: creatorUserId,
@@ -1215,10 +1291,16 @@ export async function raisePage({
 
   await recordEvent(page.id, "paged", initial, { level: 0, loop: 0 });
   const accepted = await notifyRecipients(page, group, initial, 0);
+  const current = await scheduleNextStep(page, 0, scheduled, accepted > 0);
   return {
     ok: true,
     status: 201,
-    body: { page: await toPageDto(page), deduplicated: false, accepted },
+    body: {
+      page: await toPageDto(current),
+      deduplicated: false,
+      accepted,
+      ...(accepted === 0 ? { message: unreachedMessage(current) } : {}),
+    },
   };
 }
 
@@ -1435,11 +1517,12 @@ export async function escalatePage(
   }
 
   // Claimed by step number, so the worker and a person cannot run a step twice.
+  const scheduled = nextEscalationAt(group, stepIndex + 1, now);
   const [claimed] = await db
     .update(oncallPage)
     .set({
       escalationStep: stepIndex + 1,
-      nextEscalationAt: nextEscalationAt(group, stepIndex + 1, now),
+      nextEscalationAt: leased(scheduled, now),
       lastPagedUserId,
       // A person escalating a low-urgency page decides it matters: it rings from here on.
       ...(manual ? { urgency: "high" } : {}),
@@ -1474,6 +1557,12 @@ export async function escalatePage(
   ) {
     await stopRingingExcept(page.id, targets);
   }
+  const current = await scheduleNextStep(
+    claimed,
+    stepIndex + 1,
+    scheduled,
+    accepted > 0 || (await anyReached(page.id, targets)),
+  );
   // Claimed by someone while this step was paging: clear what it just sent.
   const [latest] = await db.select().from(oncallPage).where(eq(oncallPage.id, page.id)).limit(1);
   if (latest && latest.status !== "triggered") {
@@ -1486,7 +1575,7 @@ export async function escalatePage(
       latest.status,
     );
   }
-  return { ok: true, page: claimed };
+  return { ok: true, page: current };
 }
 
 /**
@@ -1863,12 +1952,15 @@ function processOncallWork(): Promise<void> {
   return ringing;
 }
 
-/** Every 5 s, so a 30 s repeat interval stays close to on time. */
-export function startOncallEscalationWorker(): () => void {
+/** Every 5 s, so a 30 s repeat interval stays close to on time. The stop function waits for the tick in flight. */
+export function startOncallEscalationWorker(): () => Promise<void> {
   void processOncallWork();
   const timer = setInterval(() => void processOncallWork(), 5_000);
   timer.unref();
-  return () => clearInterval(timer);
+  return () => {
+    clearInterval(timer);
+    return ringing ?? Promise.resolve();
+  };
 }
 
 /**

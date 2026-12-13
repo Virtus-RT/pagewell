@@ -184,11 +184,11 @@ export const DOC_CONTENT: DocSection[] = [
           },
           {
             kind: "p",
-            text: "`eventId` identifies the event in the dashboard activity log and, for interactive notifications, is the handle used to read or cancel the pending response. `delivered` is the number of push requests accepted by Expo.",
+            text: "`eventId` identifies the event in the dashboard activity log and, for interactive notifications, is the handle used to read or cancel the pending response. `delivered` is the number of push requests accepted by Expo, the push service. It is not a delivery receipt: Apple or Google can still reject a push, which Pagewell learns from Expo's receipts a minute or so later, and a phone that is no longer registered is then removed.",
           },
           {
             kind: "note",
-            text: "A request with no registered device still succeeds with `delivered: 0` and a `message` field, so an unpaired phone never fails your build.",
+            text: "A request with no registered device still succeeds with `delivered: 0` and a `message` field, so an unpaired phone never fails your build. When the push service is unreachable, the answer is `202 Accepted` with `delivered: 0` and a `message`: Pagewell keeps retrying for up to an hour.",
           },
         ],
       },
@@ -600,6 +600,7 @@ export const DOC_CONTENT: DocSection[] = [
             kind: "bullets",
             items: [
               "Same key and payload: the original event is returned with `idempotent: true`.",
+              "Same key and payload after a failed delivery (`502`), or after a delivery that stopped before sending: Pagewell delivers the same event again.",
               "Same key while the first request is still in flight: `202 Accepted`.",
               "Same key with a different payload: `409 Conflict`.",
               "Blank or over-length key: `400`.",
@@ -1831,7 +1832,7 @@ pagewell page ocg_... "Cert expires in 20 days" --urgency low`,
           },
           {
             kind: "p",
-            text: "Every page uses Pagewell's alarm sound and one notification per page: a repeat replaces the alert on the phone instead of stacking, and still plays the sound. Repeats do not count against your notification rate limit. A page's `ringing` list shows who is still being re-alerted, with `ringCount` and `nextRingAt`.",
+            text: "Every page uses Pagewell's alarm sound and one notification per page: a repeat replaces the alert on the phone instead of stacking, and still plays the sound. Repeats do not count against your notification rate limit. A page's `ringing` list shows who is still being re-alerted, with `ringCount` and `nextRingAt`. `reached` counts the people whose phones accepted at least one alert. When no phone accepts a `high` page, it escalates to the next level at once instead of after the level's delay, and the response says in `message` that nobody was reached.",
           },
           {
             kind: "p",
@@ -1971,7 +1972,7 @@ pagewell services update svc_... --oncall ocg_...`,
           },
           {
             kind: "p",
-            text: "`urgency` is optional (`high` or `low`, default `high`). `urgency`, `action`, and `dedupKey` are only valid on a request that pages. The response carries `pageId` and `delivered`. Page bodies are limited to 2,000 characters. Agents page with `pagewell page` or `pagewell notify --oncall`.",
+            text: "`urgency` is optional (`high` or `low`, default `high`). `urgency`, `action`, and `dedupKey` are only valid on a request that pages. The response carries `pageId` and `delivered`, plus a `message` when no phone accepted the page. Page bodies are limited to 2,000 characters. Agents page with `pagewell page` or `pagewell notify --oncall`.",
           },
         ],
       },
@@ -2141,6 +2142,10 @@ pagewell services update svc_... --oncall ocg_...`,
           {
             kind: "p",
             text: "In MCP, call `alarms_create`, `alarms_list`, `alarms_get`, `alarms_update`, and `alarms_cancel`. Unknown keys in write payloads are rejected strictly.",
+          },
+          {
+            kind: "p",
+            text: "Every alarm carries `lastRing`, how its most recent ring went: `accepted` with the number of phones whose push service took it, `retrying` while no phone has accepted it yet (Pagewell tries again for about nine minutes), or `failed` when it did not ring on any phone, with `reason` `no_devices` or `push_failed`. It is `null` before the first ring.",
           },
           {
             kind: "note",
