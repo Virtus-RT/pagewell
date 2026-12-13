@@ -29,6 +29,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  *   user's chosen sound, the way iOS names the `.caf` file in the APNs sound.
  * - `pagewell-messages`: IMPORTANCE_DEFAULT, no sound override (the system
  *   default), for communication, interaction and low-urgency notifications.
+ * - `pagewell-messages-quiet` / `pagewell-messages-urgent`: the sender's
+ *   `priority` on a plain notification (`later` / `now`). Quiet is
+ *   IMPORTANCE_LOW (no sound or heads-up, the passive interruption level);
+ *   urgent is IMPORTANCE_HIGH (sound and heads-up, the time-sensitive level).
  *
  * A payload whose `channelId` is not one of these (an older server sent
  * `pagewell-pages` / `pagewell-alarms`) falls back to its category's channel
@@ -37,6 +41,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 object PagewellChannels {
   const val DEFAULT = "pagewell-default"
   const val MESSAGES = "pagewell-messages"
+  const val MESSAGES_QUIET = "pagewell-messages-quiet"
+  const val MESSAGES_URGENT = "pagewell-messages-urgent"
   const val PAGES_PREFIX = "pagewell-pages-"
   const val ALARMS_PREFIX = "pagewell-alarms-"
   const val DEFAULT_SOUND = "classic"
@@ -78,6 +84,8 @@ object PagewellChannels {
 
   private fun isKnown(channel: String): Boolean =
     channel == MESSAGES ||
+      channel == MESSAGES_QUIET ||
+      channel == MESSAGES_URGENT ||
       channel == DEFAULT ||
       (isPage(channel) && SOUNDS.containsKey(channel.removePrefix(PAGES_PREFIX))) ||
       (isAlarm(channel) && SOUNDS.containsKey(channel.removePrefix(ALARMS_PREFIX)))
@@ -111,6 +119,8 @@ object PagewellChannels {
     manager.createNotificationChannelGroup(NotificationChannelGroup(ALARMS_GROUP, "Alarms"))
     create(context, manager, DEFAULT, "Pagewell", null, NotificationManager.IMPORTANCE_DEFAULT, null, false)
     create(context, manager, MESSAGES, "Messages", null, NotificationManager.IMPORTANCE_DEFAULT, null, false)
+    create(context, manager, MESSAGES_QUIET, "Messages · quiet", null, NotificationManager.IMPORTANCE_LOW, null, false)
+    create(context, manager, MESSAGES_URGENT, "Messages · urgent", null, NotificationManager.IMPORTANCE_HIGH, null, false)
     for ((sound, entry) in SOUNDS) {
       val (soundRes, label) = entry
       create(
@@ -138,7 +148,7 @@ object PagewellChannels {
     val channel = NotificationChannel(id, name, importance).apply {
       description = "Pagewell notifications"
       group?.let { setGroup(it) }
-      enableVibration(true)
+      enableVibration(importance >= NotificationManager.IMPORTANCE_DEFAULT)
       enableLights(true)
       lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
       if (soundRes != null) {

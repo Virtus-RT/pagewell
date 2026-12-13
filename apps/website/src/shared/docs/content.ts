@@ -291,12 +291,56 @@ export const DOC_CONTENT: DocSection[] = [
                   "`text` or `markdown`. Stored metadata describing the body; omitted means `text`.",
               },
               {
+                name: "priority",
+                type: "enum",
+                detail:
+                  "`now`, `soon` (the default), or `later`: how loudly the push arrives. See [Priority, updates and pictures](#notification-options). Not combinable with `response` or `oncall`.",
+              },
+              {
                 name: "appId",
                 type: "string",
                 detail:
                   "A [web app](https://pagewell.xyz/docs#web-apps) ID (`app_…`) on your account. Tapping opens that app in Pagewell, at `url` when given; `url` must then share the app's origin. Not combinable with `response`.",
               },
             ],
+          },
+        ],
+      },
+      {
+        id: "notification-options",
+        blocks: [
+          {
+            kind: "p",
+            text: "`priority` sets how loudly a plain notification arrives, using the same words as asks. Leave it out, or send `soon`, for an ordinary alert.",
+          },
+          {
+            kind: "table",
+            variant: "field",
+            caption: "priority values",
+            rows: [
+              {
+                name: "now",
+                type: "value",
+                detail:
+                  "iPhone: a time-sensitive alert with a sound, which can break through Focus (the person can turn Time Sensitive off per app). Android: the heads-up `Messages · urgent` channel, which makes a sound and pops over the screen.",
+              },
+              {
+                name: "soon",
+                type: "value",
+                detail:
+                  "The default, identical to sending no `priority`: an ordinary alert on both platforms.",
+              },
+              {
+                name: "later",
+                type: "value",
+                detail:
+                  "iPhone: a passive notification that lands in Notification Center without lighting the screen or playing a sound. Android: the `Messages · quiet` channel (low importance), which shows in the shade without sound or a heads-up.",
+              },
+            ],
+          },
+          {
+            kind: "note",
+            text: 'There is no critical level for notifications. Critical Alerts, which ring through Silent mode, are reserved for on-call pages and alarms, so `priority: "critical"` is rejected with `400`. On Android the person can change any channel\'s importance in system settings, and Android apps older than this feature fall back to the ordinary Messages channel.',
           },
         ],
       },
@@ -1074,6 +1118,12 @@ pagewell permissions doctor`,
                 type: "boolean",
                 detail:
                   "Record the body as Markdown (same as `--body-format markdown`); V1 renders plain text.",
+              },
+              {
+                name: "--priority",
+                type: "now | soon | later",
+                detail:
+                  "How loudly the push arrives; `soon` is the default. Not for `--oncall` pages or `notify ask`.",
               },
               {
                 name: "--app",

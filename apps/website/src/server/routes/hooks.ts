@@ -235,6 +235,12 @@ export const hooksRoute = new Hono()
     if ((parsed.data.action || parsed.data.dedupKey) && !groupId) {
       return c.json<WebhookResponse>({ ok: false, error: "action and dedupKey need oncall" }, 400);
     }
+    if (parsed.data.priority && (groupId || parsed.data.response)) {
+      return c.json<WebhookResponse>(
+        { ok: false, error: "priority applies to plain notifications, not pages or prompts" },
+        400,
+      );
+    }
     if (groupId) {
       if (parsed.data.deviceIds || parsed.data.response) {
         return c.json<WebhookResponse>(

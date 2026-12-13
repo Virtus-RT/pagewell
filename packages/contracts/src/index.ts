@@ -272,6 +272,19 @@ export const teamIdSchema = z
   .regex(/^team_[A-Za-z0-9_-]{8,64}$/, "Must be a Pagewell team ID (team_…)");
 
 /**
+ * How loudly a plain notification arrives, in the words asks already use:
+ * `now` is time-sensitive with a sound, `soon` (the default) is an ordinary
+ * alert, `later` is delivered quietly. There is deliberately no critical
+ * level: Critical Alerts stay reserved for on-call pages and alarms.
+ */
+export const NOTIFICATION_PRIORITIES = ["now", "soon", "later"] as const;
+export type NotificationPriority = (typeof NOTIFICATION_PRIORITIES)[number];
+const notificationPrioritySchema = z.enum(NOTIFICATION_PRIORITIES, {
+  error:
+    "priority must be now, soon, or later (critical alerts are only for on-call pages and alarms)",
+});
+
+/**
  * `high`: rings until acknowledged and follows the escalation policy.
  * `low`: one quiet alert to whoever is on call; no repeats, no escalation
  * until a person escalates it (which makes it high).
@@ -466,6 +479,8 @@ export const webhookRequestSchema = z
     project: projectNameSchema.optional(),
     summary: notificationSummarySchema.optional(),
     bodyFormat: notificationBodyFormatSchema.optional(),
+    /** How loudly the push arrives; absent behaves as `soon`. Not for pages or prompts. */
+    priority: notificationPrioritySchema.optional(),
     /** Opens this Pagewell web app on tap; `url`, when present, must share its origin. */
     appId: appIdSchema.optional(),
     /**
@@ -2150,6 +2165,8 @@ export const agentNotificationCreateSchema = z.object({
   project: projectNameSchema.optional(),
   summary: notificationSummarySchema.optional(),
   bodyFormat: notificationBodyFormatSchema.optional(),
+  /** How loudly the push arrives; absent behaves as `soon`. Not for pages. */
+  priority: notificationPrioritySchema.optional(),
   /** Opens this Pagewell web app on tap; `url`, when present, must share its origin. */
   appId: appIdSchema.optional(),
   /**

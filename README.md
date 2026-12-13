@@ -77,6 +77,7 @@ Only `body` is required.
 | `project` | Optional project name that groups the notification in the app inbox. |
 | `summary` | Optional short digest used for the push banner and list previews. |
 | `bodyFormat` | Optional `text` or `markdown` metadata for the stored body. |
+| `priority` | Optional `now`, `soon` (default), or `later`: time-sensitive with a sound, an ordinary alert, or a quiet delivery. Android maps `now` and `later` to an urgent and a quiet notification channel. Critical is not available; it stays reserved for pages and alarms. |
 
 Successful requests return an event ID and the number of push requests accepted for delivery:
 

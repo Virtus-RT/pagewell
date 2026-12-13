@@ -384,6 +384,9 @@ export const agentRoute = new Hono<AgentEnv>()
     if (parsed.data.urgency && !parsed.data.oncall) {
       return c.json({ error: "urgency needs oncall" }, 400);
     }
+    if (parsed.data.priority && parsed.data.oncall) {
+      return c.json({ error: "priority applies to plain notifications, not pages" }, 400);
+    }
     if (parsed.data.oncall) {
       // Paging reaches other people, so it needs the on-call scope as well.
       if (!token.scopes.includes("oncall:write")) {
@@ -578,6 +581,7 @@ export const agentRoute = new Hono<AgentEnv>()
         imageUrl: parsed.data.imageUrl,
         url: parsed.data.url,
         ...(parsed.data.summary !== undefined ? { summary: parsed.data.summary } : {}),
+        ...(parsed.data.priority !== undefined ? { priority: parsed.data.priority } : {}),
       },
     });
     const result = await sendPushMessages(messages);

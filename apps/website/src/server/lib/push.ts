@@ -10,6 +10,7 @@ import {
   type InteractionPushData,
   type LiveActivityProps,
   type LiveActivityPushData,
+  type NotificationPriority,
   type NotificationWithdrawalPushData,
   type OncallPagePushData,
   PAGEWELL_ALARM_CATEGORY_ID,
@@ -25,6 +26,7 @@ import {
 } from "@pagewell/contracts";
 import { Expo, type ExpoPushMessage, type ExpoPushTicket } from "expo-server-sdk";
 import { env } from "../env";
+import { priorityDelivery } from "./notification-options";
 import { fitPushMessage } from "./push-preview";
 
 export interface ServiceDefaults {
@@ -40,6 +42,8 @@ export interface ResolvedNotification {
   url?: string;
   /** Sender-supplied digest; when present it replaces the body in push text. */
   summary?: string;
+  /** Sender-chosen loudness; absent delivers exactly as before. */
+  priority?: NotificationPriority;
 }
 
 /** Webhook overrides win; otherwise fall back to the service defaults. */
@@ -53,6 +57,7 @@ export function resolveNotification(
     imageUrl: request.imageUrl ?? service.imageUrl ?? undefined,
     url: request.url ?? service.url ?? undefined,
     ...(request.summary !== undefined ? { summary: request.summary } : {}),
+    ...(request.priority !== undefined ? { priority: request.priority } : {}),
   };
 }
 
@@ -158,6 +163,7 @@ export function buildPushMessages(input: BuildPushInput): ExpoPushMessage[] {
       ttl: PUSH_TTL_SECONDS,
       mutableContent: true,
       ...(resolved.imageUrl ? { richContent: { image: resolved.imageUrl } } : {}),
+      ...priorityDelivery(resolved.priority),
       data,
     }),
   );

@@ -148,6 +148,11 @@ names are case-insensitive per account and created on first use. `--markdown` re
 Markdown metadata; the app currently renders plain text with tappable links. These three flags
 apply to `notify`, not `notify ask`.
 
+`--priority now|soon|later` sets how loudly the push arrives: `now` is time-sensitive with a sound
+on iPhone and a heads-up channel on Android, `soon` (the default) is an ordinary alert, and `later`
+is quiet. Use `now` only for something the user must see immediately. There is no critical level;
+only pages and alarms ring through Silent mode.
+
 `--url` also accepts an app deep link or Apple Shortcuts URL. Quote URLs containing `&`, and
 percent-encode the shortcut name and input:
 

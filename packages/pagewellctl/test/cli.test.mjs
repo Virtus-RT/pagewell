@@ -501,6 +501,38 @@ test("notify sends project, summary, and body format metadata", async () => {
   }
 });
 
+test("notify --priority sends now, soon, or later and rejects anything else", async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return Response.json({ accepted: 1, notification: { id: "anot_pri" } }, { status: 201 });
+  };
+  try {
+    const env = { PAGEWELL_TOKEN: "pagewell_test", PAGEWELL_API_URL: "https://example.test" };
+    await execute(["notify", "Deploy done", "--priority", "now"], env);
+    await execute(["notify", "Quiet one", "--priority=later"], env);
+    assert.deepEqual(
+      bodies.map((body) => body.priority),
+      ["now", "later"],
+    );
+    await assert.rejects(
+      execute(["notify", "x", "--priority", "critical"], env),
+      /--priority must be now, soon, or later/,
+    );
+    await assert.rejects(
+      execute(["notify", "x", "--priority", "now", "--oncall", "ocg_1"], env),
+      /not --oncall pages/,
+    );
+    await assert.rejects(
+      execute(["notify", "ask", "ok?", "--yes-no", "--priority", "now"], env),
+      /not notify ask/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("notify --body-format validates values and conflicts with --markdown text", async () => {
   await assert.rejects(
     execute(["notify", "Hi", "--body-format", "html"], { PAGEWELL_TOKEN: "pagewell_test" }),
