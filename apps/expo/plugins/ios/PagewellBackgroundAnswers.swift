@@ -1,4 +1,4 @@
-import ExpoNotifications
+internal import ExpoNotifications
 import Foundation
 import Security
 import UIKit
