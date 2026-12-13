@@ -2,7 +2,16 @@ import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { auth } from "../auth";
 import { db } from "../db";
-import { alarm, app as appTable, event, interaction, liveActivity, service, teamMember, user } from "../db/schema";
+import {
+  alarm,
+  app as appTable,
+  event,
+  interaction,
+  liveActivity,
+  service,
+  teamMember,
+  user,
+} from "../db/schema";
 import { env } from "../env";
 import { pairwiseSubject, verifyAppPass } from "../lib/app-pass";
 import { acknowledgePage, memberPage, openPagesFor, resolvePage } from "../lib/oncall";
@@ -62,52 +71,58 @@ async function resolveOpsViewer(c: Context): Promise<OpsViewer | null> {
 }
 
 async function loadOpsSnapshot(viewer: OpsViewer) {
-  const [userServices, openPages, pendingAsks, upcomingAlarms, activeActivities] = await Promise.all([
-    db
-      .select({ id: service.id, title: service.title, url: service.url })
-      .from(service)
-      .where(eq(service.userId, viewer.id))
-      .orderBy(desc(service.createdAt))
-      .limit(20),
-    openPagesFor(viewer.id),
-    db
-      .select({
-        id: interaction.id,
-        title: interaction.title,
-        prompt: interaction.prompt,
-        kind: interaction.kind,
-        priority: interaction.priority,
-        createdAt: interaction.createdAt,
-      })
-      .from(interaction)
-      .where(and(eq(interaction.userId, viewer.id), eq(interaction.status, "pending")))
-      .orderBy(desc(interaction.createdAt))
-      .limit(10),
-    db
-      .select({
-        id: alarm.id,
-        title: alarm.title,
-        body: alarm.body,
-        status: alarm.status,
-        urgency: alarm.urgency,
-        fireAt: alarm.fireAt,
-      })
-      .from(alarm)
-      .where(and(eq(alarm.userId, viewer.id), inArray(alarm.status, ["scheduled", "snoozed", "ringing"])))
-      .orderBy(asc(alarm.fireAt))
-      .limit(10),
-    db
-      .select({
-        id: liveActivity.id,
-        status: liveActivity.status,
-        props: liveActivity.props,
-        updatedAt: liveActivity.updatedAt,
-      })
-      .from(liveActivity)
-      .where(and(eq(liveActivity.userId, viewer.id), isNull(liveActivity.endedAt)))
-      .orderBy(desc(liveActivity.updatedAt))
-      .limit(10),
-  ]);
+  const [userServices, openPages, pendingAsks, upcomingAlarms, activeActivities] =
+    await Promise.all([
+      db
+        .select({ id: service.id, title: service.title, url: service.url })
+        .from(service)
+        .where(eq(service.userId, viewer.id))
+        .orderBy(desc(service.createdAt))
+        .limit(20),
+      openPagesFor(viewer.id),
+      db
+        .select({
+          id: interaction.id,
+          title: interaction.title,
+          prompt: interaction.prompt,
+          kind: interaction.kind,
+          priority: interaction.priority,
+          createdAt: interaction.createdAt,
+        })
+        .from(interaction)
+        .where(and(eq(interaction.userId, viewer.id), eq(interaction.status, "pending")))
+        .orderBy(desc(interaction.createdAt))
+        .limit(10),
+      db
+        .select({
+          id: alarm.id,
+          title: alarm.title,
+          body: alarm.body,
+          status: alarm.status,
+          urgency: alarm.urgency,
+          fireAt: alarm.fireAt,
+        })
+        .from(alarm)
+        .where(
+          and(
+            eq(alarm.userId, viewer.id),
+            inArray(alarm.status, ["scheduled", "snoozed", "ringing"]),
+          ),
+        )
+        .orderBy(asc(alarm.fireAt))
+        .limit(10),
+      db
+        .select({
+          id: liveActivity.id,
+          status: liveActivity.status,
+          props: liveActivity.props,
+          updatedAt: liveActivity.updatedAt,
+        })
+        .from(liveActivity)
+        .where(and(eq(liveActivity.userId, viewer.id), isNull(liveActivity.endedAt)))
+        .orderBy(desc(liveActivity.updatedAt))
+        .limit(10),
+    ]);
 
   const serviceIds = userServices.map((s) => s.id);
   const serviceTitleById = new Map(userServices.map((s) => [s.id, s.title]));

@@ -184,17 +184,19 @@ async function runAsk() {
     .map((s) => s.trim())
     .filter(Boolean);
   const timeoutSec = Math.max(30, Number(process.env.PW_TIMEOUT_SECONDS || "600") || 600);
-  const prompt = (body || `Approval requested by ${process.env.GITHUB_WORKFLOW || "GitHub Actions"}.`).slice(
-    0,
-    500,
-  );
+  const prompt = (
+    body || `Approval requested by ${process.env.GITHUB_WORKFLOW || "GitHub Actions"}.`
+  ).slice(0, 500);
   const created = await apiRequest("POST", "/api/agent/asks", {
     title: title.slice(0, 80),
     prompt,
     kind: options.length === 2 ? "choice" : "choice",
     project,
     priority: "now",
-    options: options.map((label, i) => ({ label: label.slice(0, 80), ...(i === 0 ? { recommended: true } : {}) })),
+    options: options.map((label, i) => ({
+      label: label.slice(0, 80),
+      ...(i === 0 ? { recommended: true } : {}),
+    })),
     ...(url ? { links: [{ title: "GitHub Actions Run", url }] } : {}),
     expiresInSeconds: Math.min(604800, Math.max(120, timeoutSec + 60)),
   });
