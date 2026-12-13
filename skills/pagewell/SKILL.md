@@ -724,12 +724,12 @@ notification is still stored and in the inbox, and only its push is muted, held 
 alarms and prompts that wait for an answer (approvals, yes/no, replies, asks) are never quieted.
 
 ```bash
-pagewellctl quiet
-pagewellctl quiet snooze 2h              # or: --until <iso>, off
-pagewellctl quiet hours 22:00 07:00 --timezone Europe/London   # or: off
-pagewellctl quiet mute service svc_XXXX --for 1d               # or: project prj_XXXX, --until <iso>
-pagewellctl quiet unmute project prj_XXXX
-pagewellctl quiet digest svc_XXXX 30     # at most one push every 30 minutes; off turns it off
+pagewell quiet
+pagewell quiet snooze 2h              # or: --until <iso>, off
+pagewell quiet hours 22:00 07:00 --timezone Europe/London   # or: off
+pagewell quiet mute service svc_XXXX --for 1d               # or: project prj_XXXX, --until <iso>
+pagewell quiet unmute project prj_XXXX
+pagewell quiet digest svc_XXXX 30     # at most one push every 30 minutes; off turns it off
 ```
 
 - MCP: `quiet_get` and `quiet_update` (scopes `quiet:read` and `quiet:write`).

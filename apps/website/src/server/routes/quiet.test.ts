@@ -425,7 +425,10 @@ describe("quiet hours", () => {
 
     await quiet.processQuietWork(Date.parse("2026-06-11T03:00:00Z"));
 
-    expect(sent[0]).toMatchObject({ interruptionLevel: "passive", channelId: "pagewell-messages-quiet" });
+    expect(sent[0]).toMatchObject({
+      interruptionLevel: "passive",
+      channelId: "pagewell-messages-quiet",
+    });
   });
 });
 
