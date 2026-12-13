@@ -4,6 +4,7 @@ import { createRemoteJWKSet, importPKCS8, jwtVerify, SignJWT } from "jose";
 import { db } from "../db";
 import { account, appleNativeGrant } from "../db/schema";
 import { env } from "../env";
+import { isBetterAuthCiphertext, openBetterAuthCiphertext } from "./root-keys";
 import { decryptAppleRefreshToken } from "./token";
 
 const APPLE_ISSUER = "https://appleid.apple.com";
@@ -162,10 +163,10 @@ export function appleAuthConfig(): AppleAuthConfig {
 }
 
 export async function decryptBetterAuthOAuthToken(token: string): Promise<string> {
-  const encrypted =
-    token.startsWith("$ba$") || (token.length % 2 === 0 && /^[0-9a-f]+$/i.test(token));
-  if (!encrypted) return token;
-  return symmetricDecrypt({ key: env.BETTER_AUTH_SECRET, data: token });
+  if (token.startsWith("$ba$"))
+    return symmetricDecrypt({ key: env.BETTER_AUTH_SECRET, data: token });
+  if (!isBetterAuthCiphertext(token)) return token;
+  return (await openBetterAuthCiphertext(token)).plaintext;
 }
 
 /**

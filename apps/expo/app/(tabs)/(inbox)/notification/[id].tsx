@@ -9,7 +9,7 @@ import {
   useRouter,
 } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { type ColorValue, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { type ColorValue, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppIcon } from "../../../../src/components/app-icon";
 import { api, classifyNotificationDetailFailure } from "../../../../src/lib/api";
 import { changeUnreadCount } from "../../../../src/lib/app-directory";
@@ -290,6 +290,7 @@ function NotificationContent({ notification }: { notification: InboxNotification
       >
         {notification.title}
       </Text>
+      {notification.pictureUrl ? <NotificationPicture url={notification.pictureUrl} /> : null}
       {notification.body ? <BodyCard body={notification.body} /> : null}
 
       <MetadataStrip
@@ -326,6 +327,27 @@ function NotificationContent({ notification }: { notification: InboxNotification
         </Section>
       ) : null}
     </>
+  );
+}
+
+/**
+ * The picture the sender attached, above the body. It is its own field, not
+ * part of the body, so the plain-text body renderer stays free of remote
+ * content; the image loads only because the person opened this screen, over
+ * HTTPS, and a failed load leaves the notification as text alone.
+ */
+function NotificationPicture({ url }: { url: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !url.startsWith("https://")) return null;
+  return (
+    <Image
+      accessibilityIgnoresInvertColors
+      accessibilityLabel="Picture attached to this notification"
+      onError={() => setFailed(true)}
+      resizeMode="contain"
+      source={{ uri: url }}
+      style={styles.picture}
+    />
   );
 }
 
@@ -605,6 +627,10 @@ function deliveryStyle(status: string): { symbol: SFSymbol; tint?: ColorValue } 
       return { symbol: "exclamationmark.triangle", tint: colors.danger };
     case "no_devices":
       return { symbol: "iphone.slash" };
+    case "muted":
+    case "snoozed":
+    case "digest":
+      return { symbol: "bell.slash" };
     case "withdrawn":
     case "withdraw_partial":
       return { symbol: "arrow.uturn.backward" };
@@ -629,6 +655,12 @@ function statusLabel(status: string): string {
     case "pending":
     case "processing":
       return "Processing";
+    case "muted":
+      return "Muted";
+    case "snoozed":
+      return "Snoozed";
+    case "digest":
+      return "Held for Digest";
     default:
       return status;
   }
@@ -650,6 +682,16 @@ const styles = StyleSheet.create({
   },
   title: {
     marginTop: space.m,
+  },
+  picture: {
+    marginTop: space.m,
+    width: "100%",
+    aspectRatio: 16 / 9,
+    borderRadius: 14,
+    borderCurve: "continuous",
+    backgroundColor: colors.cell,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.separator,
   },
   bodyCard: {
     marginTop: space.m,

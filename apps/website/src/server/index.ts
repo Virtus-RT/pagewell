@@ -28,9 +28,18 @@ import {
   sweepExpiredInteractions,
   UPLOAD_PACE,
 } from "./lib/asks";
+import { startFallbackWorker } from "./lib/fallback";
+import { startHeartbeatWorker } from "./lib/heartbeats";
 import { startInteractionCallbackWorker } from "./lib/interaction-callbacks";
+import { startFeedbackCallbackWorker } from "./lib/notification-feedback";
 import { startOncallEscalationWorker } from "./lib/oncall";
+import { startPushDeliveryWorker } from "./lib/push-delivery";
+import { startQuietWorker } from "./lib/quiet";
 import { ensureReviewAccount } from "./lib/review-account";
+import { runRootKeyMaintenance } from "./lib/root-key-rotation";
+import { startScheduledSendWorker, sweepExpiredScheduledSends } from "./lib/scheduled-sends";
+import { monitorWorker, startDbHeartbeat } from "./lib/worker-health";
+import { scheduledSendDispatcher } from "./routes/scheduled-sends";
 
 const CLOSED_INVITE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 /** Pagewell's App Store listing, for the Smart App Banner on invite pages. */
@@ -74,6 +83,7 @@ function sweepExpiredRows(): void {
       )
       .run();
     sweepExpiredAlarms(now.getTime());
+    sweepExpiredScheduledSends(now.getTime());
   } catch (error) {
     console.error("Failed to sweep expired rows", error);
   }
@@ -81,6 +91,9 @@ function sweepExpiredRows(): void {
 
 assertRuntimeEnv();
 runMigrations();
+void runRootKeyMaintenance().catch((error) => {
+  console.error("[keys] Root key maintenance failed", error);
+});
 if (env.REVIEW_ACCOUNT_EMAIL && env.REVIEW_ACCOUNT_PASSWORD) {
   void ensureReviewAccount(env.REVIEW_ACCOUNT_EMAIL, env.REVIEW_ACCOUNT_PASSWORD).catch((error) => {
     console.error("[auth] Failed to provision review account", error);
@@ -90,9 +103,20 @@ if (env.REVIEW_ACCOUNT_EMAIL && env.REVIEW_ACCOUNT_PASSWORD) {
 pruneAnalytics();
 sweepExpiredRows();
 setInterval(sweepExpiredRows, 24 * 60 * 60 * 1000).unref();
-startInteractionCallbackWorker();
-startOncallEscalationWorker();
-startAlarmWorker();
+const stopWorkers = [
+  monitorWorker("callbacks", startInteractionCallbackWorker),
+  monitorWorker("escalations", startOncallEscalationWorker),
+  monitorWorker("alarms", startAlarmWorker),
+  monitorWorker("quiet", startQuietWorker),
+  monitorWorker("feedbackCallbacks", startFeedbackCallbackWorker),
+  monitorWorker("heartbeats", startHeartbeatWorker),
+  monitorWorker("scheduledSends", () =>
+    startScheduledSendWorker(scheduledSendDispatcher((request, env) => app.fetch(request, env))),
+  ),
+  monitorWorker("pageFallback", startFallbackWorker),
+  monitorWorker("pushDelivery", startPushDeliveryWorker),
+];
+startDbHeartbeat();
 
 /** Expires token-created prompts proactively, so ask.closed fires when they expire. */
 function sweepAsks(): void {
@@ -115,7 +139,7 @@ function sweepUploads(): void {
 }
 sweepAsks();
 sweepUploads();
-setInterval(sweepAsks, ASK_EXPIRY_SWEEP_MS).unref();
+monitorWorker("askExpiry", () => setInterval(sweepAsks, ASK_EXPIRY_SWEEP_MS).unref());
 setInterval(sweepUploads, ASK_UPLOAD_SWEEP_MS).unref();
 
 // In production the same process serves prerendered public pages and explicit
@@ -295,6 +319,8 @@ const server = serve(
  */
 /** When shutdown stops waiting for open requests: before Docker's 10-s stop timeout, leaving the checkpoint time. */
 const SHUTDOWN_HARD_CLOSE_MS = 7_000;
+/** The latest shutdown waits for worker ticks in flight; a send cut off later is resent once its lease expires. */
+const SHUTDOWN_DRAIN_DEADLINE_MS = 8_500;
 let shuttingDown = false;
 function shutdown(signal: NodeJS.Signals): void {
   if (shuttingDown) return;
@@ -306,10 +332,17 @@ function shutdown(signal: NodeJS.Signals): void {
   // MCP ask still waiting) is cut, so the WAL checkpoint below runs before
   // Docker's SIGKILL at 10 s (code review P2-8).
   closeAskStreams();
+  const drainUntil = Date.now() + SHUTDOWN_DRAIN_DEADLINE_MS;
+  // No worker tick starts from here; the ones in flight finish the sends they claimed.
+  const drained = Promise.all(stopWorkers.map((stop) => stop()));
   setTimeout(() => {
     (server as { closeAllConnections?: () => void }).closeAllConnections?.();
   }, SHUTDOWN_HARD_CLOSE_MS).unref();
-  server.close(() => {
+  server.close(async () => {
+    await Promise.race([
+      drained,
+      new Promise((resolve) => setTimeout(resolve, Math.max(0, drainUntil - Date.now()))),
+    ]);
     try {
       sqlite.pragma("wal_checkpoint(TRUNCATE)");
       sqlite.close();

@@ -1,7 +1,12 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { API_TOKEN_SCOPES, type ApiTokenDto, OAUTH_DEFAULT_SCOPES } from "@pagewell/contracts";
+import {
+  API_TOKEN_SCOPES,
+  type ApiTokenDto,
+  OAUTH_DEFAULT_SCOPES,
+  OAUTH_OFFERED_SCOPES,
+} from "@pagewell/contracts";
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { z } from "zod";
 
@@ -168,7 +173,7 @@ describe("MCP discovery and authentication", () => {
     expect(challenge).toContain(
       'resource_metadata="http://localhost:5173/.well-known/oauth-protected-resource/mcp"',
     );
-    expect(challenge).toContain(`scope="${OAUTH_DEFAULT_SCOPES.join(" ")}"`);
+    expect(challenge).toContain(`scope="${OAUTH_OFFERED_SCOPES.join(" ")}"`);
 
     for (const token of [EXPIRED, "pagewell_mat_unknown", `pagewell_${"f".repeat(43)}`]) {
       const rejected = await app.request("/mcp", {
@@ -409,6 +414,32 @@ describe("MCP tools", () => {
     });
     expect(text(service)).toMatch(/^SECRET:/);
     expect(json(service).webhookUrl).toMatch(/\/hooks\//);
+    await client.close();
+  });
+
+  it("reads delivery state and sends to a team through notify", async () => {
+    const client = await connect(FULL);
+    const sent = json(await client.callTool({ name: "notify", arguments: { body: "Hello" } })) as {
+      notification: { id: string };
+    };
+    const state = await client.callTool({
+      name: "notification_delivery",
+      arguments: { id: sent.notification.id },
+    });
+    expect(state.isError, text(state)).toBeFalsy();
+    expect(json(state).delivery).toMatchObject({ id: sent.notification.id, callback: false });
+
+    const team = (
+      json(await client.callTool({ name: "teams_create", arguments: { name: "Notify team" } })) as {
+        team: { id: string };
+      }
+    ).team;
+    const teamSend = await client.callTool({
+      name: "notify",
+      arguments: { body: "Hi team", recipient: { teamId: team.id } },
+    });
+    expect(teamSend.isError, text(teamSend)).toBeFalsy();
+    expect(json(teamSend)).toMatchObject({ team: { id: team.id }, reached: 0, accepted: 0 });
     await client.close();
   });
 

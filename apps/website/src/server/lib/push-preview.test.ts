@@ -194,7 +194,7 @@ describe("truncatePushText", () => {
 
 describe("fitPushMessage", () => {
   it("documents the optional-field priority order", () => {
-    expect(PUSH_FIELD_DROP_ORDER).toEqual(["richContent", "avatarUrl", "url"]);
+    expect(PUSH_FIELD_DROP_ORDER).toEqual(["richContent", "pictureUrl", "avatarUrl", "url"]);
   });
 
   it("returns short ordinary and interaction messages unchanged, by reference", () => {

@@ -5,9 +5,11 @@ import { PagewellStack } from "../lib/pagewell-stack";
 const app = new cdk.App();
 
 const flag = app.node.tryGetContext("createGithubOidcProvider");
-const alertEmail = app.node.tryGetContext("alertEmail");
+const fallbackEmailIdentity = app.node.tryGetContext("fallbackEmailIdentity");
+const fallbackSmsOriginationArns = app.node.tryGetContext("fallbackSmsOriginationArns");
 
-// Numeric GitHub ids pinned in the deploy role's trust policy (cdk.json; override with -c).
+// Numeric GitHub ids pinned in the deploy role's trust policy (cdk.json; override with -c),
+// and the alert email (-c alertEmail=...), which every alarm needs.
 function requiredContext(key: string): string {
   const value = app.node.tryGetContext(key);
   if (value === undefined || value === null || String(value) === "") {
@@ -24,5 +26,14 @@ new PagewellStack(app, "Pagewell", {
   githubRepositoryId: requiredContext("githubRepositoryId"),
   githubRepositoryOwnerId: requiredContext("githubRepositoryOwnerId"),
   availabilityZone: app.node.tryGetContext("availabilityZone") ?? "us-east-1a",
-  alertEmail: typeof alertEmail === "string" && alertEmail !== "" ? alertEmail : undefined,
+  alertEmail: requiredContext("alertEmail"),
+  fallbackEmailIdentity:
+    typeof fallbackEmailIdentity === "string" && fallbackEmailIdentity !== ""
+      ? fallbackEmailIdentity
+      : undefined,
+  // Comma-separated ARNs: -c fallbackSmsOriginationArns=arn:...,arn:...
+  fallbackSmsOriginationArns:
+    typeof fallbackSmsOriginationArns === "string" && fallbackSmsOriginationArns !== ""
+      ? fallbackSmsOriginationArns.split(",").map((arn) => arn.trim())
+      : undefined,
 });

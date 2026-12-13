@@ -1,4 +1,11 @@
 import { z } from "zod";
+import type { QuietPushOutcome } from "./quiet";
+
+export * from "./quiet";
+
+import type { OncallPageFallbackDto } from "./fallback";
+
+export * from "./fallback";
 
 /** Version of the push `data` payload schema understood by the iOS extension. */
 export const PUSH_SCHEMA_VERSION = 1 as const;
@@ -272,6 +279,26 @@ export const teamIdSchema = z
   .regex(/^team_[A-Za-z0-9_-]{8,64}$/, "Must be a Pagewell team ID (team_…)");
 
 /**
+ * How loudly a plain notification arrives, in the words asks already use:
+ * `now` is time-sensitive with a sound, `soon` (the default) is an ordinary
+ * alert, `later` is delivered quietly. There is deliberately no critical
+ * level: Critical Alerts stay reserved for on-call pages and alarms.
+ */
+export const NOTIFICATION_PRIORITIES = ["now", "soon", "later"] as const;
+export type NotificationPriority = (typeof NOTIFICATION_PRIORITIES)[number];
+/**
+ * Sender key for updating a notification in place: a later notification with
+ * the same key from the same service (or API token) replaces the earlier one
+ * on every device and in the inbox. Unrelated to the `Idempotency-Key` header,
+ * which only deduplicates retries of one request.
+ */
+const notificationKeySchema = z.string().trim().min(1).max(200);
+const notificationPrioritySchema = z.enum(NOTIFICATION_PRIORITIES, {
+  error:
+    "priority must be now, soon, or later (critical alerts are only for on-call pages and alarms)",
+});
+
+/**
  * `high`: rings until acknowledged and follows the escalation policy.
  * `low`: one quiet alert to whoever is on call; no repeats, no escalation
  * until a person escalates it (which makes it high).
@@ -288,6 +315,16 @@ export const oncallGroupIdSchema = z
 // Services
 // ---------------------------------------------------------------------------
 
+/**
+ * Where Pagewell POSTs a sender's callbacks (prompt answers, and the delivered
+ * and opened signals of a plain notification). HTTPS only, public hosts only;
+ * `token` is sent back as the bearer credential.
+ */
+export const notificationCallbackSchema = z.object({
+  url: publicHttpsUrlSchema,
+  token: z.string().min(16).max(512),
+});
+
 export const serviceCreateSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(80),
   imageUrl: publicHttpsUrlSchema.nullish(),
@@ -298,6 +335,12 @@ export const serviceCreateSchema = z.object({
    * (on update) goes back to notifying the owner.
    */
   oncallGroupId: oncallGroupIdSchema.nullish(),
+  /**
+   * Default callback for the delivered and opened signals of this service's
+   * plain notifications; a request's own `callback` wins. `null` (on update)
+   * removes it.
+   */
+  feedbackCallback: notificationCallbackSchema.nullish(),
 });
 export type ServiceCreateInput = z.infer<typeof serviceCreateSchema>;
 
@@ -317,6 +360,8 @@ export interface ServiceDto {
   updatedAt: string;
   /** The on-call group this service pages; null when it notifies its owner. Absent on older servers. */
   oncallGroup?: ServiceOncallGroupDto | null;
+  /** Where delivered and opened signals are sent; the token is never returned. Absent on older servers. */
+  feedbackCallbackUrl?: string | null;
   /** The latest request received on the webhook URL; null when none. Absent on older servers. */
   lastReceived?: ServiceReceivedDto | null;
   /** Who owns the service. Set on team listings only. */
@@ -421,10 +466,19 @@ export interface ServiceOncallGroupDto {
 // Webhook ingestion
 // ---------------------------------------------------------------------------
 
-const webhookCallbackSchema = z.object({
-  url: publicHttpsUrlSchema,
-  token: z.string().min(16).max(512),
+const webhookCallbackSchema = notificationCallbackSchema;
+
+export const TEAM_RECIPIENT_USER_ID_MAX_CHARS = 100 as const;
+
+/**
+ * Sends a plain notification to teammates instead of the sender's own devices:
+ * one member of the team when `userId` is given, every other member otherwise.
+ */
+export const teamRecipientSchema = z.object({
+  teamId: teamIdSchema,
+  userId: z.string().trim().min(1).max(TEAM_RECIPIENT_USER_ID_MAX_CHARS).optional(),
 });
+export type TeamRecipient = z.infer<typeof teamRecipientSchema>;
 
 const webhookResponseRequestSchema = z.discriminatedUnion("type", [
   z.object({
@@ -466,6 +520,15 @@ export const webhookRequestSchema = z
     project: projectNameSchema.optional(),
     summary: notificationSummarySchema.optional(),
     bodyFormat: notificationBodyFormatSchema.optional(),
+    /** How loudly the push arrives; absent behaves as `soon`. Not for pages or prompts. */
+    priority: notificationPrioritySchema.optional(),
+    /** Replaces the earlier notification with this key from this service. Not for pages or prompts. */
+    key: notificationKeySchema.optional(),
+    /**
+     * A picture shown inside the notification itself (`imageUrl` stays the
+     * sender avatar). The phone downloads it, never the server. Not for pages or prompts.
+     */
+    pictureUrl: publicHttpsUrlSchema.optional(),
     /** Opens this Pagewell web app on tap; `url`, when present, must share its origin. */
     appId: appIdSchema.optional(),
     /**
@@ -483,6 +546,10 @@ export const webhookRequestSchema = z
     action: z.enum(["trigger", "resolve"]).optional(),
     /** When the request pages a group: requests with the same key merge while a page is open. */
     dedupKey: z.string().trim().min(1).max(200).optional(),
+    /** Plain notifications only: where to report the delivered and opened signals. */
+    callback: notificationCallbackSchema.optional(),
+    /** Notifies teammates instead of the owner's devices; see `teamRecipientSchema`. */
+    recipient: teamRecipientSchema.optional(),
   })
   .superRefine((value, context) => {
     // Interactive bodies become interaction prompts, whose limit is unchanged.
@@ -500,6 +567,11 @@ export type WebhookResponse =
   | {
       ok: true;
       eventId: string;
+      /**
+       * Push requests the push service (Expo) accepted. Not a device receipt:
+       * Apple or Google can still reject one, which Pagewell learns later from
+       * Expo's receipts.
+       */
       delivered: number;
       response?: { status: "pending"; expiresAt: string };
       idempotent?: boolean;
@@ -514,6 +586,11 @@ export type WebhookResponse =
       action?: ServiceReceivedAction;
       /** With `action: "resolve"`: whether an open page was found and resolved. */
       resolved?: boolean;
+      /** Why the push was muted, held, or softened by the recipient's quiet settings. The notification is still in their inbox. */
+      quiet?: QuietPushOutcome;
+      /** With `recipient`: the team notified and how many members' inboxes received it. */
+      team?: { id: string; name: string };
+      reached?: number;
     }
   | { ok: false; error: string; issues?: unknown; retryAfterSeconds?: number };
 
@@ -554,7 +631,7 @@ export const CRITICAL_ALERT_STATES = [
 export const criticalAlertStateSchema = z.enum(CRITICAL_ALERT_STATES);
 export type CriticalAlertState = z.infer<typeof criticalAlertStateSchema>;
 
-/** Platforms that receive Expo pushes. Live Activities stay iOS-only. */
+/** Platforms that receive Expo pushes. Both get Live Activities (Android as Live Updates). */
 export const DEVICE_PLATFORMS = ["ios", "android"] as const;
 export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
 
@@ -988,6 +1065,8 @@ export const API_TOKEN_SCOPES = [
   "teams:write",
   "oncall:read",
   "oncall:write",
+  "quiet:read",
+  "quiet:write",
 ] as const;
 export const apiTokenScopeSchema = z.enum(API_TOKEN_SCOPES);
 export type ApiTokenScope = z.infer<typeof apiTokenScopeSchema>;
@@ -1085,6 +1164,15 @@ export const API_TOKEN_SCOPE_DESCRIPTIONS: Record<
     label: "Page and manage on-call",
     description: "Page people, edit schedules and overrides, and resolve pages.",
   },
+  "quiet:read": {
+    label: "Read quiet settings",
+    description: "See your mutes, snooze, quiet hours, and digests.",
+  },
+  "quiet:write": {
+    label: "Change quiet settings",
+    description:
+      "Mute services and projects, snooze, and set quiet hours and digests for ordinary notifications. Pages, alarms, and questions are never quieted.",
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -1102,12 +1190,35 @@ export const OAUTH_SCOPES = [...API_TOKEN_SCOPES, OAUTH_OFFLINE_ACCESS_SCOPE] as
 export type OAuthScope = (typeof OAUTH_SCOPES)[number];
 
 /**
- * Requested when a client asks for no scope: everything except
- * `tokens:manage`, which a client must request explicitly.
+ * Scopes that delete, rotate, reconfigure, or silence. A default request
+ * offers them on the consent screen unticked, so a connection gets them only
+ * when the person ticks them.
  */
-export const OAUTH_DEFAULT_SCOPES: readonly OAuthScope[] = OAUTH_SCOPES.filter(
+export const OAUTH_OPT_IN_SCOPES: readonly OAuthScope[] = [
+  "services:write",
+  "devices:write",
+  "apps:write",
+  "teams:write",
+  "oncall:write",
+  "quiet:write",
+];
+
+/**
+ * What a default request offers (everything except `tokens:manage`, which a
+ * client must request explicitly). It is the `scope` that `/mcp` advertises,
+ * so a client asking for exactly this set or for no scope is a default request.
+ */
+export const OAUTH_OFFERED_SCOPES: readonly OAuthScope[] = OAUTH_SCOPES.filter(
   (scope) => scope !== "tokens:manage",
 );
+
+/** Granted by a default request unless the person unticks them: sending and reading. */
+export const OAUTH_DEFAULT_SCOPES: readonly OAuthScope[] = OAUTH_OFFERED_SCOPES.filter(
+  (scope) => !OAUTH_OPT_IN_SCOPES.includes(scope),
+);
+
+/** Authorize query parameter listing the offered scopes the consent screen leaves unticked. */
+export const OAUTH_UNTICKED_SCOPES_PARAM = "pagewell_unticked" as const;
 
 /** A connected MCP/OAuth client as shown in the dashboard. */
 export interface OAuthClientGrantDto {
@@ -1924,7 +2035,7 @@ export interface AskCreateResponse {
   ask: AskDto;
   accepted: number;
   idempotent?: boolean;
-  /** Why nothing was pushed, e.g. "No active iOS devices are registered for this account." */
+  /** Why nothing was pushed, e.g. "No active iOS or Android devices are registered for this account." */
   delivery?: string;
   /** How to get the answer without blocking. */
   wake: { event: typeof ASK_EVENT_NAME; arguments: { askId: string } };
@@ -2150,6 +2261,15 @@ export const agentNotificationCreateSchema = z.object({
   project: projectNameSchema.optional(),
   summary: notificationSummarySchema.optional(),
   bodyFormat: notificationBodyFormatSchema.optional(),
+  /** How loudly the push arrives; absent behaves as `soon`. Not for pages. */
+  priority: notificationPrioritySchema.optional(),
+  /** Replaces the earlier notification with this key from this API token. Not for pages. */
+  key: notificationKeySchema.optional(),
+  /**
+   * A picture shown inside the notification itself (`imageUrl` stays the
+   * sender avatar). The phone downloads it, never the server. Not for pages.
+   */
+  pictureUrl: publicHttpsUrlSchema.optional(),
   /** Opens this Pagewell web app on tap; `url`, when present, must share its origin. */
   appId: appIdSchema.optional(),
   /**
@@ -2160,6 +2280,13 @@ export const agentNotificationCreateSchema = z.object({
   oncall: oncallGroupIdSchema.optional(),
   /** Page urgency with `oncall`: `high` (default) rings and escalates, `low` alerts once. */
   urgency: z.enum(ONCALL_PAGE_URGENCIES).optional(),
+  /** Where to report this notification's delivered and opened signals. */
+  callback: notificationCallbackSchema.optional(),
+  /**
+   * Notifies teammates instead of the token owner's devices: one member of
+   * the team, or every other member. The response is a `TeamNotificationResponse`.
+   */
+  recipient: teamRecipientSchema.optional(),
 });
 export type AgentNotificationCreateInput = z.infer<typeof agentNotificationCreateSchema>;
 
@@ -2175,6 +2302,10 @@ export interface AgentNotificationDto {
   summary?: string | null;
   bodyFormat?: NotificationBodyFormat;
   appId?: string | null;
+  /** The sender `key` this notification updates in place, when it carried one. */
+  key?: string | null;
+  /** The picture shown inside the notification, when it carried one. */
+  pictureUrl?: string | null;
 }
 
 export interface AgentNotificationCreateResponse {
@@ -2183,6 +2314,8 @@ export interface AgentNotificationCreateResponse {
   accepted: number;
   idempotent?: boolean;
   message?: string;
+  /** Why the push was muted, held, or softened by the recipient's quiet settings. The notification is still in their inbox. */
+  quiet?: QuietPushOutcome;
 }
 
 /**
@@ -2196,6 +2329,67 @@ export interface AgentNotificationWithdrawResponse {
   status: "withdrawn" | "withdraw_partial";
   /** Silent commands accepted by Expo, not proof of removal on a device. */
   accepted: number;
+}
+
+/** Signals a sender can receive about a plain notification, as callbacks or by polling. */
+export const NOTIFICATION_FEEDBACK_KINDS = ["delivered", "opened"] as const;
+export type NotificationFeedbackKind = (typeof NOTIFICATION_FEEDBACK_KINDS)[number];
+
+/** Body of a callback Pagewell POSTs to a sender's `callback.url`. */
+export interface NotificationFeedbackCallbackPayload {
+  type: `notification.${NotificationFeedbackKind}`;
+  /** The `evt_…` or `anot_…` ID the send returned. */
+  eventId: string;
+  at: string;
+  /** Devices that have received the notification so far. */
+  deliveredDevices: number;
+  /** `notification.delivered` only, and only for the sender's own devices. */
+  deviceId?: string;
+}
+
+/**
+ * How far a notification got. `accepted` means Expo took it, `delivered` that
+ * a device reported receiving it, `opened` that its recipient opened it in the app.
+ */
+export const NOTIFICATION_DELIVERY_STATES = [
+  "not_accepted",
+  "accepted",
+  "delivered",
+  "opened",
+] as const;
+export type NotificationDeliveryState = (typeof NOTIFICATION_DELIVERY_STATES)[number];
+
+export interface NotificationDeliveryDto {
+  /** The `evt_…` or `anot_…` ID the send returned. */
+  id: string;
+  state: NotificationDeliveryState;
+  /** When the send was recorded; Expo accepted it in the same request. */
+  acceptedAt: string;
+  /** Devices Expo accepted the push for; not proof that any arrived. */
+  acceptedCount: number;
+  deliveredCount: number;
+  firstDeliveredAt: string | null;
+  lastDeliveredAt: string | null;
+  openedAt: string | null;
+  /** Whether a callback was configured for this notification. */
+  callback: boolean;
+}
+
+export interface NotificationDeliveryResponse {
+  delivery: NotificationDeliveryDto;
+}
+
+/** Answer to an agent or webhook send addressed to teammates with `recipient`. */
+export interface TeamNotificationResponse {
+  /** The send (`tnot_…`), for support; recipients' inbox rows have their own IDs. */
+  id: string;
+  team: { id: string; name: string };
+  /** Members whose inbox received it. */
+  reached: number;
+  /** Pushes Expo accepted for their devices; not proof of delivery. */
+  accepted: number;
+  idempotent?: boolean;
+  message?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -2741,6 +2935,12 @@ export interface OncallPageDto {
   /** People notified so far, in order. */
   notified: OncallPersonDto[];
   /**
+   * People this page reached: those whose phones accepted at least one of its
+   * alerts. `0` means no phone accepted it, so nobody was reached. Absent on
+   * older servers.
+   */
+  reached?: number;
+  /**
    * People whose phones are still being re-alerted, with the repeats sent so
    * far and when the next one goes out. Empty once acknowledged or resolved;
    * absent on older servers.
@@ -2766,7 +2966,7 @@ export interface OncallPageDto {
   createdAt: string;
 }
 
-export const ONCALL_PAGE_EVENT_KINDS = ["paged", "acknowledged", "resolved"] as const;
+export const ONCALL_PAGE_EVENT_KINDS = ["paged", "acknowledged", "resolved", "fallback"] as const;
 
 export interface OncallPageEventDto {
   at: string;
@@ -2779,6 +2979,8 @@ export interface OncallPageEventDto {
   people: OncallPersonDto[];
   /** Set when a person escalated by hand. */
   escalatedBy: OncallPersonDto | null;
+  /** Present on `fallback` entries: the channel tried after the push went unanswered. */
+  fallback?: OncallPageFallbackDto;
 }
 
 export interface OncallRingingDto {
@@ -2793,6 +2995,8 @@ export interface OncallPageCreateResponse {
   deduplicated: boolean;
   /** Push requests accepted for the first notified person. */
   accepted: number;
+  /** Set when no phone accepted the page: nobody was reached, and what happens next. */
+  message?: string;
 }
 
 export const oncallPageResolveSchema = z.strictObject({
@@ -2912,6 +3116,8 @@ export interface InboxNotificationPageDto {
 export interface InboxNotificationDetailDto extends InboxNotificationSummaryDto {
   body: string;
   summary: string | null;
+  /** Picture the sender attached (HTTPS); older servers omit it. */
+  pictureUrl?: string | null;
   /** Delivery status for webhook events; `null` for agent notifications. */
   status: string | null;
 }
@@ -3006,6 +3212,14 @@ export const webhookPushDataSchema = z.object({
   projectId: z.string().optional(),
   /** Web app opened in Pagewell on tap, at `url` when present; ignored by older builds. */
   appId: z.string().optional(),
+  /**
+   * Stable per-key identifier of an updatable notification. iOS gets it as the
+   * APNs collapse ID; Android uses it as the tray tag so a repeat replaces the
+   * earlier notification.
+   */
+  updateId: z.string().optional(),
+  /** Picture the iOS extension attaches and Android shows as a big picture. */
+  pictureUrl: z.url().optional(),
 });
 export const interactionPushDataSchema = z.object({
   v: z.literal(PUSH_SCHEMA_VERSION),
@@ -3181,6 +3395,24 @@ export interface AlarmDto {
   canceledAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * How the most recent ring went; null before the alarm first rings. Absent
+   * on older servers. `failed` means no phone accepted it, so the alarm did
+   * not ring.
+   */
+  lastRing?: AlarmRingOutcomeDto | null;
+}
+
+export const ALARM_RING_STATUSES = ["sending", "accepted", "retrying", "failed"] as const;
+export const ALARM_RING_REASONS = ["no_devices", "push_failed"] as const;
+
+export interface AlarmRingOutcomeDto {
+  /** `retrying`: no phone accepted it yet and Pagewell tries again for a few minutes. */
+  status: (typeof ALARM_RING_STATUSES)[number];
+  /** Phones whose push service accepted the ring. */
+  accepted: number;
+  /** Why no phone accepted it; null once one did. */
+  reason: (typeof ALARM_RING_REASONS)[number] | null;
 }
 
 export interface AlarmCreateResult {
@@ -3188,6 +3420,246 @@ export interface AlarmCreateResult {
   upserted: boolean;
   deviceCount: number;
   criticalAlertsAuthorizedCount: number;
+}
+
+// ---------------------------------------------------------------------------
+// Heartbeats (dead man's switch) and scheduled notifications
+// ---------------------------------------------------------------------------
+
+export const HEARTBEAT_MAX_PER_USER = 50;
+export const HEARTBEAT_MIN_PERIOD_SECONDS = 60;
+export const HEARTBEAT_MAX_PERIOD_SECONDS = 31 * 24 * 60 * 60;
+export const HEARTBEAT_MAX_GRACE_SECONDS = 7 * 24 * 60 * 60;
+export const HEARTBEAT_DEFAULT_GRACE_SECONDS = 300;
+export const HEARTBEAT_PING_MESSAGE_MAX_CHARS = 200;
+/** Pings accepted per heartbeat per rolling minute; more answer 429. */
+export const HEARTBEAT_PINGS_PER_MINUTE = 12;
+
+/** `waiting`: no ping yet and none required; `up`; `down`: overdue or reported failed; `paused`. */
+export const HEARTBEAT_STATUSES = ["waiting", "up", "down", "paused"] as const;
+export type HeartbeatStatus = (typeof HEARTBEAT_STATUSES)[number];
+
+const heartbeatNameSchema = z.string().trim().min(1).max(80);
+const heartbeatPeriodSchema = z
+  .number()
+  .int()
+  .min(HEARTBEAT_MIN_PERIOD_SECONDS)
+  .max(HEARTBEAT_MAX_PERIOD_SECONDS);
+const heartbeatGraceSchema = z.number().int().min(0).max(HEARTBEAT_MAX_GRACE_SECONDS);
+
+export const heartbeatCreateSchema = z
+  .object({
+    name: heartbeatNameSchema,
+    /** Seconds between pings the job is expected to make. */
+    periodSeconds: heartbeatPeriodSchema,
+    /** Extra seconds allowed past the period before Pagewell alerts. */
+    graceSeconds: heartbeatGraceSchema.default(HEARTBEAT_DEFAULT_GRACE_SECONDS),
+    /** Pages this on-call group instead of notifying the owner; needs `oncall:write`. */
+    oncall: oncallGroupIdSchema.nullable().optional(),
+    /** Page urgency with `oncall`. */
+    urgency: z.enum(ONCALL_PAGE_URGENCIES).optional(),
+    /** Alert when the first ping never arrives; default off, so a new heartbeat stays quiet until pinged. */
+    alertIfNeverPinged: z.boolean().optional(),
+    paused: z.boolean().optional(),
+  })
+  .strict();
+export type HeartbeatCreateInput = z.infer<typeof heartbeatCreateSchema>;
+
+export const heartbeatUpdateSchema = z
+  .object({
+    name: heartbeatNameSchema.optional(),
+    periodSeconds: heartbeatPeriodSchema.optional(),
+    graceSeconds: heartbeatGraceSchema.optional(),
+    oncall: oncallGroupIdSchema.nullable().optional(),
+    urgency: z.enum(ONCALL_PAGE_URGENCIES).nullable().optional(),
+    alertIfNeverPinged: z.boolean().optional(),
+    /** `true` pauses (no alerts, pings ignored); `false` resumes with a fresh deadline. */
+    paused: z.boolean().optional(),
+  })
+  .strict();
+export type HeartbeatUpdateInput = z.infer<typeof heartbeatUpdateSchema>;
+
+export interface HeartbeatDto {
+  id: string;
+  name: string;
+  periodSeconds: number;
+  graceSeconds: number;
+  oncallGroupId: string | null;
+  urgency: OncallPageUrgency | null;
+  alertIfNeverPinged: boolean;
+  status: HeartbeatStatus;
+  lastPingAt: string | null;
+  lastPingStatus: "ok" | "fail" | null;
+  lastPingMessage: string | null;
+  pingCount: number;
+  /** When Pagewell alerts if no ping arrives; null while waiting for a first ping or paused. */
+  deadlineAt: string | null;
+  downSince: string | null;
+  alertCount: number;
+  lastAlertAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Returned once, on create and rotate: the URLs carry the secret. */
+export interface HeartbeatSecretResult {
+  heartbeat: HeartbeatDto;
+  pingUrl: string;
+  failUrl: string;
+}
+
+export const SCHEDULED_SEND_MAX_ACTIVE_PER_USER = 100;
+export const SCHEDULE_INTERVAL_MIN_MINUTES = 15;
+export const SCHEDULE_INTERVAL_MAX_MINUTES = 30 * 24 * 60;
+export const SCHEDULE_MAX_RUNS_LIMIT = 1000;
+export const SCHEDULE_WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+export type ScheduleWeekday = (typeof SCHEDULE_WEEKDAYS)[number];
+
+const scheduleLocalTimeSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM (24 hour)");
+const scheduleTimezoneSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .refine((value) => {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: value });
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Use an IANA time zone such as America/New_York");
+
+/**
+ * `interval` repeats from `sendAt` at a fixed spacing. `daily` and `weekly`
+ * fire at a local wall-clock time that follows daylight saving changes; the
+ * first send is always `sendAt`, later ones are the next matching local times.
+ */
+export const scheduleRecurrenceSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("interval"),
+    everyMinutes: z
+      .number()
+      .int()
+      .min(SCHEDULE_INTERVAL_MIN_MINUTES)
+      .max(SCHEDULE_INTERVAL_MAX_MINUTES),
+  }),
+  z.strictObject({
+    kind: z.literal("daily"),
+    at: scheduleLocalTimeSchema,
+    timezone: scheduleTimezoneSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("weekly"),
+    at: scheduleLocalTimeSchema,
+    timezone: scheduleTimezoneSchema,
+    days: z
+      .array(z.enum(SCHEDULE_WEEKDAYS))
+      .min(1)
+      .max(7)
+      .transform((days) => SCHEDULE_WEEKDAYS.filter((day) => days.includes(day))),
+  }),
+]);
+export type ScheduleRecurrence = z.infer<typeof scheduleRecurrenceSchema>;
+
+const scheduledSendMessageShape = {
+  body: notificationBodySchema,
+  title: z.string().trim().min(1).max(80),
+  imageUrl: publicHttpsUrlSchema,
+  url: tapDestinationUrlSchema,
+  deviceIds: agentNotificationCreateSchema.shape.deviceIds.unwrap(),
+  project: projectNameSchema,
+  summary: notificationSummarySchema,
+  bodyFormat: notificationBodyFormatSchema,
+  appId: appIdSchema,
+};
+
+const scheduledSendWhenShape = {
+  sendAt: z.iso.datetime({ offset: true }),
+  recurrence: scheduleRecurrenceSchema,
+  /** No sends after this instant. */
+  endsAt: z.iso.datetime({ offset: true }),
+  /** No more than this many sends in total. */
+  maxRuns: z.number().int().min(1).max(SCHEDULE_MAX_RUNS_LIMIT),
+};
+
+export const scheduledSendCreateSchema = z
+  .object({
+    ...scheduledSendMessageShape,
+    title: scheduledSendMessageShape.title.default("Pagewell"),
+    imageUrl: scheduledSendMessageShape.imageUrl.optional(),
+    url: scheduledSendMessageShape.url.optional(),
+    deviceIds: scheduledSendMessageShape.deviceIds.optional(),
+    project: scheduledSendMessageShape.project.optional(),
+    summary: scheduledSendMessageShape.summary.optional(),
+    bodyFormat: scheduledSendMessageShape.bodyFormat.optional(),
+    appId: scheduledSendMessageShape.appId.optional(),
+    sendAt: scheduledSendWhenShape.sendAt,
+    recurrence: scheduledSendWhenShape.recurrence.nullable().optional(),
+    endsAt: scheduledSendWhenShape.endsAt.nullable().optional(),
+    maxRuns: scheduledSendWhenShape.maxRuns.nullable().optional(),
+    /** Idempotent upsert key: a scheduled send with this key is replaced in place. */
+    key: z.string().trim().min(1).max(120).nullable().optional(),
+  })
+  .strict();
+export type ScheduledSendCreateInput = z.infer<typeof scheduledSendCreateSchema>;
+
+export const scheduledSendUpdateSchema = z
+  .object({
+    body: scheduledSendMessageShape.body.optional(),
+    title: scheduledSendMessageShape.title.optional(),
+    imageUrl: scheduledSendMessageShape.imageUrl.nullable().optional(),
+    url: scheduledSendMessageShape.url.nullable().optional(),
+    deviceIds: scheduledSendMessageShape.deviceIds.nullable().optional(),
+    project: scheduledSendMessageShape.project.nullable().optional(),
+    summary: scheduledSendMessageShape.summary.nullable().optional(),
+    bodyFormat: scheduledSendMessageShape.bodyFormat.nullable().optional(),
+    appId: scheduledSendMessageShape.appId.nullable().optional(),
+    sendAt: scheduledSendWhenShape.sendAt.optional(),
+    recurrence: scheduledSendWhenShape.recurrence.nullable().optional(),
+    endsAt: scheduledSendWhenShape.endsAt.nullable().optional(),
+    maxRuns: scheduledSendWhenShape.maxRuns.nullable().optional(),
+  })
+  .strict();
+export type ScheduledSendUpdateInput = z.infer<typeof scheduledSendUpdateSchema>;
+
+export const SCHEDULED_SEND_STATUSES = ["scheduled", "completed", "canceled", "failed"] as const;
+export type ScheduledSendStatus = (typeof SCHEDULED_SEND_STATUSES)[number];
+export const SCHEDULED_SEND_LIST_FILTERS = ["upcoming", "history", "all"] as const;
+export type ScheduledSendListFilter = (typeof SCHEDULED_SEND_LIST_FILTERS)[number];
+
+export interface ScheduledSendDto {
+  id: string;
+  key: string | null;
+  title: string;
+  body: string;
+  imageUrl: string | null;
+  url: string | null;
+  deviceIds: string[] | null;
+  project: string | null;
+  summary: string | null;
+  bodyFormat: "text" | "markdown" | null;
+  appId: string | null;
+  /** The first send. */
+  sendAt: string;
+  nextRunAt: string | null;
+  recurrence: ScheduleRecurrence | null;
+  endsAt: string | null;
+  maxRuns: number | null;
+  runCount: number;
+  status: ScheduledSendStatus;
+  lastRunAt: string | null;
+  lastNotificationId: string | null;
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ScheduledSendCreateResult {
+  scheduledSend: ScheduledSendDto;
+  upserted: boolean;
 }
 
 /** Silent command clearing an ask's notifications once it closes (answered anywhere, withdrawn, expired). */

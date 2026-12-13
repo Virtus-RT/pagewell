@@ -177,6 +177,19 @@ describe("on-call formatting", () => {
         escalatedBy: null,
       }),
     ).toBe("Acknowledged by Maya");
+    const fallback = (channel: "email" | "sms" | "voice", outcome: "sent" | "failed" | "skipped") =>
+      timelineLabel({
+        at,
+        kind: "fallback",
+        level: null,
+        loop: null,
+        people: [maya],
+        escalatedBy: null,
+        fallback: { channel, outcome, reason: null },
+      });
+    expect(fallback("email", "sent")).toBe("Sent an email to Maya");
+    expect(fallback("sms", "failed")).toBe("Couldn’t send a text to Maya");
+    expect(fallback("voice", "skipped")).toBe("Skipped a call for Maya");
   });
 });
 

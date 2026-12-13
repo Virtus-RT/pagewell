@@ -92,7 +92,7 @@ export const SUPPORT_EMAIL = "support@pagewell.xyz";
  * Markdown only; the HTML docs start at the quickstart.
  */
 export const AGENT_PRIMER: string[] = [
-  "Pagewell puts an agent's messages on its person's iPhone: notifications, approval / yes-no / text-reply prompts you can wait on, Live Activities, web apps that open signed in inside the Pagewell app, and team on-call paging. The person needs the Pagewell iPhone app and an account at https://pagewell.xyz.",
+  "Pagewell puts an agent's messages on its person's phone: notifications, approval / yes-no / text-reply prompts you can wait on, Live Activities, web apps that open signed in inside the Pagewell app, and team on-call paging. The person needs the Pagewell app for iPhone or Android and an account at https://pagewell.xyz.",
   "Fastest paths, pick one:",
   "- MCP: add `https://pagewell.xyz/mcp` (Streamable HTTP) to your MCP client; it signs in with OAuth in the browser, no token to paste. Every agent API operation is a tool.",
   '- CLI: `npm install -g pagewell` then `pagewell auth login` (browser device authorization; Node.js 22+), then e.g. `pagewell notify "Deploy finished"` or `pagewell notify ask "Ship it?" --approval --wait`.',
@@ -105,7 +105,7 @@ export const AGENT_PRIMER: string[] = [
 export const DOC_CONTENT: DocSection[] = [
   {
     id: "quickstart",
-    lead: "Pagewell turns an HTTP request into a source-branded iPhone notification. Create a service, then POST JSON to its secret webhook URL.",
+    lead: "Pagewell turns an HTTP request into a source-branded phone notification. Create a service, then POST JSON to its secret webhook URL.",
     subsections: [
       {
         id: "what-pagewell-is",
@@ -118,6 +118,10 @@ export const DOC_CONTENT: DocSection[] = [
             kind: "p",
             text: "There are two APIs, both authenticated by the same webhook token. The Notification API sends one-shot pushes and optional approval prompts. The Activity API drives a stateful Live Activity on the Lock Screen and in the Dynamic Island.",
           },
+          {
+            kind: "p",
+            text: "The iPhone app also offers a Pagewell widget for the Home Screen (small and medium) and the Lock Screen (circular and rectangular). It shows three counts: unread notifications, prompts waiting for your answer, and whether you are on call now. It never shows notification text, so nothing private appears on a locked screen. Tapping it opens the Inbox, or the on-call screen when you are on call with nothing waiting. The counts refresh whenever you open the app or a push arrives while it is open, and the widget asks you to open the app once they are six hours old.",
+          },
         ],
       },
       {
@@ -127,7 +131,7 @@ export const DOC_CONTENT: DocSection[] = [
             kind: "steps",
             items: [
               "Sign in at [pagewell.xyz](https://pagewell.xyz).",
-              "Register your iPhone with [Pagewell for iPhone](https://pagewell.xyz).",
+              "Register your iPhone or Android phone in the Pagewell app ([pagewell.xyz](https://pagewell.xyz)).",
               "Create a service in the dashboard and give it a title, avatar, and tap URL.",
               "Copy the secret webhook URL it returns.",
             ],
@@ -184,11 +188,11 @@ export const DOC_CONTENT: DocSection[] = [
           },
           {
             kind: "p",
-            text: "`eventId` identifies the event in the dashboard activity log and, for interactive notifications, is the handle used to read or cancel the pending response. `delivered` is the number of push requests accepted by Expo.",
+            text: "`eventId` identifies the event in the dashboard activity log and, for interactive notifications, is the handle used to read or cancel the pending response. `delivered` is the number of push requests accepted by Expo, the push service. It is not a delivery receipt: Apple or Google can still reject a push, which Pagewell learns from Expo's receipts a minute or so later, and a phone that is no longer registered is then removed.",
           },
           {
             kind: "note",
-            text: "A request with no registered device still succeeds with `delivered: 0` and a `message` field, so an unpaired phone never fails your build.",
+            text: "A request with no registered device still succeeds with `delivered: 0` and a `message` field, so an unpaired phone never fails your build. When the push service is unreachable, the answer is `202 Accepted` with `delivered: 0` and a `message`: Pagewell keeps retrying for up to an hour.",
           },
         ],
       },
@@ -196,7 +200,7 @@ export const DOC_CONTENT: DocSection[] = [
   },
   {
     id: "notification-api",
-    lead: "One-shot pushes, delivered to every registered iPhone or to the devices you name. The webhook token in the URL is the only credential.",
+    lead: "One-shot pushes, delivered to every registered iPhone and Android device or to the devices you name. The webhook token in the URL is the only credential.",
     subsections: [
       {
         id: "notification-endpoint",
@@ -291,12 +295,105 @@ export const DOC_CONTENT: DocSection[] = [
                   "`text` or `markdown`. Stored metadata describing the body; omitted means `text`.",
               },
               {
+                name: "priority",
+                type: "enum",
+                detail:
+                  "`now`, `soon` (the default), or `later`: how loudly the push arrives. See [Priority, updates and pictures](#notification-options). Not combinable with `response` or `oncall`.",
+              },
+              {
+                name: "pictureUrl",
+                type: "string",
+                detail:
+                  "Public HTTPS picture shown inside the notification, up to 2,048 characters (`imageUrl` stays the sender avatar). Your phone downloads it, Pagewell never does. Not combinable with `response` or `oncall`. See [Priority, updates and pictures](#notification-options).",
+              },
+              {
+                name: "key",
+                type: "string",
+                detail:
+                  "Update key, 1 to 200 characters. A later notification with the same `key` from the same service replaces this one on the device and in the inbox. See [Priority, updates and pictures](#notification-options). Not combinable with `response` or `oncall`.",
+              },
+              {
                 name: "appId",
                 type: "string",
                 detail:
                   "A [web app](https://pagewell.xyz/docs#web-apps) ID (`app_…`) on your account. Tapping opens that app in Pagewell, at `url` when given; `url` must then share the app's origin. Not combinable with `response`.",
               },
             ],
+          },
+        ],
+      },
+      {
+        id: "notification-options",
+        blocks: [
+          {
+            kind: "p",
+            text: "`priority` sets how loudly a plain notification arrives, using the same words as asks. Leave it out, or send `soon`, for an ordinary alert.",
+          },
+          {
+            kind: "table",
+            variant: "field",
+            caption: "priority values",
+            rows: [
+              {
+                name: "now",
+                type: "value",
+                detail:
+                  "iPhone: a time-sensitive alert with a sound, which can break through Focus (the person can turn Time Sensitive off per app). Android: the heads-up `Messages · urgent` channel, which makes a sound and pops over the screen.",
+              },
+              {
+                name: "soon",
+                type: "value",
+                detail:
+                  "The default, identical to sending no `priority`: an ordinary alert on both platforms.",
+              },
+              {
+                name: "later",
+                type: "value",
+                detail:
+                  "iPhone: a passive notification that lands in Notification Center without lighting the screen or playing a sound. Android: the `Messages · quiet` channel (low importance), which shows in the shade without sound or a heads-up.",
+              },
+            ],
+          },
+          {
+            kind: "note",
+            text: 'There is no critical level for notifications. Critical Alerts, which ring through Silent mode, are reserved for on-call pages and alarms, so `priority: "critical"` is rejected with `400`. On Android the person can change any channel\'s importance in system settings, and Android apps older than this feature fall back to the ordinary Messages channel.',
+          },
+          {
+            kind: "p",
+            text: '`key` updates a notification in place. Send "Deploy running" with `key: "deploy-42"`, then "Deploy finished" with the same key: the second replaces the first instead of stacking.',
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{ "title": "Deploys", "body": "Deploy 42 running", "key": "deploy-42" }
+{ "title": "Deploys", "body": "Deploy 42 finished", "key": "deploy-42", "priority": "now" }`,
+          },
+          {
+            kind: "bullets",
+            items: [
+              "On the device: iPhone replaces the delivered notification (the key becomes the APNs collapse ID). Android replaces the tray entry with the same tag. Both only replace a notification that is still showing; one the person already cleared is simply followed by the new one.",
+              "In the inbox: the newest notification for a key is the one listed, at the position of its arrival and unread again. Earlier ones with that key are hidden from the inbox but stay in your activity history and can still be fetched by ID. An update that no phone accepts changes nothing, so the earlier notification stays listed.",
+              "Scope: a key is scoped to one webhook service, or to one API token for the agent API, so two services can reuse the same key without touching each other. Withdraw the ID returned by the latest send.",
+              "Each update is a new request: it counts against the rate limits and gets its own `eventId`.",
+            ],
+          },
+          {
+            kind: "p",
+            text: "`pictureUrl` puts a picture inside the notification, such as a chart or screenshot. `imageUrl` is unchanged: it is still the small sender avatar.",
+          },
+          {
+            kind: "bullets",
+            items: [
+              "iPhone: the notification extension downloads the picture and attaches it. JPEG, PNG and GIF up to 5 MB are attached, over HTTPS only, without following redirects, with a 10 second timeout. Long-press or pull down the notification to see it large.",
+              "Android: the picture shows as a big picture when the notification is expanded. The same size cap, HTTPS-only rule, and no-redirect rule apply, with a 4 second timeout. A notification with a picture is shown as a big picture instead of a conversation.",
+              "If the picture is too large, is another format, is slow, or the person is offline, the notification still arrives, without the picture.",
+              "In the app, the notification detail shows the picture above the body. The body itself stays plain text, so a picture is the only remote image a notification can carry.",
+              "Pagewell stores only the URL and never downloads the image, so it cannot be used to make Pagewell request an address on your behalf. The sender's server will see the person's phone fetch the image, so use a URL you are happy to serve to them.",
+            ],
+          },
+          {
+            kind: "note",
+            text: "`key` is not the `Idempotency-Key` header. The header makes a retry of one request safe: the same header and payload return the original result without sending again. `key` is the opposite on purpose: every request with a new payload is delivered, and it takes the place of the previous one. Use `Idempotency-Key` for retries and `key` for a notification whose state changes; you can send both.",
           },
         ],
       },
@@ -322,7 +419,7 @@ export const DOC_CONTENT: DocSection[] = [
         blocks: [
           {
             kind: "p",
-            text: "Keep the `eventId` returned when you send a notification, then use it to request removal of that notification from the account's registered iPhones.",
+            text: "Keep the `eventId` returned when you send a notification, then use it to request removal of that notification from the account's registered devices.",
           },
           {
             kind: "code",
@@ -343,6 +440,115 @@ export const DOC_CONTENT: DocSection[] = [
           {
             kind: "note",
             text: "`accepted` means Expo accepted the silent removal command; it does not guarantee that iOS ran it. Background delivery is best effort and may be delayed or skipped, particularly after the user force-quits Pagewell. The same webhook token must own the event. Repeating a completed withdrawal is idempotent and does not send another command.",
+          },
+        ],
+      },
+      {
+        id: "delivery-signals",
+        blocks: [
+          {
+            kind: "p",
+            text: "`delivered` in the send response counts the pushes Expo accepted. To learn what happened next, read the notification's delivery state, or have Pagewell call you. A notification moves through `accepted` (Expo took it), `delivered` (a device reported receiving it), and `opened` (its recipient opened it in the Pagewell app), each with a time.",
+          },
+          {
+            kind: "code",
+            language: "bash",
+            code: `curl '${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/delivery'`,
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{
+  "ok": true,
+  "delivery": {
+    "id": "evt_Cxns2IdbF4H0TJYq",
+    "state": "opened",
+    "acceptedAt": "2026-09-01T12:00:00.000Z",
+    "acceptedCount": 2,
+    "deliveredCount": 2,
+    "firstDeliveredAt": "2026-09-01T12:00:05.000Z",
+    "lastDeliveredAt": "2026-09-01T12:00:09.000Z",
+    "openedAt": "2026-09-01T12:01:30.000Z",
+    "callback": true
+  }
+}`,
+          },
+          {
+            kind: "p",
+            text: "To be called instead of polling, send a `callback` with the notification, or set a default callback on the service (`feedbackCallback` on the services API, `pagewell services update --callback-url`). The `url` must be a public HTTPS address; `token` is sent back as `Authorization: Bearer <token>`, as for prompt callbacks, and is never returned by any read. A request's `callback` wins over the service default.",
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{
+  "body": "Build finished",
+  "callback": { "url": "https://hooks.example.com/pagewell", "token": "a-long-random-secret" }
+}`,
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{
+  "type": "notification.delivered",
+  "eventId": "evt_Cxns2IdbF4H0TJYq",
+  "at": "2026-09-01T12:00:05.000Z",
+  "deliveredDevices": 1,
+  "deviceId": "dev_abc123"
+}`,
+          },
+          {
+            kind: "bullets",
+            items: [
+              "`notification.delivered` is sent once per device that received it. `deviceId` names one of your own devices; the callback never names anyone else's.",
+              "`notification.opened` is sent once, the first time the notification is opened from the Pagewell inbox or its detail screen. Opening a notification whose tap goes straight to a link, and marking items read in bulk, do not count.",
+              "Callbacks use the prompt-callback delivery: a 10 second timeout, five attempts with backoff, no redirects, and addresses that resolve to private networks are refused.",
+              "A `callback` applies to plain notifications only. It cannot be combined with `response` (use `response.callback`), `oncall`, or `recipient`.",
+              "On iOS and Android alike, `delivered` follows the delivery receipt for the device, and `opened` follows the app's own read of the notification.",
+            ],
+          },
+          {
+            kind: "note",
+            text: "Delivery receipts depend on Expo and on the device being online, so `delivered` can lag behind or never arrive for a notification that was shown. Treat it as a signal, not proof.",
+          },
+        ],
+      },
+      {
+        id: "teammate-notifications",
+        blocks: [
+          {
+            kind: "p",
+            text: 'Add `recipient` to a plain notification to send it to one member of a team you belong to, or to every other member, instead of your own devices. `{ "teamId": "team_…" }` reaches the whole team except you; add `"userId"` to name one member.',
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{
+  "title": "Deploy",
+  "body": "v2.4 is live",
+  "recipient": { "teamId": "team_Ab3dEf9h1JkL" }
+}`,
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{
+  "ok": true,
+  "eventId": "tnot_Zk3...",
+  "delivered": 2,
+  "team": { "id": "team_Ab3dEf9h1JkL", "name": "Platform" },
+  "reached": 2
+}`,
+          },
+          {
+            kind: "bullets",
+            items: [
+              "You and the named member must both be current members of the team. A webhook can send for a team when its service's owner is a member, or the service pages one of the team's on-call groups.",
+              "It arrives in each member's own inbox and banner as `<your name or service> in <team>`, as an ordinary notification. It never rings like a page and cannot be raised above active.",
+              "`reached` counts members whose inbox received it; `delivered` counts pushes Expo accepted for their devices.",
+              "It takes no prompt, page, `callback`, `deviceIds`, `appId`, `project`, or `imageUrl`, and you are not told whether teammates received or opened it.",
+              "Each team and each sender can start a limited number of these per minute; over it the response is 429 with `Retry-After`.",
+              "On the agent API it needs the `teams:write` scope as well as `notifications:send`.",
+            ],
           },
         ],
       },
@@ -398,6 +604,7 @@ export const DOC_CONTENT: DocSection[] = [
             kind: "bullets",
             items: [
               "Same key and payload: the original event is returned with `idempotent: true`.",
+              "Same key and payload after a failed delivery (`502`), or after a delivery that stopped before sending: Pagewell delivers the same event again.",
               "Same key while the first request is still in flight: `202 Accepted`.",
               "Same key with a different payload: `409 Conflict`.",
               "Blank or over-length key: `400`.",
@@ -410,11 +617,11 @@ export const DOC_CONTENT: DocSection[] = [
         blocks: [
           {
             kind: "p",
-            text: "By default a request fans out to every active iOS device on the account, most recently seen first.",
+            text: "By default a request fans out to every active iOS and Android device on the account, most recently seen first.",
           },
           {
             kind: "p",
-            text: "Pass a non-empty `deviceIds` array to target specific iPhones. Copy the stable device IDs from the dashboard. IDs that do not belong to the account return `400 Invalid device selection`; owned but inactive or non-iOS devices in the list are skipped silently.",
+            text: "Pass a non-empty `deviceIds` array to target specific devices. Copy the stable device IDs from the dashboard. IDs that do not belong to the account return `400 Invalid device selection`; owned but inactive devices in the list are skipped silently.",
           },
           {
             kind: "code",
@@ -471,6 +678,10 @@ export const DOC_CONTENT: DocSection[] = [
           },
           {
             kind: "p",
+            text: "When the recipient has quieted the notification the request still succeeds, and `quiet` says what happened to the push: `muted`, `snoozed` and `digest` mean no push was sent now (`delivered` is 0), `quiet_hours` means it arrived without sound or banner. The notification is stored and in their inbox either way. See [Quiet controls](#quiet).",
+          },
+          {
+            kind: "p",
             text: "Provider errors can embed a device push token, so they are recorded in the dashboard activity log rather than returned to the caller. Use that log to find devices that are no longer registered.",
           },
         ],
@@ -481,6 +692,10 @@ export const DOC_CONTENT: DocSection[] = [
           {
             kind: "p",
             text: "Any notification can carry a fixed response type. Supported types are `approval` (Approve or Deny), `yes_no` (Yes or No), and `text` (a short free-form reply).",
+          },
+          {
+            kind: "note",
+            text: "Answering from the Lock Screen needs Face ID or your passcode and opens the app to send the answer. If it can't be sent (no connection, for example), Pagewell keeps it, retries when the app is next open, and tells you with a notification. A prompt sent with a body, files, or links has no Lock Screen buttons and opens in the app.",
           },
           {
             kind: "code",
@@ -630,7 +845,7 @@ curl -X POST ${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/cancel`,
   },
   {
     id: "activity-api",
-    lead: "A Live Activity is a stateful card on the Lock Screen and in the Dynamic Island. Start one, push partial updates as work progresses, then end it. Same webhook token, nested routes.",
+    lead: "A Live Activity is a stateful card on the Lock Screen and in the Dynamic Island. Start one, push partial updates as work progresses, then end it. Same webhook token, nested routes. On Android the same activity shows as a Live Update (Android 16 and later) or an ongoing progress notification.",
     subsections: [
       {
         id: "activity-start",
@@ -1027,7 +1242,7 @@ pagewell permissions doctor`,
         blocks: [
           {
             kind: "p",
-            text: "`pagewell notify <body>` sends a one-shot push to every active iPhone on your account. Appearance is per call — the title acts as the sender name, and messages with the same title thread together like a service.",
+            text: "`pagewell notify <body>` sends a one-shot push to every active iPhone and Android device on your account. Appearance is per call — the title acts as the sender name, and messages with the same title thread together like a service.",
           },
           {
             kind: "code",
@@ -1056,7 +1271,7 @@ pagewell permissions doctor`,
               {
                 name: "--device",
                 type: "id, repeatable",
-                detail: "Target specific iPhones.",
+                detail: "Target specific devices.",
               },
               {
                 name: "--project",
@@ -1074,6 +1289,24 @@ pagewell permissions doctor`,
                 type: "boolean",
                 detail:
                   "Record the body as Markdown (same as `--body-format markdown`); V1 renders plain text.",
+              },
+              {
+                name: "--priority",
+                type: "now | soon | later",
+                detail:
+                  "How loudly the push arrives; `soon` is the default. Not for `--oncall` pages or `notify ask`.",
+              },
+              {
+                name: "--picture",
+                type: "url",
+                detail:
+                  "Public HTTPS picture shown inside the notification (`--image` stays the avatar). The phone downloads it; JPEG, PNG or GIF up to 5 MB.",
+              },
+              {
+                name: "--key",
+                type: "string",
+                detail:
+                  "Update key: a later notify with the same key replaces this notification on your phones and in the inbox. Not `--idempotency-key`, which only deduplicates retries.",
               },
               {
                 name: "--app",
@@ -1393,7 +1626,7 @@ pagewell apps remove app_...`,
   },
   {
     id: "oncall",
-    lead: "On-call groups page whoever is on call right now, then escalate until someone takes it. Pages arrive with an alarm sound and Acknowledge and Escalate actions on the Lock Screen, and keep ringing until someone acknowledges.",
+    lead: "On-call groups page whoever is on call right now, then escalate until someone takes it. Pages arrive with an alarm sound and Acknowledge and Escalate actions on the Lock Screen, and keep ringing until someone acknowledges. On Android a page rings on its own alarm-sound channel and opens full-screen over the lock screen.",
     subsections: [
       {
         id: "oncall-agent-skill",
@@ -1603,7 +1836,7 @@ pagewell page ocg_... "Cert expires in 20 days" --urgency low`,
           },
           {
             kind: "p",
-            text: "Every page uses Pagewell's alarm sound and one notification per page: a repeat replaces the alert on the phone instead of stacking, and still plays the sound. Repeats do not count against your notification rate limit. A page's `ringing` list shows who is still being re-alerted, with `ringCount` and `nextRingAt`.",
+            text: "Every page uses Pagewell's alarm sound and one notification per page: a repeat replaces the alert on the phone instead of stacking, and still plays the sound. Repeats do not count against your notification rate limit. A page's `ringing` list shows who is still being re-alerted, with `ringCount` and `nextRingAt`. `reached` counts the people whose phones accepted at least one alert. When no phone accepts a `high` page, it escalates to the next level at once instead of after the level's delay, and the response says in `message` that nobody was reached.",
           },
           {
             kind: "p",
@@ -1614,6 +1847,14 @@ pagewell page ocg_... "Cert expires in 20 days" --urgency low`,
             language: "bash",
             code: `pagewell oncall settings
 pagewell oncall settings set --ring-until-ack on --ring-interval group`,
+          },
+          {
+            kind: "p",
+            text: "If a high urgency page's push goes unanswered, Pagewell can also reach each person another way: an email to the account address (after 2 minutes by default), a text to a verified phone (5), and a call that reads the page and says to open Pagewell (10). Each person sets the minutes per channel, or turns a channel off, in the app (On call, Fallback) or the dashboard (`GET` and `PATCH /api/oncall/fallback`). A phone is used only after its owner enters the 6 digit code texted to it (`PUT /api/oncall/fallback/phone`, then `POST /api/oncall/fallback/phone/verify`), and each message is sent once and never after the page is acknowledged or resolved. Low urgency pages never use fallback. Each attempt shows on the page timeline as a `fallback` entry with the channel and whether it was sent. SMS and calls are capped per person and per team each day, and only run on servers that have a sending number set up.",
+          },
+          {
+            kind: "p",
+            text: "Verifying a phone, editing contacts and changing the rule are signed-in actions only. Agents can read them: `GET /api/agent/oncall/fallback` (`oncall:read`), `pagewell oncall fallback`, or the `oncall_fallback_get` tool report the rule and whether a phone is verified, never the number. Team owners and admins see which members have a verified fallback with `GET /api/agent/teams/{id}/oncall-fallback`, `pagewell oncall fallback-coverage --team <id>`, or `oncall_fallback_coverage`.",
           },
           {
             kind: "table",
@@ -1735,7 +1976,7 @@ pagewell services update svc_... --oncall ocg_...`,
           },
           {
             kind: "p",
-            text: "`urgency` is optional (`high` or `low`, default `high`). `urgency`, `action`, and `dedupKey` are only valid on a request that pages. The response carries `pageId` and `delivered`. Page bodies are limited to 2,000 characters. Agents page with `pagewell page` or `pagewell notify --oncall`.",
+            text: "`urgency` is optional (`high` or `low`, default `high`). `urgency`, `action`, and `dedupKey` are only valid on a request that pages. The response carries `pageId` and `delivered`, plus a `message` when no phone accepted the page. Page bodies are limited to 2,000 characters. Agents page with `pagewell page` or `pagewell notify --oncall`.",
           },
         ],
       },
@@ -1745,6 +1986,10 @@ pagewell services update svc_... --oncall ocg_...`,
           {
             kind: "p",
             text: "Anyone on the team can acknowledge a page from the Lock Screen, the app, or the website. Acknowledging claims the page, and the first acknowledgement wins: escalation stops, everyone else's ringing stops, their alert is replaced by a quiet \"Claimed by\" notice with the claimer's name, and later acknowledgements are refused. Escalate jumps to the next level right away and records who escalated; past the last level it pages the whole group (or the team when that is the final step).",
+          },
+          {
+            kind: "note",
+            text: "Acknowledge from the Lock Screen needs Face ID or your passcode. Escalate always opens the app, where you confirm it, because it changes who gets woken up.",
           },
           {
             kind: "note",
@@ -1760,7 +2005,7 @@ pagewell services update svc_... --oncall ocg_...`,
   },
   {
     id: "alarms",
-    lead: "Schedule personal iPhone alarms from an agent, CLI, or REST request. By default alarms fire as iOS Critical Alerts so they ring through Silent mode and Focus on authorized devices, with Dismiss and Snooze actions right on the Lock Screen.",
+    lead: "Schedule personal phone alarms from an agent, CLI, or REST request. By default alarms fire as iOS Critical Alerts so they ring through Silent mode and Focus on authorized devices, with Dismiss and Snooze actions right on the Lock Screen.",
     subsections: [
       {
         id: "alarms-schedule",
@@ -1903,8 +2148,333 @@ pagewell services update svc_... --oncall ocg_...`,
             text: "In MCP, call `alarms_create`, `alarms_list`, `alarms_get`, `alarms_update`, and `alarms_cancel`. Unknown keys in write payloads are rejected strictly.",
           },
           {
+            kind: "p",
+            text: "Every alarm carries `lastRing`, how its most recent ring went: `accepted` with the number of phones whose push service took it, `retrying` while no phone has accepted it yet (Pagewell tries again for about nine minutes), or `failed` when it did not ring on any phone, with `reason` `no_devices` or `push_failed`. It is `null` before the first ring.",
+          },
+          {
             kind: "note",
             text: "Agents can only edit or cancel future `scheduled` or `snoozed` alarms. Once an alarm is `ringing`, `DELETE /api/agent/alarms/:id` returns `409`: only you can dismiss or snooze a ringing alarm from the Lock Screen, iPhone app, or dashboard.",
+          },
+          {
+            kind: "note",
+            text: "Dismiss and Snooze on the Lock Screen need Face ID or your passcode. If one can't be sent, Pagewell keeps it for up to 30 minutes, retries when the app is open, and tells you with a notification. On Android the full-screen alarm also has Snooze 5 and 15 minute buttons.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "quiet",
+    lead: "The person receiving notifications can quiet a noisy sender without losing anything: a quieted notification is still stored and appears in the inbox, and only its push is muted, held, or softened.",
+    subsections: [
+      {
+        id: "quiet-controls",
+        blocks: [
+          {
+            kind: "bullets",
+            items: [
+              "**Mute** a service or a project, forever or until a time. No push is sent; the notification is in the inbox.",
+              "**Snooze** all ordinary notifications for a duration or until a time (up to 7 days). When the snooze ends, one summary push says how many notifications arrived and from which services.",
+              "**Quiet hours** are a daily window in your time zone (daylight saving changes are followed, and the window may cross midnight). Ordinary notifications are delivered, not held, but arrive without sound or banner: on iOS with the passive interruption level, on Android on a low-importance channel.",
+              "**Digest** limits one service to at most one push every N minutes (5 to 1440). The first notification in a window is delivered at once. Later ones are held and delivered as one summary push when the window closes.",
+            ],
+          },
+          {
+            kind: "note",
+            text: "Pages, alarms, and prompts that wait for an answer (approvals, yes/no, replies, and asks) are never muted, snoozed, held, or softened, because a person or an agent is waiting on them. There is no setting that quiets them, so an agent cannot unmute them either.",
+          },
+          {
+            kind: "p",
+            text: "Precedence for an ordinary notification: a mute wins, then a snooze, then the service's digest window, then quiet hours. Muted notifications are never counted in a summary. A summary push is itself softened if quiet hours are active when it is sent. Everything is decided on the server, so mute, snooze, and digest behave the same on iPhone and Android; only the quiet hours styling differs, as described above. Summaries are sent once: they are claimed in the database before sending, so a restart cannot send one twice, and a crash mid-send can lose that one summary (the notifications stay in the inbox).",
+          },
+          {
+            kind: "p",
+            text: "The sender is never misled: the webhook and agent notification responses stay successful and carry `quiet` (`muted`, `snoozed`, `digest`, or `quiet_hours`) next to `delivered` or `accepted`. `pagewell notify` exits 0 in that case. Agent notifications have no service, so they follow project mutes, snooze, and quiet hours but not service mutes or digests.",
+          },
+        ],
+      },
+      {
+        id: "quiet-api",
+        blocks: [
+          {
+            kind: "p",
+            text: "Change them in the iPhone and Android app under Settings, Quiet controls, or with `GET` and `PATCH /api/quiet` (signed in). Agents use `/api/agent/quiet` (`quiet:read` to read, `quiet:write` to change), `pagewell quiet`, or the `quiet_get` and `quiet_update` MCP tools. One `PATCH` can carry `snooze`, `quietHours`, `mute`, `unmute`, and `digest`.",
+          },
+          {
+            kind: "code",
+            language: "bash",
+            code: `pagewell quiet
+pagewell quiet snooze 2h
+pagewell quiet snooze off
+pagewell quiet hours 22:00 07:00 --timezone Europe/London
+pagewell quiet mute service svc_... --for 1d
+pagewell quiet mute project prj_...
+pagewell quiet unmute project prj_...
+pagewell quiet digest svc_... 30`,
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{
+  "snooze": { "minutes": 120 },
+  "quietHours": { "start": "22:00", "end": "07:00", "timezone": "Europe/London" },
+  "mute": { "kind": "service", "targetId": "svc_...", "until": "2026-07-01T00:00:00Z" },
+  "digest": { "serviceId": "svc_...", "intervalMinutes": 30 }
+}`,
+          },
+          {
+            kind: "p",
+            text: "Send `snooze: null`, `quietHours: null`, or `digest: { serviceId, intervalMinutes: null }` to turn one off. Ending a snooze early or turning a digest off sends the pending summary within seconds.",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "heartbeats",
+    lead: "A heartbeat is a dead man's switch. Your job pings a secret URL every time it runs, and Pagewell alerts you when the pings stop, then again when they return. Use it for cron jobs, backups, and workers whose silence is the failure.",
+    subsections: [
+      {
+        id: "heartbeats-create",
+        blocks: [
+          {
+            kind: "p",
+            text: "Register one with `POST /api/agent/heartbeats` (`notifications:send`), the `heartbeats_create` MCP tool, or `pagewell heartbeats create`. The response holds `pingUrl` and `failUrl`, which are secrets shown only once. Put them in the job's secret store.",
+          },
+          {
+            kind: "code",
+            language: "bash",
+            code: `pagewell heartbeats create "Nightly backup" --period 1d --grace 15m
+
+# In the job, when it succeeds:
+curl -fsS --retry 3 "$PAGEWELL_HEARTBEAT_URL" > /dev/null
+# ...or when it fails (alerts at once):
+curl -fsS "$PAGEWELL_HEARTBEAT_URL/fail?msg=disk%20full" > /dev/null`,
+          },
+          {
+            kind: "table",
+            variant: "field",
+            caption: "Heartbeat request fields",
+            rows: [
+              {
+                name: "name",
+                type: "string",
+                detail: "Required. Unique per account, up to 80 characters.",
+              },
+              {
+                name: "periodSeconds",
+                type: "integer",
+                detail: "Required. How often the job pings, from 60 seconds to 31 days.",
+              },
+              {
+                name: "graceSeconds",
+                type: "integer",
+                detail: "Extra time before alerting, up to 7 days. Default 300.",
+              },
+              {
+                name: "alertIfNeverPinged",
+                type: "boolean",
+                detail:
+                  "Alert when the first ping never arrives. Off by default: a new heartbeat stays quiet until its first ping.",
+              },
+              {
+                name: "oncall",
+                type: "string | null",
+                detail:
+                  "An on-call group ID to page instead of notifying you. Needs `oncall:write`, and you must belong to the group's team.",
+              },
+              { name: "urgency", type: "high | low", detail: "Page urgency with `oncall`." },
+              { name: "paused", type: "boolean", detail: "Create it paused." },
+            ],
+          },
+          {
+            kind: "p",
+            text: 'The ping URL is `https://pagewell.xyz/hooks/ping/hbt_…`. It takes GET or POST and answers `200 {"ok":true}`. An optional `?msg=` or POST body (up to 200 characters) is kept as the status text. Each heartbeat accepts 12 pings a minute (`429` after that), and an unknown or rotated URL answers `404`.',
+          },
+        ],
+      },
+      {
+        id: "heartbeats-alerts",
+        blocks: [
+          {
+            kind: "bullets",
+            items: [
+              "No ping within `periodSeconds + graceSeconds` sends one notification to your devices.",
+              "While it stays down, Pagewell repeats at 30 minutes, 2 hours, 6 hours, and 24 hours after the first alert, then stops.",
+              "A ping to the `/fail` URL alerts at once with its message.",
+              "The first ping after an alert sends one recovery notification.",
+              "With `oncall`, Pagewell raises a single page (dedup key `heartbeat:<id>`) that escalates on its own schedule, and resolves it when a ping returns.",
+            ],
+          },
+          {
+            kind: "note",
+            text: "A heartbeat created without `alertIfNeverPinged` stays quiet until its first ping, so a job you have not wired up yet never alerts.",
+          },
+        ],
+      },
+      {
+        id: "heartbeats-manage",
+        blocks: [
+          {
+            kind: "table",
+            variant: "route",
+            caption: "Heartbeat agent routes",
+            rows: [
+              {
+                method: "GET",
+                path: "/api/agent/heartbeats",
+                detail: "List heartbeats. `inbox:read`.",
+              },
+              {
+                method: "POST",
+                path: "/api/agent/heartbeats",
+                detail: "Register a heartbeat. `notifications:send`.",
+              },
+              {
+                method: "GET",
+                path: "/api/agent/heartbeats/:id",
+                detail: "Read one. `inbox:read`.",
+              },
+              {
+                method: "PATCH",
+                path: "/api/agent/heartbeats/:id",
+                detail:
+                  "Update, or pause and resume with `paused`. Resuming starts a fresh window. `services:write`, because pausing silences the monitor.",
+              },
+              {
+                method: "POST",
+                path: "/api/agent/heartbeats/:id/rotate",
+                detail: "Replace the secret URL; the old one stops working. `services:write`.",
+              },
+              {
+                method: "DELETE",
+                path: "/api/agent/heartbeats/:id",
+                detail: "Delete, resolving its open page. `services:write`.",
+              },
+            ],
+          },
+          {
+            kind: "p",
+            text: 'In MCP, call `heartbeats_create`, `heartbeats_list`, `heartbeats_get`, `heartbeats_update`, `heartbeats_rotate`, and `heartbeats_delete`. While paused, pings answer `{"ok":true,"paused":true}` and change nothing.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "scheduled-sends",
+    lead: "Send a plain notification later, once or on a recurrence. It goes out through the same path as `notify`, so it lands in your inbox like any other. Alarms ring loudly; scheduled notifications do not.",
+    subsections: [
+      {
+        id: "scheduled-sends-create",
+        blocks: [
+          {
+            kind: "p",
+            text: "Create one with `POST /api/agent/scheduled-sends` (`notifications:send`), the `scheduled_sends_create` MCP tool, or `pagewell scheduled create`. Pass `sendAt` as an ISO-8601 timestamp with a timezone offset, within 1 year. It sends as the token that created it, so revoking that token fails the schedule.",
+          },
+          {
+            kind: "code",
+            language: "bash",
+            code: `pagewell scheduled create "Stand up and stretch" --in 2h --title Stretch
+
+curl -X POST https://pagewell.xyz/api/agent/scheduled-sends \\
+  -H "Authorization: Bearer pagewell_your_token" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "title": "Weekly report",
+    "body": "The weekly report is due today.",
+    "sendAt": "2026-12-08T09:00:00-05:00",
+    "recurrence": { "kind": "weekly", "at": "09:00", "timezone": "America/New_York", "days": ["mon"] },
+    "key": "weekly-report"
+  }'`,
+          },
+          {
+            kind: "p",
+            text: "The notification fields are the ones `POST /api/agent/notifications` takes: `body`, `title`, `url`, `imageUrl`, `project`, `summary`, `bodyFormat`, `appId`, and `deviceIds`. `key` replaces an upcoming schedule with the same key in place (`200`, `upserted: true`). An account can hold 100 upcoming schedules (`409` after that).",
+          },
+        ],
+      },
+      {
+        id: "scheduled-sends-recurrence",
+        blocks: [
+          {
+            kind: "table",
+            variant: "field",
+            caption: "Recurrence",
+            rows: [
+              {
+                name: "interval",
+                type: "{ everyMinutes }",
+                detail: "A fixed spacing from `sendAt`, 15 minutes to 30 days.",
+              },
+              {
+                name: "daily",
+                type: "{ at, timezone }",
+                detail: "Every day at a local `HH:MM` in an IANA time zone.",
+              },
+              {
+                name: "weekly",
+                type: "{ at, timezone, days }",
+                detail: "On the listed weekdays (`mon` to `sun`) at a local `HH:MM`.",
+              },
+              { name: "endsAt", type: "datetime", detail: "No sends after this time." },
+              {
+                name: "maxRuns",
+                type: "integer",
+                detail: "No more than this many sends, up to 1000.",
+              },
+            ],
+          },
+          {
+            kind: "bullets",
+            items: [
+              "`sendAt` is always the first send; later sends are the next matching times after it.",
+              "Daily and weekly sends stay at the same local time across daylight saving changes. A time the clocks skip fires once, later that day; a repeated time fires once, at its first occurrence.",
+              "A send that was due while the server was down is delivered once on catch-up. The series then continues from the next slot after now, not once per missed slot.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "scheduled-sends-manage",
+        blocks: [
+          {
+            kind: "table",
+            variant: "route",
+            caption: "Scheduled notification agent routes",
+            rows: [
+              {
+                method: "GET",
+                path: "/api/agent/scheduled-sends",
+                detail:
+                  "List (`status`: `upcoming`, `history`, `all`; `limit` 1 to 100). `inbox:read`.",
+              },
+              {
+                method: "POST",
+                path: "/api/agent/scheduled-sends",
+                detail: "Schedule or upsert by `key`. `notifications:send`.",
+              },
+              {
+                method: "GET",
+                path: "/api/agent/scheduled-sends/:id",
+                detail: "Read one. `inbox:read`.",
+              },
+              {
+                method: "PATCH",
+                path: "/api/agent/scheduled-sends/:id",
+                detail:
+                  "Update an upcoming schedule; setting `sendAt` restarts the series. `notifications:send`.",
+              },
+              {
+                method: "DELETE",
+                path: "/api/agent/scheduled-sends/:id",
+                detail: "Cancel an upcoming schedule. `notifications:send`.",
+              },
+            ],
+          },
+          {
+            kind: "p",
+            text: "In MCP, call `scheduled_sends_create`, `scheduled_sends_list`, `scheduled_sends_get`, `scheduled_sends_update`, and `scheduled_sends_cancel`.",
           },
         ],
       },
@@ -1925,7 +2495,7 @@ pagewell services update svc_... --oncall ocg_...`,
             kind: "bullets",
             items: [
               "Default `pagewell` logins request every scope except `events:read` and `tokens:manage`; add those with `--scope`.",
-              "`devices:write`, `inbox:read`, `inbox:write`, `billing:read`, and `tokens:manage` were added with this API, and `teams:read`, `teams:write`, `oncall:read`, and `oncall:write` with teams; older logins must sign in again to use them.",
+              "`devices:write`, `inbox:read`, `inbox:write`, `billing:read`, and `tokens:manage` were added with this API, and `teams:read`, `teams:write`, `oncall:read`, and `oncall:write` with teams, and `quiet:read` and `quiet:write` with quiet controls; older logins must sign in again to use them.",
               "Agent reads of services never include webhook URLs. Only create and rotate return a URL, once.",
             ],
           },
@@ -1952,13 +2522,20 @@ pagewell services update svc_... --oncall ocg_...`,
               {
                 method: "POST",
                 path: "/api/agent/notifications",
-                detail: "Send a push. `notifications:send`.",
+                detail:
+                  "Send a push. `callback` reports delivered and opened; `recipient` sends it to teammates and also needs `teams:write`. `notifications:send`.",
               },
               {
                 method: "POST",
                 path: "/api/agent/notifications/:id/withdraw",
                 detail:
                   "Remove a sent agent push from Notification Center and mark it read. `notifications:send`.",
+              },
+              {
+                method: "GET",
+                path: "/api/agent/notifications/:id/delivery",
+                detail:
+                  "How far a notification you sent got: accepted, delivered, opened, with times. `events:read`.",
               },
               {
                 method: "GET",
@@ -2127,6 +2704,24 @@ pagewell services update svc_... --oncall ocg_...`,
               },
               {
                 method: "GET",
+                path: "/api/agent/quiet",
+                detail:
+                  "Your mutes, snooze, quiet hours, and digests for ordinary notifications; `PATCH` changes them. `quiet:read` / `quiet:write`.",
+              },
+              {
+                method: "GET",
+                path: "/api/agent/oncall/fallback",
+                detail:
+                  "Your fallback rule (email, SMS, call minutes) and whether your phone is verified, never the number. Read only. `oncall:read`.",
+              },
+              {
+                method: "GET",
+                path: "/api/agent/teams/:id/oncall-fallback",
+                detail:
+                  "Which members can be reached by email, SMS or call when a push goes unanswered (admin or owner). `oncall:read`.",
+              },
+              {
+                method: "GET",
                 path: "/api/agent/teams/:id/pages",
                 detail: "The team's pages: `status`, `cursor`, `limit`. `oncall:read`.",
               },
@@ -2177,6 +2772,8 @@ pagewell services update svc_... --oncall ocg_...`,
 pagewell inbox read-all --project unfiled
 pagewell interaction list
 pagewell notify withdraw anot_...
+pagewell notify delivery anot_...
+pagewell notify "Deploy done" --team team_... --user user_...
 pagewell services rotate svc_...
 pagewell apps update app_... --name "Ops board"
 pagewell billing
@@ -2278,7 +2875,70 @@ pagewell tokens list   # needs --scope tokens:manage at login`,
           },
           {
             kind: "p",
-            text: "OAuth scopes are the agent API scopes one to one, plus `offline_access` for Stay connected. A client that asks for no scope requests everything except `tokens:manage`. PKCE (S256) is required, and tokens are only valid for the `/mcp` resource.",
+            text: "OAuth scopes are the agent API scopes one to one, plus `offline_access` for Stay connected. A client that asks for no scope, or for the scope `/mcp` advertises, is offered everything except `tokens:manage`: sending and reading start ticked, and permissions that delete, rotate, reconfigure, or silence start unticked. A client that names its scopes sees them all ticked. Consents and tokens granted earlier keep their scopes. PKCE (S256) is required, and tokens are only valid for the `/mcp` resource.",
+          },
+          {
+            kind: "table",
+            variant: "field",
+            caption: "Consent screen defaults",
+            rows: [
+              {
+                name: "`notifications:send`, `interactions:create`, `activities:write`",
+                type: "Ticked",
+                detail: "Send notifications, prompts, asks, alarms, and Live Activities.",
+              },
+              {
+                name: "`interactions:read`, `activities:read`, `services:read`, `devices:read`, `events:read`, `apps:read`, `inbox:read`, `billing:read`, `teams:read`, `oncall:read`, `quiet:read`",
+                type: "Ticked",
+                detail:
+                  "Read answers, services, devices, history, apps, inbox, limits, teams, on-call, and quiet settings.",
+              },
+              {
+                name: "`inbox:write`",
+                type: "Ticked",
+                detail: "Mark inbox items read or unread. Nothing is deleted.",
+              },
+              {
+                name: "`services:write`",
+                type: "Unticked",
+                detail:
+                  "Edit, rotate, and delete webhook services, and pause, rotate, and delete heartbeats.",
+              },
+              {
+                name: "`devices:write`",
+                type: "Unticked",
+                detail: "Remove devices, which stops their pushes.",
+              },
+              {
+                name: "`apps:write`",
+                type: "Unticked",
+                detail: "Edit, share, and remove web apps, and revoke their sign-in.",
+              },
+              {
+                name: "`teams:write`",
+                type: "Unticked",
+                detail: "Notify teammates, remove members, change roles, and delete teams.",
+              },
+              {
+                name: "`oncall:write`",
+                type: "Unticked",
+                detail: "Edit schedules and overrides, resolve pages, and change on-call settings.",
+              },
+              {
+                name: "`quiet:write`",
+                type: "Unticked",
+                detail: "Mute, snooze, and batch the person's own notifications.",
+              },
+              {
+                name: "`tokens:manage`",
+                type: "Not offered",
+                detail: "Only when the client asks for it by name.",
+              },
+            ],
+          },
+          {
+            kind: "note",
+            text: "An `Insufficient scope` error names the missing permission. Reconnect Pagewell's MCP server and tick it on the consent screen.",
           },
           {
             kind: "p",
@@ -2314,12 +2974,14 @@ pagewell tokens list   # needs --scope tokens:manage at login`,
           {
             kind: "bullets",
             items: [
-              "`notify` sends a push; `notification_withdraw` removes it.",
+              "`notify` sends a push (to teammates with `recipient`); `notification_withdraw` removes it; `notification_delivery` reports whether it was delivered and opened.",
               "`ask` sends an approval, yes/no, or reply prompt and waits up to ten minutes for your answer, sending progress updates while it waits. `interactions_create`, `interactions_wait`, `interactions_get`, `interactions_list`, and `interactions_cancel` split that up.",
               "`activities_start`, `activities_update`, `activities_end`, `activities_get`, and `activities_list` drive Live Activities.",
               "`services_*`, `devices_*`, `events_list`, `activity_feed`, `inbox_*`, `apps_*`, `billing_get`, and `tokens_*` manage the account.",
               "`teams_*`, `oncall_*`, and `pages_*` manage teams, rotations, and pages.",
               "`alarms_list`, `alarms_create`, `alarms_get`, `alarms_update`, and `alarms_cancel` schedule and manage personal Critical Alert alarms.",
+              "`quiet_get` and `quiet_update` read and change your mutes, snooze, quiet hours, and digests. Pages, alarms, and questions are never quieted.",
+              "`heartbeats_*` register and manage dead man's switches; `scheduled_sends_*` send notifications later or on a recurrence.",
               "`auth_status` shows the connection's scopes; `auth_revoke` disconnects the client.",
             ],
           },

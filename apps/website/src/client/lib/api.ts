@@ -18,11 +18,18 @@ import type {
   DeviceAuthorizationRequestDto,
   DeviceDto,
   EventDto,
+  HeartbeatCreateInput,
+  HeartbeatDto,
+  HeartbeatSecretResult,
+  HeartbeatUpdateInput,
   InboxActivityPageDto,
   InboxInteractionDto,
   InteractionDto,
   InteractionResponseInput,
   LiveActivityDto,
+  OncallFallbackCoverageDto,
+  OncallFallbackDto,
+  OncallFallbackUpdateInput,
   OncallGroupCreateInput,
   OncallGroupDto,
   OncallGroupUpdateInput,
@@ -34,6 +41,8 @@ import type {
   OncallSettingsUpdateInput,
   OncallShiftDto,
   PendingTeamInviteDto,
+  ScheduledSendDto,
+  ScheduledSendListFilter,
   ServiceCreatedResponse,
   ServiceCreateInput,
   ServiceDto,
@@ -237,6 +246,20 @@ export const api = {
   getOncallSettings: () => request<{ settings: OncallSettingsDto }>("/api/oncall/settings"),
   updateOncallSettings: (input: OncallSettingsUpdateInput) =>
     send<{ settings: OncallSettingsDto }>("/api/oncall/settings", "PATCH", input),
+  getOncallFallback: () => request<{ fallback: OncallFallbackDto }>("/api/oncall/fallback"),
+  updateOncallFallback: (input: OncallFallbackUpdateInput) =>
+    send<{ fallback: OncallFallbackDto }>("/api/oncall/fallback", "PATCH", input),
+  startOncallFallbackPhone: (number: string) =>
+    request<{ fallback: OncallFallbackDto }>("/api/oncall/fallback/phone", {
+      method: "PUT",
+      body: JSON.stringify({ number }),
+    }),
+  verifyOncallFallbackPhone: (code: string) =>
+    send<{ fallback: OncallFallbackDto }>("/api/oncall/fallback/phone/verify", "POST", { code }),
+  removeOncallFallbackPhone: () =>
+    send<{ fallback: OncallFallbackDto }>("/api/oncall/fallback/phone", "DELETE"),
+  getTeamFallbackCoverage: (teamId: string) =>
+    request<OncallFallbackCoverageDto>(`/api/teams/${id(teamId)}/oncall-fallback`),
   addOncallOverride: (groupId: string, input: OncallOverrideCreateInput) =>
     send<{ group: OncallGroupDto }>(`/api/oncall/${id(groupId)}/overrides`, "POST", input),
   removeOncallOverride: (groupId: string, overrideId: string) =>
@@ -273,6 +296,23 @@ export const api = {
     send<{ alarm: AlarmDto }>(`/api/alarms/${id(alarmId)}/snooze`, "POST", { minutes }),
   cancelAlarm: (alarmId: string) =>
     send<{ alarm: AlarmDto }>(`/api/alarms/${id(alarmId)}`, "DELETE"),
+  // Heartbeats (dead man's switch) and scheduled notifications
+  listHeartbeats: () => request<{ heartbeats: HeartbeatDto[] }>("/api/heartbeats"),
+  /** The ping URLs come back only here and from `rotateHeartbeat`. */
+  createHeartbeat: (input: HeartbeatCreateInput) =>
+    send<HeartbeatSecretResult>("/api/heartbeats", "POST", input),
+  updateHeartbeat: (heartbeatId: string, input: HeartbeatUpdateInput) =>
+    send<{ heartbeat: HeartbeatDto }>(`/api/heartbeats/${id(heartbeatId)}`, "PATCH", input),
+  rotateHeartbeat: (heartbeatId: string) =>
+    send<HeartbeatSecretResult>(`/api/heartbeats/${id(heartbeatId)}/rotate`, "POST"),
+  deleteHeartbeat: (heartbeatId: string) =>
+    send<{ deleted: true }>(`/api/heartbeats/${id(heartbeatId)}`, "DELETE"),
+  listScheduledSends: (status: ScheduledSendListFilter = "upcoming", limit = 50) =>
+    request<{ scheduledSends: ScheduledSendDto[] }>(
+      `/api/scheduled-sends?status=${status}&limit=${limit}`,
+    ),
+  cancelScheduledSend: (scheduledId: string) =>
+    send<{ scheduledSend: ScheduledSendDto }>(`/api/scheduled-sends/${id(scheduledId)}`, "DELETE"),
 
   // Asks
   listAsks: (

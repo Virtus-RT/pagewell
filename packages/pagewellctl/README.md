@@ -20,10 +20,13 @@ pagewell
 ├─ teams        list · create · get · rename · delete · leave · members · role
 │               remove-member · invite · invites · revoke-invite · services
 ├─ oncall       list · me · get · create · update · override · remove-override
-│               settings · settings set
+│               settings · settings set · fallback · fallback-coverage
 ├─ page         <group_id> <title>                page whoever is on call
 ├─ pages        list · get · resolve
 ├─ alarms       list · create · get · update · cancel
+├─ quiet        (show) · snooze · hours · mute · unmute · digest
+├─ heartbeats   list · create · get · update · pause · resume · rotate · delete
+├─ scheduled    list · create · get · update · cancel
 ├─ billing
 ├─ feedback     <message>                         report a Pagewell problem to the Pagewell team
 └─ tokens       list · revoke
@@ -264,6 +267,27 @@ meanwhile stay unread.
 `activity feed [--filter all|notification|live_activity|response] [--page <n>]` returns the
 dashboard's activity history, 20 entries per page (scope `events:read`).
 
+## quiet
+
+`quiet` shows your noise controls for ordinary notifications (scope `quiet:read`); the rest change
+them (`quiet:write`). A quieted notification is still stored and in the inbox: only its push is
+dropped, softened, or held. Pages, alarms, and prompts that wait for an answer are never quieted.
+
+- `quiet snooze <duration>` (like `30m`, `2h`, `1d`; up to 7 days), `quiet snooze --until <iso>`, or
+  `quiet snooze off`. When it ends, one summary push says how many notifications arrived and from
+  which services.
+- `quiet hours <HH:MM> <HH:MM> [--timezone <zone>]` sets a daily window that may cross midnight and
+  follows daylight saving; `quiet hours off` removes it. Notifications still arrive, without sound
+  or banner.
+- `quiet mute <service|project> <id> [--for <duration> | --until <iso>]` mutes forever unless given
+  an end; `quiet unmute <service|project> <id>` undoes it.
+- `quiet digest <service_id> <minutes>` allows at most one push per service every N minutes (5 to
+  1440): the first is delivered, later ones are held for one summary. `quiet digest <service_id> off`
+  turns it off.
+
+`notify` to a quieted recipient succeeds and exits `0`; the JSON carries `quiet` (`muted`,
+`snoozed`, `digest`, or `quiet_hours`) next to `accepted`.
+
 ## billing and tokens
 
 `billing` prints the account's rate limits and features (scope `billing:read`). Pagewell is free, so
@@ -325,6 +349,12 @@ default escalation (next person after 5 minutes, the whole group 10 minutes late
 puts someone on call for a window and `oncall remove-override <group_id> <override_id>` removes it.
 `oncall list --team <team_id>`, `oncall get <group_id>`, and `oncall me` show current and upcoming
 shifts.
+
+When a high-urgency page's push goes unanswered, Pagewell can also email the account address (2
+minutes by default), text a verified phone (5) and call it (10). `oncall fallback` shows your rule
+and whether your phone is verified; `oncall fallback-coverage --team <team_id>` (team admins) shows
+which members can be reached that way, never their numbers. Both are read only: a person verifies a
+phone and edits the rule in the app or dashboard.
 
 Pages ring until someone acknowledges: whoever is being paged gets the alert again every
 `--ring-interval <seconds>` (30–300, default 60) up to `--ring-repeats <n>` times (0–30, default
@@ -440,9 +470,42 @@ pagewell alarms cancel alm_...
 
 `--in` accepts single or compound durations (`30s`, `15m`, `2h`, `1d`, `1h30m`) and converts them into an ISO-8601 UTC `fireAt`. Pass `--key` for idempotent upserts against an existing `scheduled` or `snoozed` alarm. Agents can only cancel future `scheduled` or `snoozed` alarms; dismissing or snoozing a ringing alarm is strictly human-only. Pass `--json` for raw JSON output.
 
+
+## heartbeats
+
+`pagewell heartbeats` registers dead man's switches. The job pings the secret `pingUrl` each time it runs; Pagewell alerts when no ping arrives within `--period` plus `--grace`, repeats on a slow bounded schedule, and sends a recovery when a ping returns.
+
+```sh
+pagewell heartbeats create "Nightly backup" --period 1d --grace 15m
+pagewell heartbeats create "Worker" --period 5m --oncall ocg_... --urgency low --alert-if-never-pinged
+pagewell heartbeats list
+pagewell heartbeats pause hb_...
+pagewell heartbeats resume hb_...
+pagewell heartbeats update hb_... --period 2h --oncall none
+pagewell heartbeats rotate hb_...
+pagewell heartbeats delete hb_...
+```
+
+`create` and `rotate` print `pingUrl` and `failUrl` once: they are secrets. GET or POST the ping URL when the job succeeds (an optional `?msg=` or POST body of up to 200 characters is kept as the status) and the `/fail` URL when it fails, which alerts at once. A new heartbeat stays quiet until its first ping unless you pass `--alert-if-never-pinged`. `--oncall` needs the `oncall:write` scope.
+
+## scheduled
+
+`pagewell scheduled` sends a plain notification later, once or on a recurrence, through the same path as `notify`.
+
+```sh
+pagewell scheduled create "Stand up" --in 2h --title Stretch
+pagewell scheduled create "Weekly report" --at 2026-12-08T09:00:00-05:00 --weekly 09:00 --days mon --timezone America/New_York --key weekly-report
+pagewell scheduled create "Check the queue" --in 1h --every 6h --max-runs 8
+pagewell scheduled list --status upcoming
+pagewell scheduled update sch_... --body "New text" --no-repeat
+pagewell scheduled cancel sch_...
+```
+
+`--at` takes ISO 8601 with a timezone offset and `--in` a duration; either is the first send. `--every <duration>` (15 minutes or more), `--daily HH:MM` and `--weekly HH:MM --days mon,thu` repeat it; the last two need an IANA `--timezone` and follow daylight saving time. `--ends-at` and `--max-runs` end a series. `--key` upserts an upcoming schedule. Revoking the token that created a schedule fails it.
+
 ## Configuration
 
-As an advanced fallback, set `PAGEWELL_TOKEN` (or legacy `PAGEWELL_TOKEN`) to a scoped token secret (for
+As an advanced fallback, set `PAGEWELL_TOKEN` to a scoped token secret (for
 example one minted by `pagewell auth login` on another machine), or put `{ "token": "pagewell_..." }`
 in the OS config file with mode `0600` (if absent, `pagewell` falls back to reading a legacy `pagewell`
 config file in the same parent directory):
@@ -451,9 +514,9 @@ config file in the same parent directory):
 - Linux: `${XDG_CONFIG_HOME:-~/.config}/pagewell/config.json`
 - Windows: `%APPDATA%\pagewell\config.json`
 
-Use `PAGEWELL_API_URL` (or legacy `PAGEWELL_API_URL`) for a self-hosted API: set it for `pagewell auth login`,
+Use `PAGEWELL_API_URL` for a self-hosted API: set it for `pagewell auth login`,
 which stores it with the token, or together with `PAGEWELL_TOKEN`. A stored token is only sent to the API
-it was minted for; if `PAGEWELL_API_URL` / `PAGEWELL_API_URL` names a different one, commands exit `3`
+it was minted for; if `PAGEWELL_API_URL` names a different one, commands exit `3`
 instead of using it. API URLs must use
 `https://` (plain `http://` only for localhost). Tokens are never accepted on the command line or printed to
 stdout. All successful command output is one stable JSON object; diagnostics use stderr.

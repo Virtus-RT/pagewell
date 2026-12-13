@@ -16,6 +16,7 @@ import {
   interactionResponseSchema,
   isPushPlatform,
   liveActivityInteractionResponseSchema,
+  type NotificationDeliveryResponse,
   normalizeProjectName,
 } from "@pagewell/contracts";
 import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
@@ -44,13 +45,18 @@ import {
   expireInteractionIfNeeded,
 } from "../lib/asks";
 import { getBilling } from "../lib/billing";
+import { claimNotificationRedrive } from "../lib/event-delivery";
 import { newId } from "../lib/id";
 import { deliverInteractionCallbacks } from "../lib/interaction-callbacks";
 import { verifyLiveActivityInteractionCredential } from "../lib/live-activity-interaction";
+import { notificationDelivery, registerFeedbackTarget } from "../lib/notification-feedback";
+import { supersedeEarlierAgentNotifications } from "../lib/notification-updates";
 import { revokeOAuthGrant } from "../lib/oauth";
 import { idempotentPageConflict } from "../lib/oncall";
 import { resolveProjectForDelivery } from "../lib/projects";
 import { buildInteractionPushMessages, buildPushMessages, sendPushMessages } from "../lib/push";
+import { applyQuiet, quietReplayField } from "../lib/quiet";
+import { sendTeamNotification, teamRecipientConflict } from "../lib/team-notifications";
 import { hashInteractionResponseToken } from "../lib/token";
 import {
   type AgentEnv,
@@ -161,6 +167,8 @@ function toNotificationDto(row: NotificationRow): AgentNotificationDto {
     summary: row.summary,
     ...(row.bodyFormat === "markdown" ? { bodyFormat: "markdown" as const } : {}),
     ...(row.appId ? { appId: row.appId } : {}),
+    ...(row.updateKey ? { key: row.updateKey } : {}),
+    ...(row.pictureUrl ? { pictureUrl: row.pictureUrl } : {}),
   };
 }
 
@@ -384,6 +392,46 @@ export const agentRoute = new Hono<AgentEnv>()
     if (parsed.data.urgency && !parsed.data.oncall) {
       return c.json({ error: "urgency needs oncall" }, 400);
     }
+    if ((parsed.data.priority || parsed.data.key || parsed.data.pictureUrl) && parsed.data.oncall) {
+      return c.json(
+        { error: "priority, key and pictureUrl apply to plain notifications, not pages" },
+        400,
+      );
+    }
+    if (parsed.data.callback && parsed.data.oncall) {
+      return c.json({ error: "callback cannot be combined with oncall" }, 400);
+    }
+    if (parsed.data.recipient) {
+      // Reaching teammates is a team action, like paging is an on-call one.
+      if (!token.scopes.includes("teams:write")) {
+        return c.json({ error: "Insufficient scope", required: ["teams:write"] }, 403);
+      }
+      const conflict = teamRecipientConflict(parsed.data);
+      if (conflict) return c.json({ error: conflict }, 400);
+      const sent = await sendTeamNotification({
+        sender: { userId: token.userId, ref: token.id },
+        recipient: parsed.data.recipient,
+        content: {
+          title: parsed.data.title,
+          body: parsed.data.body,
+          ...(parsed.data.url ? { url: parsed.data.url } : {}),
+          ...(parsed.data.summary !== undefined ? { summary: parsed.data.summary } : {}),
+          ...(parsed.data.bodyFormat ? { bodyFormat: parsed.data.bodyFormat } : {}),
+        },
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+      });
+      if (!sent.ok) {
+        if (sent.retryAfterSeconds) c.header("Retry-After", String(sent.retryAfterSeconds));
+        return c.json(
+          {
+            error: sent.error,
+            ...(sent.retryAfterSeconds ? { retryAfterSeconds: sent.retryAfterSeconds } : {}),
+          },
+          sent.status,
+        );
+      }
+      return c.json(sent.body, sent.status);
+    }
     if (parsed.data.oncall) {
       // Paging reaches other people, so it needs the on-call scope as well.
       if (!token.scopes.includes("oncall:write")) {
@@ -426,6 +474,7 @@ export const agentRoute = new Hono<AgentEnv>()
       return c.json(paged.body, paged.status);
     }
     const requestHash = digest(parsed.data);
+    let redrive: NotificationRow | null = null;
     if (idempotencyKey) {
       const [existing] = await db
         .select()
@@ -444,11 +493,17 @@ export const agentRoute = new Hono<AgentEnv>()
             409,
           );
         }
-        return c.json({
-          notification: toNotificationDto(existing),
-          accepted: existing.acceptedCount,
-          idempotent: true,
-        });
+        // A failed delivery, or one that died before sending, is delivered again.
+        // A push the recipient's quiet settings held was not a failure.
+        const quietField = await quietReplayField(existing.id);
+        redrive = "quiet" in quietField ? null : await claimNotificationRedrive(existing);
+        if (!redrive)
+          return c.json({
+            notification: toNotificationDto(existing),
+            accepted: existing.acceptedCount,
+            idempotent: true,
+            ...quietField,
+          });
       }
     }
 
@@ -496,11 +551,14 @@ export const agentRoute = new Hono<AgentEnv>()
     // Resolved after the idempotency replay checks above and before the
     // insert below, so replays keep their originally stored project and a
     // full account never fails the delivery.
-    const projectResolution = parsed.data.project
-      ? await resolveProjectForDelivery(token.userId, parsed.data.project)
-      : { projectId: null };
+    const projectResolution = redrive
+      ? { projectId: redrive.projectId }
+      : parsed.data.project
+        ? await resolveProjectForDelivery(token.userId, parsed.data.project)
+        : { projectId: null };
 
-    const notificationId = newId("anot");
+    const notificationId = redrive?.id ?? newId("anot");
+    const createdAt = new Date();
     const values: typeof agentNotification.$inferInsert = {
       id: notificationId,
       userId: token.userId,
@@ -516,12 +574,16 @@ export const agentRoute = new Hono<AgentEnv>()
       bodyFormat: parsed.data.bodyFormat ?? null,
       summary: parsed.data.summary ?? null,
       appId: parsed.data.appId ?? null,
-      createdAt: new Date(),
+      updateKey: parsed.data.key ?? null,
+      pictureUrl: parsed.data.pictureUrl ?? null,
+      createdAt,
     };
 
     // Insert before sending so a raced duplicate replays the stored row
     // instead of double-pushing; accepted_count is settled after the send.
-    const outcome = await insertAgentNotification(token, billing, requestHash, values);
+    const outcome: NotificationInsertOutcome = redrive
+      ? { kind: "inserted", row: redrive }
+      : await insertAgentNotification(token, billing, requestHash, values);
     if (outcome.kind === "limited") {
       c.header("Retry-After", "60");
       return c.json(outcome.limited, 429);
@@ -531,13 +593,27 @@ export const agentRoute = new Hono<AgentEnv>()
         notification: toNotificationDto(outcome.row),
         accepted: outcome.row.acceptedCount,
         idempotent: true,
+        ...(await quietReplayField(outcome.row.id)),
       });
     }
     if (outcome.kind === "conflict") {
       return c.json({ error: "Idempotency-Key was already used with a different payload" }, 409);
     }
+    if (parsed.data.callback) {
+      await registerFeedbackTarget({
+        notificationId: notificationId,
+        userId: token.userId,
+        callback: parsed.data.callback,
+      });
+    }
 
     if (selectedDevices.length === 0) {
+      if (parsed.data.key) {
+        await supersedeEarlierAgentNotifications(token.id, parsed.data.key, {
+          id: notificationId,
+          createdAt,
+        });
+      }
       track({
         name: "agent_notification_created",
         userId: token.userId,
@@ -549,7 +625,7 @@ export const agentRoute = new Hono<AgentEnv>()
           notification: toNotificationDto(outcome.row),
           accepted: 0,
           message: [
-            "No active iOS devices are registered for this account.",
+            "No active iOS or Android devices are registered for this account.",
             projectResolution.message,
           ]
             .filter(Boolean)
@@ -559,6 +635,27 @@ export const agentRoute = new Hono<AgentEnv>()
       );
     }
 
+    const quiet = await applyQuiet({
+      userId: token.userId,
+      serviceId: null,
+      projectId: projectResolution.projectId,
+      notification: {
+        kind: "agent_notification",
+        id: notificationId,
+        sourceName: parsed.data.title,
+      },
+    });
+    if (quiet.skipPush) {
+      return c.json(
+        {
+          notification: toNotificationDto(outcome.row),
+          accepted: 0,
+          quiet: quiet.outcome,
+          message: [quiet.message, projectResolution.message].filter(Boolean).join(" "),
+        },
+        201,
+      );
+    }
     const messages = buildPushMessages({
       to: selectedDevices.map((selected) => selected.expoPushToken),
       eventId: notificationId,
@@ -572,15 +669,18 @@ export const agentRoute = new Hono<AgentEnv>()
         .slice(0, 10)}`,
       ...(projectResolution.projectId ? { projectId: projectResolution.projectId } : {}),
       ...(parsed.data.appId ? { appId: parsed.data.appId } : {}),
+      ...(parsed.data.key ? { updateKey: parsed.data.key } : {}),
       resolved: {
         title: parsed.data.title,
         body: parsed.data.body,
         imageUrl: parsed.data.imageUrl,
         url: parsed.data.url,
         ...(parsed.data.summary !== undefined ? { summary: parsed.data.summary } : {}),
+        ...(parsed.data.priority !== undefined ? { priority: parsed.data.priority } : {}),
+        ...(parsed.data.pictureUrl !== undefined ? { pictureUrl: parsed.data.pictureUrl } : {}),
       },
     });
-    const result = await sendPushMessages(messages);
+    const result = await sendPushMessages(quiet.shape(messages));
     if (result.staleTokens.length > 0) {
       await db
         .update(device)
@@ -615,19 +715,37 @@ export const agentRoute = new Hono<AgentEnv>()
       .update(agentNotification)
       .set({ acceptedCount: result.accepted })
       .where(eq(agentNotification.id, notificationId));
+    // A failed send leaves the earlier notification on the devices, so the
+    // inbox keeps showing it until an update actually goes out.
+    if (parsed.data.key && result.accepted > 0) {
+      await supersedeEarlierAgentNotifications(token.id, parsed.data.key, {
+        id: notificationId,
+        createdAt,
+      });
+    }
     const messageParts = [
       // Provider errors can embed push tokens, so the reason is deliberately coarse.
-      ...(result.accepted === 0 ? ["No notifications were accepted by Expo."] : []),
+      ...(result.accepted === 0 && result.retrying
+        ? ["The push service is unavailable. Pagewell retries delivery for up to an hour."]
+        : result.accepted === 0
+          ? ["No notifications were accepted by Expo."]
+          : []),
       ...(projectResolution.message ? [projectResolution.message] : []),
     ];
     return c.json(
       {
         notification: toNotificationDto({ ...outcome.row, acceptedCount: result.accepted }),
         accepted: result.accepted,
+        ...(quiet.outcome ? { quiet: quiet.outcome } : {}),
         ...(messageParts.length > 0 ? { message: messageParts.join(" ") } : {}),
       },
       201,
     );
+  })
+  .get("/notifications/:id/delivery", requireScopes("events:read"), async (c) => {
+    const delivery = await notificationDelivery(c.get("apiToken").userId, c.req.param("id"));
+    if (!delivery) return c.json({ error: "Notification not found" }, 404);
+    return c.json<NotificationDeliveryResponse>({ delivery });
   })
   // Withdrawal mirrors the webhook route: a silent command removes the push
   // from Notification Center and the inbox copy is marked read. Agent
@@ -848,7 +966,7 @@ export const agentRoute = new Hono<AgentEnv>()
         {
           interaction: toInteractionDto(row),
           accepted: 0,
-          message: "No active iOS devices are registered for this account.",
+          message: "No active iOS or Android devices are registered for this account.",
         },
         201,
       );

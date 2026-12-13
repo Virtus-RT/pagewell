@@ -501,6 +501,97 @@ test("notify sends project, summary, and body format metadata", async () => {
   }
 });
 
+test("notify --picture sends pictureUrl beside the avatar and stays off pages and asks", async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return Response.json({ accepted: 1, notification: { id: "anot_pic" } }, { status: 201 });
+  };
+  try {
+    const env = { PAGEWELL_TOKEN: "pagewell_test", PAGEWELL_API_URL: "https://example.test" };
+    await execute(
+      [
+        "notify",
+        "Latency doubled",
+        "--image",
+        "https://example.com/avatar.png",
+        "--picture",
+        "https://example.com/chart.png",
+      ],
+      env,
+    );
+    assert.equal(bodies[0].imageUrl, "https://example.com/avatar.png");
+    assert.equal(bodies[0].pictureUrl, "https://example.com/chart.png");
+    await assert.rejects(
+      execute(["notify", "x", "--picture", "https://example.com/c.png", "--oncall", "ocg_1"], env),
+      /not --oncall pages/,
+    );
+    await assert.rejects(
+      execute(["notify", "ask", "ok?", "--yes-no", "--picture", "https://example.com/c.png"], env),
+      /not notify ask/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("notify --key sends the update key and stays off pages and asks", async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return Response.json({ accepted: 1, notification: { id: "anot_key" } }, { status: 201 });
+  };
+  try {
+    const env = { PAGEWELL_TOKEN: "pagewell_test", PAGEWELL_API_URL: "https://example.test" };
+    await execute(["notify", "Deploy running", "--key", "deploy-42"], env);
+    assert.equal(bodies[0].key, "deploy-42");
+    await assert.rejects(
+      execute(["notify", "x", "--key", "k", "--oncall", "ocg_1"], env),
+      /not --oncall pages/,
+    );
+    await assert.rejects(
+      execute(["notify", "ask", "ok?", "--yes-no", "--key", "k"], env),
+      /not notify ask/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("notify --priority sends now, soon, or later and rejects anything else", async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return Response.json({ accepted: 1, notification: { id: "anot_pri" } }, { status: 201 });
+  };
+  try {
+    const env = { PAGEWELL_TOKEN: "pagewell_test", PAGEWELL_API_URL: "https://example.test" };
+    await execute(["notify", "Deploy done", "--priority", "now"], env);
+    await execute(["notify", "Quiet one", "--priority=later"], env);
+    assert.deepEqual(
+      bodies.map((body) => body.priority),
+      ["now", "later"],
+    );
+    await assert.rejects(
+      execute(["notify", "x", "--priority", "critical"], env),
+      /--priority must be now, soon, or later/,
+    );
+    await assert.rejects(
+      execute(["notify", "x", "--priority", "now", "--oncall", "ocg_1"], env),
+      /not --oncall pages/,
+    );
+    await assert.rejects(
+      execute(["notify", "ask", "ok?", "--yes-no", "--priority", "now"], env),
+      /not notify ask/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("notify --body-format validates values and conflicts with --markdown text", async () => {
   await assert.rejects(
     execute(["notify", "Hi", "--body-format", "html"], { PAGEWELL_TOKEN: "pagewell_test" }),
@@ -1457,6 +1548,13 @@ test("team and on-call commands call the matching agent routes", async () => {
       { userId: "u", startsAt: "s", endsAt: "e" },
     ],
     [["oncall", "settings"], "GET", "/api/agent/oncall/settings", undefined],
+    [["oncall", "fallback"], "GET", "/api/agent/oncall/fallback", undefined],
+    [
+      ["oncall", "fallback-coverage", "--team", "team_1"],
+      "GET",
+      "/api/agent/teams/team_1/oncall-fallback",
+      undefined,
+    ],
     [
       ["oncall", "settings", "set", "--ring-until-ack", "off", "--ring-interval", "group"],
       "PATCH",
@@ -1550,6 +1648,7 @@ test("team and on-call commands call the matching agent routes", async () => {
     /from 30 to 300/,
   );
   await assert.rejects(execute(["oncall", "settings", "set"], AGENT_ENV), /requires/);
+  await assert.rejects(execute(["oncall", "fallback-coverage"], AGENT_ENV), /requires --team/);
   for (const [flags, message] of [
     [["--escalation", "5:people"], /people needs/],
     [["--escalation", "0:next"], /1 to 1440/],
@@ -2664,7 +2763,7 @@ test("ask exit codes: only the answer the ask asked for exits 0", async () => {
         {
           ask: askDto("pending", { accepted: 0 }),
           accepted: 0,
-          delivery: "No active iOS devices are registered for this account.",
+          delivery: "No active iOS or Android devices are registered for this account.",
           wake: askWake,
         },
         { status: 201 },
@@ -2916,5 +3015,204 @@ test("alarms create/list/get/update/cancel build expected API requests", async (
   await assert.rejects(
     execute(["alarms", "create", "Zero", "--in", "0s"], AGENT_ENV),
     /--in must be a positive duration/,
+  );
+});
+
+test("quiet commands call the agent quiet route", async () => {
+  const cases = [
+    [["quiet"], "GET", undefined],
+    [["quiet", "snooze", "2h"], "PATCH", { snooze: { minutes: 120 } }],
+    [["quiet", "snooze", "90s"], "PATCH", { snooze: { minutes: 2 } }],
+    [
+      ["quiet", "snooze", "--until", "2026-06-11T08:00:00-04:00"],
+      "PATCH",
+      { snooze: { until: "2026-06-11T08:00:00-04:00" } },
+    ],
+    [["quiet", "snooze", "off"], "PATCH", { snooze: null }],
+    [
+      ["quiet", "hours", "22:00", "07:00", "--timezone", "Europe/London"],
+      "PATCH",
+      { quietHours: { start: "22:00", end: "07:00", timezone: "Europe/London" } },
+    ],
+    [["quiet", "hours", "off"], "PATCH", { quietHours: null }],
+    [
+      ["quiet", "mute", "service", "svc_1"],
+      "PATCH",
+      { mute: { kind: "service", targetId: "svc_1", until: null } },
+    ],
+    [
+      ["quiet", "mute", "project", "prj_1", "--until", "2026-07-01T00:00:00Z"],
+      "PATCH",
+      { mute: { kind: "project", targetId: "prj_1", until: "2026-07-01T00:00:00Z" } },
+    ],
+    [
+      ["quiet", "unmute", "project", "prj_1"],
+      "PATCH",
+      { unmute: { kind: "project", targetId: "prj_1" } },
+    ],
+    [
+      ["quiet", "digest", "svc_1", "30"],
+      "PATCH",
+      { digest: { serviceId: "svc_1", intervalMinutes: 30 } },
+    ],
+    [
+      ["quiet", "digest", "svc_1", "off"],
+      "PATCH",
+      { digest: { serviceId: "svc_1", intervalMinutes: null } },
+    ],
+  ];
+  for (const [argv, method, body] of cases) {
+    await withMockServer(
+      () => Response.json({ settings: {} }),
+      async (requests) => {
+        const result = await execute(argv, AGENT_ENV);
+        assert.equal(result.exitCode, 0, argv.join(" "));
+        assert.deepEqual(requests, [{ path: "/api/agent/quiet", method, body }], argv.join(" "));
+      },
+    );
+  }
+  await withMockServer(
+    () => Response.json({ settings: {} }),
+    async (requests) => {
+      const before = Date.now();
+      await execute(["quiet", "mute", "service", "svc_1", "--for", "1h"], AGENT_ENV);
+      const until = Date.parse(requests[0].body.mute.until);
+      assert.ok(until >= before + 3_600_000 && until <= Date.now() + 3_600_000);
+    },
+  );
+  for (const [argv, message] of [
+    [["quiet", "snooze"], /needs a duration/],
+    [["quiet", "hours", "22:00"], /needs <HH:MM>/],
+    [["quiet", "mute", "page", "x"], /service\|project/],
+    [
+      ["quiet", "mute", "service", "svc_1", "--for", "1h", "--until", "x"],
+      /cannot be used together/,
+    ],
+    [["quiet", "digest", "svc_1"], /needs <service_id>/],
+    [["quiet", "pages"], /Unknown quiet command/],
+  ]) {
+    await assert.rejects(execute(argv, AGENT_ENV), message, argv.join(" "));
+  }
+});
+
+test("notify exits 0 when the recipient's quiet settings muted the push", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    Response.json(
+      { accepted: 0, quiet: "muted", notification: { id: "anot_quiet" }, message: "Muted" },
+      { status: 201 },
+    );
+  try {
+    const result = await execute(["notify", "Quiet please"], { PAGEWELL_TOKEN: "pagewell_test" });
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.body.quiet, "muted");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("notify delivery reads the delivery route and stays a plain body otherwise", async () => {
+  await withMockServer(
+    () => Response.json({ delivery: { state: "opened" } }),
+    async (requests) => {
+      const result = await execute(["notify", "delivery", "anot_1"], AGENT_ENV);
+      assert.equal(result.exitCode, 0);
+      assert.deepEqual(result.body, { delivery: { state: "opened" } });
+      assert.deepEqual(requests, [
+        { path: "/api/agent/notifications/anot_1/delivery", method: "GET", body: undefined },
+      ]);
+    },
+  );
+  await withMockServer(
+    () => Response.json({ notification: { id: "anot_2" }, accepted: 1 }, { status: 201 }),
+    async (requests) => {
+      await execute(["notify", "delivery", "of", "the", "build", "failed"], AGENT_ENV);
+      assert.deepEqual(requests[0].body, { body: "delivery of the build failed" });
+    },
+  );
+});
+
+test("notify --callback-url sends the token from the environment, never argv", async () => {
+  await withMockServer(
+    () => Response.json({ notification: { id: "anot_1" }, accepted: 1 }, { status: 201 }),
+    async (requests) => {
+      await execute(["notify", "Done", "--callback-url", "https://hooks.example.com/p"], {
+        ...AGENT_ENV,
+        PAGEWELL_CALLBACK_TOKEN: "callback-token-0123456789",
+      });
+      assert.deepEqual(requests[0].body, {
+        body: "Done",
+        callback: { url: "https://hooks.example.com/p", token: "callback-token-0123456789" },
+      });
+    },
+  );
+  await assert.rejects(
+    execute(["notify", "Done", "--callback-url", "https://hooks.example.com/p"], AGENT_ENV),
+    /PAGEWELL_CALLBACK_TOKEN/,
+  );
+  assert.throws(() => parseArgs(["notify", "Done", "--callback-token", "x"]), /Unknown option/);
+  await assert.rejects(
+    execute(["notify", "Done", "--oncall", "ocg_1", "--callback-url", "https://h.example.com/p"], {
+      ...AGENT_ENV,
+      PAGEWELL_CALLBACK_TOKEN: "callback-token-0123456789",
+    }),
+    /cannot be combined/,
+  );
+});
+
+test("notify --team sends to teammates and reports an empty audience as exit 7", async () => {
+  await withMockServer(
+    () => Response.json({ id: "tnot_1", team: { id: "team_1", name: "Ops" }, reached: 2 }),
+    async (requests) => {
+      const all = await execute(["notify", "Deploy done", "--team", "team_1"], AGENT_ENV);
+      assert.equal(all.exitCode, 0);
+      assert.deepEqual(requests[0].body, { body: "Deploy done", recipient: { teamId: "team_1" } });
+      await execute(["notify", "Hi", "--team", "team_1", "--user", "user_2"], AGENT_ENV);
+      assert.deepEqual(requests[1].body, {
+        body: "Hi",
+        recipient: { teamId: "team_1", userId: "user_2" },
+      });
+    },
+  );
+  await withMockServer(
+    () => Response.json({ id: "tnot_2", team: { id: "team_1", name: "Ops" }, reached: 0 }),
+    async () => {
+      const empty = await execute(["notify", "Hi", "--team", "team_1"], AGENT_ENV);
+      assert.equal(empty.exitCode, 7);
+    },
+  );
+  await assert.rejects(
+    execute(["notify", "Hi", "--user", "user_2"], AGENT_ENV),
+    /--user needs --team/,
+  );
+  await assert.rejects(
+    execute(["notify", "Hi", "--team", "team_1", "--device", "dev_1"], AGENT_ENV),
+    /cannot be combined/,
+  );
+});
+
+test("services create and update set or clear the default callback", async () => {
+  const env = { ...AGENT_ENV, PAGEWELL_CALLBACK_TOKEN: "callback-token-0123456789" };
+  await withMockServer(
+    () => Response.json({ service: { id: "svc_1" } }),
+    async (requests) => {
+      await execute(
+        ["services", "create", "--title", "Bot", "--callback-url", "https://h.example.com/s"],
+        env,
+      );
+      assert.deepEqual(requests[0].body, {
+        title: "Bot",
+        feedbackCallback: { url: "https://h.example.com/s", token: "callback-token-0123456789" },
+      });
+      await execute(["services", "update", "svc_1", "--no-callback"], AGENT_ENV);
+      assert.deepEqual(requests[1].body, { feedbackCallback: null });
+    },
+  );
+  await assert.rejects(
+    execute(
+      ["services", "update", "svc_1", "--callback-url", "https://h.example.com/s", "--no-callback"],
+      env,
+    ),
+    /cannot be used together/,
   );
 });

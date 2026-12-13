@@ -29,6 +29,7 @@ import { TeamOncallGroup } from "./pages/dashboard/TeamOncallGroup";
 import { TeamPageDetail } from "./pages/dashboard/TeamPageDetail";
 import { TeamPages } from "./pages/dashboard/TeamPages";
 import { TeamSourceDetail, TeamSources } from "./pages/dashboard/TeamSources";
+import { TimersPage } from "./pages/dashboard/Timers";
 import { Join } from "./pages/Join";
 import { Landing } from "./pages/Landing";
 import { Launched } from "./pages/Launched";
@@ -52,6 +53,7 @@ export function App() {
           <Route index element={<DashboardHome />} />
           <Route path="asks" element={<AsksPage />} />
           <Route path="alarms" element={<AlarmsPage />} />
+          <Route path="timers" element={<TimersPage />} />
           <Route path="notifications" element={<NotificationsTab />} />
           <Route path="agents" element={<AgentsTab />} />
           <Route path="apps" element={<AppsTab />} />

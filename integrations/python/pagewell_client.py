@@ -20,6 +20,7 @@ Environment variables:
 from __future__ import annotations
 
 import json
+import math
 import os
 import time
 import urllib.error
@@ -256,25 +257,31 @@ class BatchActivityTracker:
         if not ask_id:
             return
 
-        wait_qs = urllib.parse.urlencode({"timeoutSeconds": min(600, max(1, self.breaker_wait_seconds))})
-        waited = self._request(
-            "GET",
-            f"{self.api_url}/api/agent/asks/{ask_id}/wait?{wait_qs}",
-            None,
-            auth=True,
-            timeout=self.breaker_wait_seconds + 30,
-        )
-        if not isinstance(waited, dict):
-            return
-        ask_obj = waited.get("ask") if isinstance(waited.get("ask"), dict) else waited
-        status = ask_obj.get("status")
-        answer = ask_obj.get("answer") if isinstance(ask_obj.get("answer"), dict) else {}
-        choice = answer.get("choice") or answer.get("value")
-        if status == "answered" and choice in ("yes", "continue", "Continue"):
+        # The server holds one wait for at most 25 seconds, so wait in slices
+        # until this client's own deadline.
+        deadline = time.monotonic() + max(1, self.breaker_wait_seconds)
+        status = "pending"
+        while status == "pending":
+            remaining = math.ceil(deadline - time.monotonic())
+            if remaining <= 0:
+                break
+            wait_qs = urllib.parse.urlencode({"timeout": min(25, remaining)})
+            waited = self._request(
+                "GET",
+                f"{self.api_url}/api/agent/asks/{ask_id}/wait?{wait_qs}",
+                None,
+                auth=True,
+                timeout=min(25, remaining) + 15,
+            )
+            if not isinstance(waited, dict) or not isinstance(waited.get("ask"), dict):
+                return
+            status = waited["ask"].get("status")
+        # A yes/no ask closes as `yes` (Continue) or `no` (Abort).
+        if status == "yes":
             self._consecutive_failures = 0
             self.update(self._completed, failed=self._failed, note="Resumed by operator", force=True)
             return
-        if status == "answered" and choice in ("no", "abort", "Abort"):
+        if status == "no":
             raise BatchAbortedError(f"Operator aborted {self.title} after {reason}")
         if self.abort_on_timeout:
             raise BatchAbortedError(
@@ -409,6 +416,99 @@ def cancel_alarm(
         data=b"{}",
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10):
+            return True
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return False
+
+
+def ping_heartbeat(
+    ping_url: str | None = None,
+    *,
+    failed: bool = False,
+    message: str | None = None,
+) -> bool:
+    """Ping a Pagewell heartbeat (dead man's switch); ``failed=True`` alerts at once.
+
+    ``ping_url`` defaults to ``PAGEWELL_HEARTBEAT_URL``, the secret ``pingUrl`` that
+    ``POST /api/agent/heartbeats`` returned. Never raises: a missed ping only makes
+    Pagewell alert later, and a job must not fail because the ping did.
+    """
+    url = (ping_url if ping_url is not None else os.environ.get("PAGEWELL_HEARTBEAT_URL", "")).strip()
+    if not url:
+        return False
+    if failed:
+        url = url.rstrip("/") + "/fail"
+    data = (message or "")[:200].encode("utf-8") or None
+    req = urllib.request.Request(url, data=data or b"", method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=10):
+            return True
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return False
+
+
+def schedule_notification(
+    body: str,
+    send_at_iso: str,
+    *,
+    title: str = "Pagewell",
+    key: str | None = None,
+    recurrence: dict[str, Any] | None = None,
+    ends_at_iso: str | None = None,
+    max_runs: int | None = None,
+    api_url: str | None = None,
+    agent_token: str | None = None,
+) -> str | None:
+    """Schedule (or upsert by ``key``) a plain notification via ``POST /api/agent/scheduled-sends``.
+
+    ``recurrence`` is ``{"kind": "interval", "everyMinutes": 60}``, ``{"kind": "daily", "at":
+    "09:00", "timezone": "Europe/Paris"}`` or the weekly form with ``"days": ["mon", "thu"]``.
+    """
+    token = (agent_token if agent_token is not None else os.environ.get("PAGEWELL_AGENT_TOKEN", "")).strip()
+    if not token:
+        return None
+    base = (api_url or os.environ.get("PAGEWELL_API_URL", "https://pagewell.xyz")).rstrip("/")
+    payload: dict[str, Any] = {"body": body, "title": title[:80], "sendAt": send_at_iso}
+    if key:
+        payload["key"] = key[:120]
+    if recurrence:
+        payload["recurrence"] = recurrence
+    if ends_at_iso:
+        payload["endsAt"] = ends_at_iso
+    if max_runs:
+        payload["maxRuns"] = max_runs
+    req = urllib.request.Request(
+        f"{base}/api/agent/scheduled-sends",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+            return (data.get("scheduledSend") or {}).get("id")
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
+        return None
+
+
+def cancel_scheduled_notification(
+    scheduled_id: str,
+    *,
+    api_url: str | None = None,
+    agent_token: str | None = None,
+) -> bool:
+    """Cancel an upcoming scheduled notification via ``DELETE /api/agent/scheduled-sends/{id}``."""
+    token = (agent_token if agent_token is not None else os.environ.get("PAGEWELL_AGENT_TOKEN", "")).strip()
+    if not token or not scheduled_id:
+        return False
+    base = (api_url or os.environ.get("PAGEWELL_API_URL", "https://pagewell.xyz")).rstrip("/")
+    req = urllib.request.Request(
+        f"{base}/api/agent/scheduled-sends/{urllib.parse.quote(scheduled_id, safe='')}",
+        headers={"Authorization": f"Bearer {token}"},
+        method="DELETE",
     )
     try:
         with urllib.request.urlopen(req, timeout=10):

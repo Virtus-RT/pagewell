@@ -23,6 +23,8 @@ import type {
   InteractionResponseInput,
   LiveActivityPushToStartTokenInput,
   LiveActivityUpdateTokenInput,
+  OncallFallbackDto,
+  OncallFallbackUpdateInput,
   OncallGroupDto,
   OncallPageCreateResponse,
   OncallPageDto,
@@ -30,6 +32,8 @@ import type {
   OncallSettingsUpdateInput,
   OncallShiftDto,
   PendingTeamInviteDto,
+  QuietSettingsDto,
+  QuietSettingsUpdateInput,
   ServiceCreatedResponse,
   ServiceDto,
   TeamDto,
@@ -274,6 +278,30 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(input),
     }),
+  getQuietSettings: () => request<{ settings: QuietSettingsDto }>("/api/quiet"),
+  updateQuietSettings: (input: QuietSettingsUpdateInput) =>
+    request<{ settings: QuietSettingsDto }>("/api/quiet", {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  getOncallFallback: () => request<{ fallback: OncallFallbackDto }>("/api/oncall/fallback"),
+  updateOncallFallback: (input: OncallFallbackUpdateInput) =>
+    request<{ fallback: OncallFallbackDto }>("/api/oncall/fallback", {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  startOncallFallbackPhone: (number: string) =>
+    request<{ fallback: OncallFallbackDto }>("/api/oncall/fallback/phone", {
+      method: "PUT",
+      body: JSON.stringify({ number }),
+    }),
+  verifyOncallFallbackPhone: (code: string) =>
+    request<{ fallback: OncallFallbackDto }>("/api/oncall/fallback/phone/verify", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+  removeOncallFallbackPhone: () =>
+    request<{ fallback: OncallFallbackDto }>("/api/oncall/fallback/phone", { method: "DELETE" }),
   listTeamPages: (teamId: string, params: { status?: "open" | "all"; cursor?: string } = {}) => {
     const query = new URLSearchParams({ status: params.status ?? "open" });
     if (params.cursor) query.set("cursor", params.cursor);

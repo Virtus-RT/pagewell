@@ -5,6 +5,7 @@ import { homedir, platform } from "node:os";
 import { dirname, join } from "node:path";
 import { askCommand, askExitCode } from "./ask.mjs";
 import { main as permissionsMain } from "./permissions/cli.mjs";
+import { TIMER_BOOLEAN_FLAGS, TIMER_VALUE_FLAGS, timerCommands } from "./timers.mjs";
 
 export const DEFAULT_API_URL = "https://pagewell.xyz";
 const DEFAULT_SCOPES = [
@@ -26,6 +27,8 @@ const DEFAULT_SCOPES = [
   "teams:write",
   "oncall:read",
   "oncall:write",
+  "quiet:read",
+  "quiet:write",
 ];
 const TERMINAL = new Set([
   "approved",
@@ -226,6 +229,11 @@ export function parseArgs(argv) {
     "kind",
     "context",
     "urgency",
+    "priority",
+    "picture",
+    "for",
+    "until",
+    "callback-url",
   ]);
   const booleanFlags = new Set([
     "approval",
@@ -250,6 +258,7 @@ export function parseArgs(argv) {
     "no-oncall",
     "allow-custom-scheme",
     "timeline",
+    "no-callback",
   ]);
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
@@ -268,10 +277,12 @@ export function parseArgs(argv) {
     const inline = equals === -1 ? undefined : flag.slice(equals + 1);
     const askFlags = positionals[0] === "ask";
     const alarmFlags = positionals[0] === "alarms";
+    const timerFlags = positionals[0] === "heartbeats" || positionals[0] === "scheduled";
     if (
       valueFlags.has(rawName) ||
       (askFlags && ASK_VALUE_FLAGS.has(rawName)) ||
-      (alarmFlags && ALARM_VALUE_FLAGS.has(rawName))
+      (alarmFlags && ALARM_VALUE_FLAGS.has(rawName)) ||
+      (timerFlags && TIMER_VALUE_FLAGS.has(rawName))
     ) {
       const value = inline ?? argv[++index];
       if (!value || value.startsWith("--")) throw new UsageError(`--${rawName} requires a value`);
@@ -280,7 +291,9 @@ export function parseArgs(argv) {
         options[rawName].push(value);
       } else options[rawName] = value;
     } else if (
-      (booleanFlags.has(rawName) || (askFlags && ASK_BOOLEAN_FLAGS.has(rawName))) &&
+      (booleanFlags.has(rawName) ||
+        (askFlags && ASK_BOOLEAN_FLAGS.has(rawName)) ||
+        (timerFlags && TIMER_BOOLEAN_FLAGS.has(rawName))) &&
       inline === undefined
     ) {
       options[rawName] = true;
@@ -300,23 +313,11 @@ function defaultConfigPath(appDir, env = process.env) {
 
 export function configPath(env = process.env) {
   if (env.PAGEWELL_CONFIG) return env.PAGEWELL_CONFIG;
-  if (env.PAGEWELL_CONFIG) return env.PAGEWELL_CONFIG;
-  return defaultConfigPath("pagewell", env);
-}
-
-export function legacyConfigPath(env = process.env) {
-  if (env.PAGEWELL_CONFIG || env.PAGEWELL_CONFIG) return undefined;
   return defaultConfigPath("pagewell", env);
 }
 
 export function resolveApiUrl(env = process.env) {
-  if (env.PAGEWELL_API_URL !== undefined) {
-    return { value: env.PAGEWELL_API_URL, name: "PAGEWELL_API_URL" };
-  }
-  if (env.PAGEWELL_API_URL !== undefined) {
-    return { value: env.PAGEWELL_API_URL, name: "PAGEWELL_API_URL" };
-  }
-  return { value: undefined, name: "PAGEWELL_API_URL" };
+  return { value: env.PAGEWELL_API_URL, name: "PAGEWELL_API_URL" };
 }
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -342,7 +343,7 @@ const normalizeApiUrl = (value) => String(value).replace(/\/+$/, "");
 
 export async function loadConfig(env = process.env) {
   const apiUrlEnv = resolveApiUrl(env);
-  const envToken = env.PAGEWELL_TOKEN || env.PAGEWELL_TOKEN;
+  const envToken = env.PAGEWELL_TOKEN;
   if (envToken) {
     const apiUrl = apiUrlEnv.value ?? DEFAULT_API_URL;
     assertApiUrl(apiUrl, apiUrlEnv.name);
@@ -352,27 +353,16 @@ export async function loadConfig(env = process.env) {
       source: "environment",
     };
   }
-  const primaryPath = configPath(env);
-  const fallbackPath = legacyConfigPath(env);
-  let path = primaryPath;
+  const path = configPath(env);
   let info;
   try {
     info = await stat(path);
   } catch (error) {
-    if (error?.code === "ENOENT" && fallbackPath) {
-      try {
-        info = await stat(fallbackPath);
-        path = fallbackPath;
-      } catch (fallbackError) {
-        if (fallbackError?.code !== "ENOENT") throw fallbackError;
-      }
-    } else if (error?.code !== "ENOENT") {
-      throw error;
-    }
+    if (error?.code !== "ENOENT") throw error;
   }
   if (!info) {
     throw new RequestError(
-      `No token configured. Run pagewell auth login, set PAGEWELL_TOKEN, or create ${primaryPath}.`,
+      `No token configured. Run pagewell auth login, set PAGEWELL_TOKEN, or create ${path}.`,
       401,
     );
   }
@@ -610,7 +600,18 @@ async function readStdinJson() {
  * from external content cannot redirect where a request goes.
  */
 const STDIN_KEYS = {
-  notify: ["body", "title", "summary", "project", "bodyFormat", "imageUrl", "url"],
+  notify: [
+    "body",
+    "title",
+    "summary",
+    "project",
+    "bodyFormat",
+    "imageUrl",
+    "url",
+    "priority",
+    "key",
+    "pictureUrl",
+  ],
   "notify ask": ["prompt", "title", "expiresIn", "presentation", "imageUrl", "url"],
   "services create": ["title", "imageUrl", "url"],
   "services update": ["title", "imageUrl", "url"],
@@ -748,6 +749,34 @@ function urgencyOption(options) {
   return options.urgency;
 }
 
+/** `--priority now|soon|later` for plain notifications; undefined when not given. */
+function priorityOption(options) {
+  if (options.priority === undefined) return undefined;
+  if (!["now", "soon", "later"].includes(options.priority)) {
+    throw new UsageError("--priority must be now, soon, or later");
+  }
+  return options.priority;
+}
+
+/**
+ * `--callback-url <https://...>` with the bearer token taken from
+ * PAGEWELL_CALLBACK_TOKEN, so the secret never sits on argv or in shell history.
+ */
+function callbackOption(options, env) {
+  if (options["callback-url"] === undefined) return undefined;
+  const token = env.PAGEWELL_CALLBACK_TOKEN;
+  if (!token) {
+    throw new UsageError("--callback-url needs the bearer token in PAGEWELL_CALLBACK_TOKEN");
+  }
+  return { url: options["callback-url"], token };
+}
+
+/** `--team <team_id> [--user <user_id>]` sends to teammates; undefined when no --team. */
+function recipientOption(options) {
+  if (options.team === undefined) return undefined;
+  return { teamId: options.team, ...(options.user ? { userId: options.user } : {}) };
+}
+
 function help() {
   return `Usage:
   pagewell auth login [--client-name <name>] [--scope <scope>] [--expires-in <duration>]
@@ -756,8 +785,10 @@ function help() {
   pagewell auth status
   pagewell notify <body> [--title <name>] [--image <url>] [--url <url>] [--device <id>]
                  [--project <name>] [--summary <text>] [--markdown | --body-format <text|markdown>]
+                 [--priority <now|soon|later>] [--key <text>] [--picture <url>]
                  [--app <app_id>] [--oncall <group_id> [--urgency <high|low>]]
-                 [--idempotency-key <key>]
+                 [--team <team_id> [--user <user_id>]]
+                 [--callback-url <https://...>] [--idempotency-key <key>]
                  [--stdin [--allow-custom-scheme]]
   pagewell notify ask <prompt> (--approval|--yes-no|--text) [--title <name>] [--image <url>]
                   [--url <url>] [--device <id>] [--expires-in <duration>]
@@ -766,6 +797,7 @@ function help() {
                   [--idempotency-key <key>] [--stdin [--allow-custom-scheme]]
                   [--wait [--timeout <duration>] | --poll]
   pagewell notify withdraw <notification_id>
+  pagewell notify delivery <notification_id>
   pagewell interaction list
   pagewell interaction get <id>
   pagewell interaction wait <id> [--timeout <duration>]
@@ -808,11 +840,12 @@ function help() {
   pagewell devices remove <device_id>
   pagewell services list
   pagewell services create --title <title> [--image <url>] [--url <url>]
-                          [--oncall <group_id>] [--stdin]
+                          [--oncall <group_id>] [--callback-url <https://...>] [--stdin]
   pagewell services get <service_id>
   pagewell services received <service_id> [--limit <n>]
   pagewell services update <service_id> [--title <title>] [--image <url>] [--url <url>]
-                            [--oncall <group_id> | --no-oncall] [--stdin]
+                            [--oncall <group_id> | --no-oncall]
+                            [--callback-url <https://...> | --no-callback] [--stdin]
   pagewell services rotate <service_id>
   pagewell services remove <service_id>
   pagewell inbox projects
@@ -860,6 +893,14 @@ function help() {
                         [--escalation-loops <n>] [--escalation-final <f>] [--stdin]
   pagewell oncall settings
   pagewell oncall settings set [--ring-until-ack <on|off>] [--ring-interval <seconds|group>]
+  pagewell quiet
+  pagewell quiet snooze <duration> | --until <iso> | off
+  pagewell quiet hours <HH:MM> <HH:MM> [--timezone <zone>] | off
+  pagewell quiet mute <service|project> <id> [--for <duration> | --until <iso>]
+  pagewell quiet unmute <service|project> <id>
+  pagewell quiet digest <service_id> <minutes|off>
+  pagewell oncall fallback
+  pagewell oncall fallback-coverage --team <team_id>
   pagewell oncall override <group_id> --user <user_id> --starts-at <iso> --ends-at <iso>
   pagewell oncall remove-override <group_id> <override_id>
   pagewell page <group_id> <title> [--body <text>] [--url <url>] [--app <app_id>]
@@ -878,6 +919,25 @@ function help() {
                          [--volume <0.2..1>] [--repeat <1|2|3|5|10|15|none>] [--max-rings <1..12>]
                          [--source <label>] [--json]
   pagewell alarms cancel <alarm_id> [--json]
+  pagewell heartbeats list [--json]
+  pagewell heartbeats create <name> --period <duration> [--grace <duration>] [--oncall <group_id>]
+                             [--urgency <high|low>] [--alert-if-never-pinged] [--json]
+  pagewell heartbeats get <heartbeat_id> [--json]
+  pagewell heartbeats update <heartbeat_id> [--name <text>] [--period <duration>] [--grace <duration>]
+                             [--oncall <group_id|none>] [--urgency <high|low|none>] [--json]
+  pagewell heartbeats pause|resume <heartbeat_id> [--json]
+  pagewell heartbeats rotate <heartbeat_id> [--json]
+  pagewell heartbeats delete <heartbeat_id> [--json]
+  pagewell scheduled list [--status <upcoming|history|all>] [--limit <n>] [--json]
+  pagewell scheduled create <body> (--at <iso> | --in <duration>) [--title <text>] [--url <https://...>]
+                            [--project <name>] [--summary <text>] [--markdown] [--device <id>]
+                            [--every <duration> | --daily <HH:MM> --timezone <zone> |
+                             --weekly <HH:MM> --days <mon,thu> --timezone <zone>]
+                            [--ends-at <iso>] [--max-runs <n>] [--key <key>] [--json]
+  pagewell scheduled get <scheduled_id> [--json]
+  pagewell scheduled update <scheduled_id> [--body <text>] [--title <text>] [--at <iso> | --in <duration>]
+                            [recurrence flags as above | --no-repeat] [--ends-at <iso>] [--max-runs <n>] [--json]
+  pagewell scheduled cancel <scheduled_id> [--json]
   pagewell billing
   pagewell feedback <message> [--kind <bug|feature|question|other>] [--context <text>]
   pagewell tokens list
@@ -920,11 +980,33 @@ notify bodies can hold up to 8,000 characters (16 KiB of UTF-8). --project files
 notification into a named project in the Pagewell app inbox, --summary sets the short
 push/preview text for a long body, and --markdown (or --body-format markdown) records
 how the body should eventually render. Project names are case-insensitive per account.
+--priority sets how loudly the push arrives: now is time-sensitive with a sound (it
+breaks through Focus on iPhone; Android uses a heads-up channel), soon (the default) is an
+ordinary alert, later is quiet (delivered silently to the tray). There is no critical
+level: Critical Alerts are only for on-call pages and alarms.
+--key makes the notification updatable: a later notify with the same --key (from the same
+login or token) replaces the earlier one on your phones and in the inbox, so "Deploy running"
+becomes "Deploy finished" instead of stacking. It is not --idempotency-key, which only
+stops a retry of one request from sending twice.
+--picture shows a public HTTPS image inside the notification (--image stays the sender
+avatar). Your phone downloads it, never Pagewell: iPhone attaches JPEG, PNG or GIF up to
+5 MB, Android shows it as a big picture when expanded, and a picture that fails to load
+is skipped. The notification detail in the app shows it too.
 
 notify withdraw removes an agent notification from your phones (a silent command) and marks
 it read; "pagewell notify -- withdraw" sends the literal body "withdraw". interaction list
 shows every pending prompt on the account; agents can read prompts but only a human on the
 phone can answer them. inbox read-all marks only notifications that existed when it ran.
+
+notify delivery reports how far a notification you sent got: accepted by Expo, delivered to
+a device, and opened in the Pagewell app, with times. --callback-url makes Pagewell POST
+notification.delivered and notification.opened to that HTTPS URL, with the bearer token in
+the PAGEWELL_CALLBACK_TOKEN environment variable (never on the command line); services
+create/update --callback-url sets the default for a service's notifications.
+notify --team <team_id> [--user <user_id>] sends a plain notification to one teammate or to
+every other member of a team (needs teams:write; you must both be members). It lands in
+their inbox named for you and the team, takes no prompt, page or callback, and the answer
+says how many members were reached.
 
 apps registers a web app (an HTTPS site you control) that opens full-screen in the Pagewell
 iPhone app, which hands the page a short-lived signed Pagewell pass. Creating an app with an
@@ -954,6 +1036,17 @@ Pages ring until acknowledged: whoever is being paged is re-alerted every
 oncall settings shows your own paging preferences and each iPhone's Critical Alerts
 status; oncall settings set turns ringing off for you or sets a personal interval
 (--ring-interval group goes back to each group's interval).
+oncall fallback shows how you are reached by email, SMS or call when a page's push goes
+unanswered: your rule and whether your phone is verified. Read only: a person verifies a
+phone and edits the rule in the app or dashboard. oncall fallback-coverage (team admins)
+lists which members have a verified fallback, never their numbers.
+
+quiet shows your noise controls for ordinary notifications; the others change them (scope
+quiet:write). A muted, snoozed or digested notification is still stored and in the inbox:
+only its push is dropped or held, and snooze and digest end with one summary push. A
+notify to a muted or snoozed recipient succeeds with "quiet" set and exits 0. Quiet hours
+deliver without sound or banner. Pages, alarms and questions (approvals, yes/no, replies,
+asks) are never quieted. Durations are like 30m, 2h or 1d (snooze up to 7d).
 
 Escalation policy: level 0 is whoever is on call; --escalation adds up to 5 levels as
 <minutes>:<target>[=<arg>], comma-separated, where minutes is how long the level before
@@ -1309,6 +1402,11 @@ function formatAlarm(alarm) {
   const parts = [alarm.id, alarm.status, alarm.fireAt, alarm.title];
   if (alarm.repeatEveryMinutes) parts.push(`repeat=${alarm.repeatEveryMinutes}m`);
   if (alarm.source) parts.push(`[${alarm.source}]`);
+  if (alarm.lastRing && alarm.lastRing.status !== "accepted") {
+    parts.push(
+      `ring=${alarm.lastRing.status}${alarm.lastRing.reason ? `:${alarm.lastRing.reason}` : ""}`,
+    );
+  }
   return parts.join("  ");
 }
 
@@ -1431,6 +1529,74 @@ async function alarmsCommand(config, args, options, runtime) {
   }
 }
 
+function durationMinutes(value) {
+  return Math.max(1, Math.ceil(parseDuration(value) / 60));
+}
+
+function quietMuteTarget(kind, id) {
+  if (kind !== "service" && kind !== "project") {
+    throw new UsageError("quiet mute and unmute need <service|project> <id>");
+  }
+  return { kind, targetId: requireId(id, `quiet ${kind}`) };
+}
+
+async function quietCommand(config, args, options) {
+  const [action, first, second] = args;
+  const change = (payload) =>
+    scopedRequest(config, "/api/agent/quiet", { method: "PATCH", body: JSON.stringify(payload) });
+  switch (action) {
+    case undefined:
+      return scopedRequest(config, "/api/agent/quiet");
+    case "snooze":
+      if (first === "off") return change({ snooze: null });
+      if (options.until) return change({ snooze: { until: options.until } });
+      if (!first) throw new UsageError("quiet snooze needs a duration (30m, 2h), --until, or off");
+      return change({ snooze: { minutes: durationMinutes(first) } });
+    case "hours":
+      if (first === "off") return change({ quietHours: null });
+      if (!first || !second) throw new UsageError("quiet hours needs <HH:MM> <HH:MM> or off");
+      return change({
+        quietHours: {
+          start: first,
+          end: second,
+          timezone: options.timezone ?? (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"),
+        },
+      });
+    case "mute": {
+      const target = quietMuteTarget(first, second);
+      if (options.for && options.until) {
+        throw new UsageError("--for and --until cannot be used together");
+      }
+      const until = options.until
+        ? options.until
+        : options.for
+          ? new Date(Date.now() + parseDuration(options.for) * 1000).toISOString()
+          : null;
+      return change({ mute: { ...target, until } });
+    }
+    case "unmute":
+      return change({ unmute: quietMuteTarget(first, second) });
+    case "digest":
+      if (!first || !second) throw new UsageError("quiet digest needs <service_id> <minutes|off>");
+      return change({
+        digest: {
+          serviceId: first,
+          intervalMinutes: second === "off" ? null : Number.parseInt(second, 10),
+        },
+      });
+    default:
+      throw new UsageError("Unknown quiet command. Run pagewell --help.");
+  }
+}
+
+const timerCmds = timerCommands({
+  UsageError,
+  scopedRequest,
+  requireId,
+  parseIntegerFlag,
+  parseDuration,
+});
+
 async function oncallCommand(config, args, options) {
   const [action, groupId, ...rest] = args;
   const groupPath = () => `/api/agent/oncall/${requireId(groupId, `oncall ${action}`)}`;
@@ -1453,6 +1619,14 @@ async function oncallCommand(config, args, options) {
         body: JSON.stringify(payload),
       });
     }
+    case "fallback":
+      return scopedRequest(config, "/api/agent/oncall/fallback");
+    case "fallback-coverage":
+      if (!options.team) throw new UsageError("oncall fallback-coverage requires --team <team_id>");
+      return scopedRequest(
+        config,
+        `/api/agent/teams/${encodeURIComponent(options.team)}/oncall-fallback`,
+      );
     case "get":
       return scopedRequest(config, groupPath());
     case "create": {
@@ -1602,6 +1776,7 @@ export async function execute(argv, env = process.env, overrides = {}) {
       ...(options.image ? { imageUrl: options.image } : {}),
       ...(options.url ? { url: options.url } : {}),
       ...(options.oncall ? { oncallGroupId: options.oncall } : {}),
+      ...(callbackOption(options, env) ? { feedbackCallback: callbackOption(options, env) } : {}),
     };
     return {
       body: await request(config, "/api/agent/services", {
@@ -1647,10 +1822,15 @@ export async function execute(argv, env = process.env, overrides = {}) {
       ...(options.url ? { url: options.url } : {}),
       ...(options.oncall ? { oncallGroupId: options.oncall } : {}),
       ...(options["no-oncall"] ? { oncallGroupId: null } : {}),
+      ...(callbackOption(options, env) ? { feedbackCallback: callbackOption(options, env) } : {}),
+      ...(options["no-callback"] ? { feedbackCallback: null } : {}),
     };
+    if (options["callback-url"] && options["no-callback"]) {
+      throw new UsageError("--callback-url and --no-callback cannot be used together");
+    }
     if (Object.keys(payload).length === 0) {
       throw new UsageError(
-        "services update requires --title, --image, --url, --oncall, --no-oncall, or --stdin",
+        "services update requires --title, --image, --url, --oncall, --no-oncall, --callback-url, --no-callback, or --stdin",
       );
     }
     return {
@@ -1714,6 +1894,12 @@ export async function execute(argv, env = process.env, overrides = {}) {
   }
   if (group === "alarms") {
     return alarmsCommand(config, positionals.slice(1), options, runtime);
+  }
+  if (group === "heartbeats") {
+    return timerCmds.heartbeats(config, positionals.slice(1), options);
+  }
+  if (group === "scheduled") {
+    return timerCmds.scheduled(config, positionals.slice(1), options, runtime);
   }
   if (group === "billing" && action === undefined) {
     return { body: await scopedRequest(config, "/api/agent/billing"), exitCode: 0 };
@@ -1999,6 +2185,9 @@ export async function execute(argv, env = process.env, overrides = {}) {
   if (group === "oncall") {
     return { body: await oncallCommand(config, positionals.slice(1), options), exitCode: 0 };
   }
+  if (group === "quiet") {
+    return { body: await quietCommand(config, positionals.slice(1), options), exitCode: 0 };
+  }
   if (group === "page") {
     const groupId = positionals[1];
     const title = positionals.slice(2).join(" ");
@@ -2062,6 +2251,16 @@ export async function execute(argv, env = process.env, overrides = {}) {
       const path = `/api/agent/notifications/${encodeURIComponent(positionals[2])}/withdraw`;
       return { body: await scopedRequest(config, path, { method: "POST" }), exitCode: 0 };
     }
+    // `delivery` only counts as the subcommand when it is followed by one notification ID.
+    if (
+      positionals[1] === "delivery" &&
+      isSubcommand &&
+      positionals.length === 3 &&
+      /^(?:(?:event|notification):)?(?:evt|anot)_/.test(positionals[2])
+    ) {
+      const path = `/api/agent/notifications/${encodeURIComponent(positionals[2])}/delivery`;
+      return { body: await scopedRequest(config, path), exitCode: 0 };
+    }
     const isAsk = positionals[1] === "ask" && isSubcommand;
     if (isAsk) {
       const selectors = [
@@ -2090,6 +2289,9 @@ export async function execute(argv, env = process.env, overrides = {}) {
         throw new UsageError(
           "--project, --summary, --markdown, --body-format, and --app apply to notify, not notify ask",
         );
+      }
+      if (options.priority !== undefined || options.key || options.picture) {
+        throw new UsageError("--priority, --key and --picture apply to notify, not notify ask");
       }
       const stdin = await readStdinFor(options, "notify ask");
       const prompt = positionals.slice(2).join(" ") || stdin.prompt;
@@ -2160,14 +2362,41 @@ export async function execute(argv, env = process.env, overrides = {}) {
       ...(options.summary ? { summary: options.summary } : {}),
       ...(bodyFormat ? { bodyFormat } : {}),
       ...(options.app ? { appId: options.app } : {}),
+      ...(priorityOption(options) ? { priority: priorityOption(options) } : {}),
+      ...(options.key ? { key: options.key } : {}),
+      ...(options.picture ? { pictureUrl: options.picture } : {}),
       ...(options.oncall ? { oncall: options.oncall } : {}),
       ...(urgencyOption(options) ? { urgency: urgencyOption(options) } : {}),
+      ...(callbackOption(options, env) ? { callback: callbackOption(options, env) } : {}),
+      ...(recipientOption(options) ? { recipient: recipientOption(options) } : {}),
     };
+    if (options.user && !options.team) throw new UsageError("--user needs --team");
+    if (
+      options.team &&
+      (options.oncall ||
+        options.device.length > 0 ||
+        options.app ||
+        options.project ||
+        options.image ||
+        options["callback-url"])
+    ) {
+      throw new UsageError(
+        "--team cannot be combined with --oncall, --device, --app, --project, --image, or --callback-url",
+      );
+    }
+    if (options.oncall && options["callback-url"]) {
+      throw new UsageError("--callback-url cannot be combined with --oncall");
+    }
     if (options.oncall && options.device.length > 0) {
       throw new UsageError("--oncall cannot be combined with --device");
     }
     if (options.urgency && !options.oncall) {
       throw new UsageError("--urgency needs --oncall");
+    }
+    if ((options.priority !== undefined || options.key || options.picture) && options.oncall) {
+      throw new UsageError(
+        "--priority, --key and --picture apply to plain notifications, not --oncall pages",
+      );
     }
     const body = await request(config, "/api/agent/notifications", {
       method: "POST",
@@ -2177,7 +2406,8 @@ export async function execute(argv, env = process.env, overrides = {}) {
       body: JSON.stringify(payload),
     });
     if (options.oncall) return { body, exitCode: pageExitCode(body) };
-    return { body, exitCode: body.accepted === 0 ? 7 : 0 };
+    if (options.team) return { body, exitCode: body.reached === 0 ? 7 : 0 };
+    return { body, exitCode: body.accepted === 0 && !body.quiet ? 7 : 0 };
   }
   throw new UsageError("Unknown command. Run pagewell --help.");
 }

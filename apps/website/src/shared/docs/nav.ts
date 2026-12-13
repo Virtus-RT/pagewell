@@ -23,8 +23,11 @@ export const DOC_NAV = [
     items: [
       { id: "notification-endpoint", label: "Endpoint" },
       { id: "notification-payload", label: "Request payload" },
+      { id: "notification-options", label: "Priority, updates and pictures" },
       { id: "notification-projects", label: "Projects and summaries" },
       { id: "notification-withdrawal", label: "Withdraw a notification" },
+      { id: "delivery-signals", label: "Delivered and opened" },
+      { id: "teammate-notifications", label: "Notify teammates" },
       { id: "tap-destinations", label: "Deep links and Shortcuts" },
       { id: "notification-idempotency", label: "Idempotency" },
       { id: "device-routing", label: "Device routing" },
@@ -99,6 +102,32 @@ export const DOC_NAV = [
     items: [
       { id: "alarms-schedule", label: "Schedule an alarm" },
       { id: "alarms-manage", label: "List, update, and cancel" },
+    ],
+  },
+  {
+    id: "quiet",
+    label: "Quiet controls",
+    items: [
+      { id: "quiet-controls", label: "Mute, snooze, quiet hours, digest" },
+      { id: "quiet-api", label: "Change them" },
+    ],
+  },
+  {
+    id: "heartbeats",
+    label: "Heartbeats",
+    items: [
+      { id: "heartbeats-create", label: "Register a heartbeat" },
+      { id: "heartbeats-alerts", label: "Alerts and recovery" },
+      { id: "heartbeats-manage", label: "Pause, rotate, and delete" },
+    ],
+  },
+  {
+    id: "scheduled-sends",
+    label: "Scheduled notifications",
+    items: [
+      { id: "scheduled-sends-create", label: "Send later" },
+      { id: "scheduled-sends-recurrence", label: "Recurrence" },
+      { id: "scheduled-sends-manage", label: "List, update, and cancel" },
     ],
   },
   {

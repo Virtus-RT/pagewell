@@ -66,10 +66,89 @@ their repeats.
 ## Urgency
 
 Pages carry `urgency` (webhooks, agent notifications, the on-call API, MCP `pages_create`,
-`pagewellctl page --urgency` / `notify --oncall --urgency`). `high` (default) is everything above.
+`pagewell page --urgency` / `notify --oncall --urgency`). `high` (default) is everything above.
 `low` sends one ordinary alert (default sound, `active`, never critical) to whoever is on call,
 with no repeats and no scheduled escalation. A person escalating a low page upgrades it to
 `high`, so it rings and escalates from then on.
+
+## Fallback channels
+
+The push is the only way a page reaches a person. When the phone is off, offline, or the push
+service fails, the first person is never reached another way. Fallback channels fix that for
+`high` urgency pages (low urgency pages and a person's own test pages never use them).
+
+| Channel | Goes to | Needs |
+| --- | --- | --- |
+| `email` | the account email | `FALLBACK_EMAIL_FROM` (Amazon SES) |
+| `sms` | a verified phone | `FALLBACK_SMS_ORIGINATION_IDENTITY` (AWS End User Messaging) |
+| `voice` | a verified phone, a call that reads the page text and says to open Pagewell | `FALLBACK_VOICE_ORIGINATION_IDENTITY` |
+
+A channel is off until its setting is present. With none present nothing changes: no worker work,
+no rows, no timeline entries. Email is expected to go live first; SMS and voice ship complete but
+stay off until the owner has an AWS sending number.
+
+**The rule.** Each person has minutes without an acknowledgement per channel, counted from when
+the push went to them: email 2, SMS 5, voice 10 by default (1–60, or off). A person edits it in the
+app (On call, Fallback) or the dashboard (`GET/PATCH /api/oncall/fallback`). Agents get read-only
+access (`GET /api/agent/oncall/fallback`, MCP `oncall_fallback_get`, `pagewell oncall fallback`):
+verifying a phone and editing contacts or the rule are signed-in human actions.
+
+**Contacts.** Email uses the account address at once. A phone is usable only after the person
+enters a one-time code texted to it (`PUT /api/oncall/fallback/phone`, then
+`POST .../phone/verify`): the code is 6 digits, expires in 10 minutes, allows 5 tries, and at most
+5 codes a day go out per person and 3 a day to one number, 30 seconds apart. A number belongs to
+one account. Without SMS configured, phones cannot be verified, so no SMS or call can be sent.
+A team admin sees only whether each member has a verified fallback and which channels will fire
+(`GET /api/teams/:id/oncall-fallback`, MCP `oncall_fallback_coverage`, `pagewell oncall
+fallback-coverage`), never a number.
+
+**Sending.** `lib/fallback.ts` runs a worker every 5 s on the database, like the alarm worker. When
+a recipient's delay is over it writes one `oncall_page_fallback` row per page, person and channel
+(a unique key), then claims it with a conditional update that also requires the page to still be
+`triggered`, `high` and not a test. So each message is sent at most once, never after an
+acknowledgement or resolve, and a restart resumes. A failure is recorded and not retried: the next
+channel is the retry. A claim older than 10 minutes is marked `failed` (`interrupted`), not resent.
+Each attempt shows on the page timeline as a `fallback` entry with the channel, `sent`, `failed` or
+`skipped`, and a short reason (`no_verified_phone`, `daily_cap_user`, `provider_error`), never the
+number or provider text.
+
+**Limits.** SMS and calls together are capped at `FALLBACK_DAILY_CAP_PER_USER` (10) per person and
+`FALLBACK_DAILY_CAP_PER_TEAM` (50) per team in 24 hours; email has no cap.
+
+**Starting at once.** `startFallbackNow(pageId, userId)` in `lib/fallback.ts` is for a recipient no
+device could be reached for: their first enabled channel goes now and the others keep their rule's
+spacing.
+
+Messages hold the group, the page text and a link to `/dashboard/teams/<team>/pages/<page>`.
+Acknowledging stays in the app or the signed-in site; there is no reply or keypress acknowledge.
+
+### Cost
+
+Amazon SES is about $0.10 per 1,000 emails. SMS and voice are priced per message or minute by
+destination country, plus a monthly fee for the sending number; read the current figures on the
+AWS End User Messaging pricing page before turning them on, and size the daily caps to what you
+are willing to spend. The caps bound the worst case: users times `FALLBACK_DAILY_CAP_PER_USER`.
+
+### Operator setup
+
+1. Pick the sender: an address or a domain you control, in the SES region (`FALLBACK_AWS_REGION`,
+   default `us-east-1`). In SES, create and verify that identity (for a domain, add the DKIM
+   records to its DNS).
+2. A new SES account is in the sandbox and can only send to verified addresses. Request production
+   access in the SES console before relying on it.
+3. Set `FALLBACK_EMAIL_FROM` (for example `Pagewell <pages@example.com>`). Email is now live.
+4. For SMS: in AWS End User Messaging SMS, request an origination number (a toll-free number or a
+   10DLC number for the US) and complete its registration, which can take days to weeks. New
+   accounts are in the SMS sandbox, which only reaches verified destinations: ask AWS to move the
+   account out of it. Set `FALLBACK_SMS_ORIGINATION_IDENTITY` to the number, its pool, or a sender
+   ID (id or ARN).
+5. For calls: the number must be voice capable. Set `FALLBACK_VOICE_ORIGINATION_IDENTITY`.
+6. Credentials: the app container cannot reach the EC2 instance role by design
+   (`infra/README.md`, "Page fallback"). Create the `pagewell-fallback` IAM user that the stack
+   defines, store its key in SSM as `FALLBACK_AWS_ACCESS_KEY_ID` / `FALLBACK_AWS_SECRET_ACCESS_KEY`
+   with `infra/scripts/put-env.sh`, and run Production Update.
+7. Verify with your own account: add your phone in the app, enter the code, set the rule's email
+   to 1 minute, raise a high urgency page to yourself with push off, and check the timeline.
 
 ## Time Sensitive Notifications
 
@@ -109,6 +188,24 @@ It sits behind a build flag:
    entitlement, the build used an old profile.
 2. Build, install, open On call › Critical Alerts › Allow, and send a test page with the phone on
    silent.
+
+## Android
+
+Android has no Critical Alerts, time-sensitive level, or APNs collapse ID. The server sends Android
+devices the same page over FCM with the channel `pagewell-pages-<sound>` (`androidSoundChannelId`
+in `lib/push.ts`; a `low` page uses `pagewell-messages`), and the app's native code in
+`apps/expo/plugins/android/notifications/` does the rest:
+
+- `PagewellChannels.kt` creates one high-importance channel per page sound, because Android fixes a
+  channel's sound when it creates the channel. The sound plays as an alarm, and the channel asks to
+  bypass Do Not Disturb, which Android allows only once the user grants it.
+- `PagewellFirebaseMessagingService.kt` posts every page alert with the tag `pagewell-page-<pageId>`,
+  so a repeat replaces the previous alert like the iOS collapse ID. A silent `page.claimed` cancels
+  that entry.
+- `PagewellNotificationsService.kt` adds a full-screen intent (`PagewellAlertActivity`,
+  `USE_FULL_SCREEN_INTENT`), so a page opens over the lock screen.
+- Critical Alerts stay iOS-only. The app never shows the Critical Alerts row on Android and reports
+  `unavailable`, and the server never sends an Android device a critical alert.
 
 ## Why not AlarmKit
 

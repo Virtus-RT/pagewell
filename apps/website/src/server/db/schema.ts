@@ -151,6 +151,9 @@ export const service = sqliteTable(
     oncallGroupId: text("oncall_group_id").references((): AnySQLiteColumn => oncallGroup.id, {
       onDelete: "set null",
     }),
+    /** Default callback for the delivered and opened signals of plain notifications. */
+    feedbackCallbackUrl: text("feedback_callback_url"),
+    feedbackCallbackTokenCiphertext: text("feedback_callback_token_ciphertext"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
@@ -249,10 +252,21 @@ export const event = sqliteTable(
     appId: text("app_id").references((): AnySQLiteColumn => app.id, { onDelete: "set null" }),
     /** Recognised sender format when the request was not Pagewell's own JSON; null means `pagewell`. */
     format: text("format"),
+    /** Sender key: a later event with the same key from this service supersedes this one. */
+    updateKey: text("update_key"),
+    /** The later event that replaced this one in the inbox; null while it is current. */
+    supersededById: text("superseded_by_id"),
+    /** Sender-attached picture shown inside the notification; fetched by the phone only. */
+    pictureUrl: text("picture_url"),
+    /** When the latest delivery attempt started; an Idempotency-Key replay re-drives a stale one. Null means `createdAt`. */
+    deliveryStartedAt: integer("delivery_started_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
     uniqueIndex("event_service_idempotency_key_unique").on(table.serviceId, table.idempotencyKey),
+    index("event_service_update_key_idx")
+      .on(table.serviceId, table.updateKey)
+      .where(sql`"update_key" is not null`),
     index("event_service_created_at_idx").on(table.serviceId, table.createdAt),
     index("event_project_created_at_idx").on(table.projectId, table.createdAt),
     index("event_unread_idx").on(table.serviceId, table.createdAt).where(sql`"read_at" is null`),
@@ -322,9 +336,25 @@ export const agentNotification = sqliteTable(
     summary: text("summary"),
     /** Optional web app opened on tap; delivery survives app deletion. */
     appId: text("app_id").references((): AnySQLiteColumn => app.id, { onDelete: "set null" }),
+    /** Sender key: a later notification with the same key from this token supersedes this one. */
+    updateKey: text("update_key"),
+    /** The later notification that replaced this one in the inbox; null while it is current. */
+    supersededById: text("superseded_by_id"),
+    /** Sender-attached picture shown inside the notification; fetched by the phone only. */
+    pictureUrl: text("picture_url"),
+    /** Set when a teammate sent it: the send it belongs to, which names the sender and team. */
+    teamNotificationId: text("team_notification_id").references(
+      (): AnySQLiteColumn => teamNotification.id,
+      { onDelete: "set null" },
+    ),
+    /** When the latest delivery attempt started; an Idempotency-Key replay re-drives a stale one. Null means `createdAt`. */
+    deliveryStartedAt: integer("delivery_started_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
+    index("agent_notification_token_update_key_idx")
+      .on(table.requesterTokenId, table.updateKey)
+      .where(sql`"update_key" is not null`),
     uniqueIndex("agent_notification_token_idempotency_unique").on(
       table.requesterTokenId,
       table.idempotencyKey,
@@ -335,6 +365,87 @@ export const agentNotification = sqliteTable(
     index("agent_notification_unread_idx")
       .on(table.userId, table.createdAt)
       .where(sql`"read_at" is null`),
+  ],
+);
+
+/**
+ * One plain notification a member sent to teammates (one row per send, however
+ * many members it reached). Backs the per-team and per-sender rate limits and
+ * idempotent replays; each recipient's inbox row is an `agent_notification`.
+ */
+export const teamNotification = sqliteTable(
+  "team_notification",
+  {
+    id: text("id").primaryKey(),
+    teamId: text("team_id")
+      .notNull()
+      .references(() => team.id, { onDelete: "cascade" }),
+    senderUserId: text("sender_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The API token (`tok_…`) or service (`svc_…`) that sent it; scopes idempotency keys. */
+    senderRef: text("sender_ref").notNull(),
+    /** The one member it was addressed to; null when it went to the whole team. */
+    recipientUserId: text("recipient_user_id"),
+    idempotencyKey: text("idempotency_key"),
+    requestHash: text("request_hash"),
+    reached: integer("reached").notNull().default(0),
+    accepted: integer("accepted").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("team_notification_sender_idempotency_unique").on(
+      table.senderRef,
+      table.idempotencyKey,
+    ),
+    index("team_notification_team_created_at_idx").on(table.teamId, table.createdAt),
+    index("team_notification_sender_created_at_idx").on(table.senderUserId, table.createdAt),
+  ],
+);
+
+/**
+ * Where the delivered and opened signals of one plain notification go.
+ * `notification_id` is an `evt_…` or `anot_…` ID, so it carries no foreign key.
+ */
+export const notificationFeedbackTarget = sqliteTable(
+  "notification_feedback_target",
+  {
+    notificationId: text("notification_id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    tokenCiphertext: text("token_ciphertext").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("notification_feedback_target_user_idx").on(table.userId)],
+);
+
+/**
+ * A fact about a notification (`delivered` to one device, `opened` once) and,
+ * when its sender asked for callbacks, the outbox entry that reports it.
+ * `device_id` is empty for `opened`.
+ */
+export const notificationSignal = sqliteTable(
+  "notification_signal",
+  {
+    id: text("id").primaryKey(),
+    notificationId: text("notification_id").notNull(),
+    kind: text("kind").notNull(),
+    deviceId: text("device_id").notNull().default(""),
+    at: integer("at", { mode: "timestamp_ms" }).notNull(),
+    callbackStatus: text("callback_status"),
+    callbackAttempts: integer("callback_attempts").notNull().default(0),
+    callbackNextAttemptAt: integer("callback_next_attempt_at", { mode: "timestamp_ms" }),
+    callbackLastError: text("callback_last_error"),
+    callbackDeliveredAt: integer("callback_delivered_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    uniqueIndex("notification_signal_unique").on(table.notificationId, table.kind, table.deviceId),
+    index("notification_signal_callback_due_idx").on(
+      table.callbackStatus,
+      table.callbackNextAttemptAt,
+    ),
   ],
 );
 
@@ -656,6 +767,101 @@ export const oncallPreference = sqliteTable("oncall_preference", {
 });
 
 /**
+ * When each fallback channel fires for a person, in minutes without an
+ * acknowledgement. Null turns a channel off. No row means the defaults.
+ */
+export const oncallFallbackRule = sqliteTable("oncall_fallback_rule", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  emailAfterMinutes: integer("email_after_minutes"),
+  smsAfterMinutes: integer("sms_after_minutes"),
+  voiceAfterMinutes: integer("voice_after_minutes"),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+/**
+ * A person's phone for SMS and voice fallback. `e164` is set only after the
+ * person entered the one-time code sent to it; the pending columns hold a
+ * number still being verified.
+ */
+export const contactPhone = sqliteTable(
+  "contact_phone",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    e164: text("e164"),
+    verifiedAt: integer("verified_at", { mode: "timestamp_ms" }),
+    pendingE164: text("pending_e164"),
+    /** HMAC of the code, never the code. */
+    codeHash: text("code_hash"),
+    codeExpiresAt: integer("code_expires_at", { mode: "timestamp_ms" }),
+    codeAttempts: integer("code_attempts").notNull().default(0),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    // A number belongs to one account, so one person cannot receive another's pages.
+    uniqueIndex("contact_phone_e164_unique").on(table.e164).where(sql`${table.e164} is not null`),
+  ],
+);
+
+/** Each verification code sent, so Pagewell cannot be used to text arbitrary numbers. */
+export const contactCodeSend = sqliteTable(
+  "contact_code_send",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** SHA-256 of the number: counts sends per number without keeping it. */
+    numberHash: text("number_hash").notNull(),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("contact_code_send_user_idx").on(table.userId, table.sentAt),
+    index("contact_code_send_number_idx").on(table.numberHash, table.sentAt),
+  ],
+);
+
+/**
+ * One fallback message to one person on one channel for one page. The unique
+ * key is the guarantee that it is sent at most once. `pending` rows wait for
+ * `dueAt`; the worker claims one by moving it to `sending`.
+ */
+export const oncallPageFallback = sqliteTable(
+  "oncall_page_fallback",
+  {
+    id: text("id").primaryKey(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => oncallPage.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Page's team, kept for the per-team daily cap. */
+    teamId: text("team_id").notNull(),
+    /** `email`, `sms` or `voice`. */
+    channel: text("channel").notNull(),
+    /** `pending`, `sending`, `sent`, `failed`, `skipped` or `canceled`. */
+    status: text("status").notNull(),
+    dueAt: integer("due_at", { mode: "timestamp_ms" }).notNull(),
+    claimedAt: integer("claimed_at", { mode: "timestamp_ms" }),
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+    /** Short code for `failed` and `skipped`, such as `daily_cap`. */
+    reason: text("reason"),
+    providerMessageId: text("provider_message_id"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("oncall_page_fallback_unique").on(table.pageId, table.userId, table.channel),
+    index("oncall_page_fallback_due_idx").on(table.status, table.dueAt),
+    index("oncall_page_fallback_user_cap_idx").on(table.userId, table.channel, table.claimedAt),
+    index("oncall_page_fallback_team_cap_idx").on(table.teamId, table.channel, table.claimedAt),
+  ],
+);
+
+/**
  * One request received on a paging service's webhook URL and what it did.
  * Notifications are logged as `event` rows instead.
  */
@@ -695,6 +901,13 @@ export const appSigningKey = sqliteTable("app_signing_key", {
   privateJwkCiphertext: text("private_jwk_ciphertext").notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   retiredAt: integer("retired_at", { mode: "timestamp_ms" }),
+});
+
+/** Server keys that must outlive a root secret rotation, encrypted under the root key ring. */
+export const serverSecret = sqliteTable("server_secret", {
+  name: text("name").primaryKey(),
+  ciphertext: text("ciphertext").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
 export const deviceAuthorizationRequest = sqliteTable(
@@ -1336,6 +1549,14 @@ export const alarm = sqliteTable(
     snoozedUntil: integer("snoozed_until", { mode: "timestamp_ms" }),
     dismissedAt: integer("dismissed_at", { mode: "timestamp_ms" }),
     canceledAt: integer("canceled_at", { mode: "timestamp_ms" }),
+    /** Latest ring: `sending`, `accepted`, `retrying` (no device accepted it yet), or `failed`; null before the first ring. */
+    lastRingStatus: text("last_ring_status"),
+    /** Devices whose push service accepted the latest ring. */
+    lastRingAccepted: integer("last_ring_accepted").notNull().default(0),
+    /** Why the latest ring reached no device: `no_devices` or `push_failed`. */
+    lastRingReason: text("last_ring_reason"),
+    /** Send attempts for the ring in progress; reset when a ring is settled. */
+    ringAttempts: integer("ring_attempts").notNull().default(0),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
@@ -1343,5 +1564,235 @@ export const alarm = sqliteTable(
     index("alarm_due_idx").on(table.status, table.nextRingAt),
     index("alarm_user_status_fire_idx").on(table.userId, table.status, table.fireAt),
     index("alarm_user_key_idx").on(table.userId, table.key),
+  ],
+);
+
+/**
+ * One row the server rewrites every minute. Its age proves the database takes
+ * writes, and in a restored replica it shows how far behind the backup is.
+ */
+export const healthHeartbeat = sqliteTable("health_heartbeat", {
+  id: text("id").primaryKey(),
+  beatAt: integer("beat_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+/**
+ * A person's own noise controls for ordinary notifications (snooze, quiet
+ * hours). Rows are created on first change; no row means no controls. Mutes
+ * and digests live in their own tables because there are many per person.
+ */
+export const quietPreference = sqliteTable("quiet_preference", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** Ordinary pushes are held until this time; null or past means not snoozed. */
+  snoozedUntil: integer("snoozed_until", { mode: "timestamp_ms" }),
+  /** `HH:MM` local to `quietTimezone`; all three are set together or all null. */
+  quietStart: text("quiet_start"),
+  quietEnd: text("quiet_end"),
+  quietTimezone: text("quiet_timezone"),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+/** Mutes one service or one project, forever (`until` null) or until a time. */
+export const quietMute = sqliteTable(
+  "quiet_mute",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** `service` or `project`. */
+    kind: text("kind").notNull(),
+    targetId: text("target_id").notNull(),
+    until: integer("until", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [uniqueIndex("quiet_mute_target_unique").on(table.userId, table.kind, table.targetId)],
+);
+
+/** At most one push per `intervalMinutes` for one service; later ones are held. */
+export const quietDigest = sqliteTable(
+  "quiet_digest",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    serviceId: text("service_id")
+      .notNull()
+      .references(() => service.id, { onDelete: "cascade" }),
+    intervalMinutes: integer("interval_minutes").notNull(),
+    /** Closes the open window; the first push after it delivers and opens the next. */
+    windowEndsAt: integer("window_ends_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [uniqueIndex("quiet_digest_service_unique").on(table.userId, table.serviceId)],
+);
+
+/**
+ * Notifications whose push the recipient's quiet controls changed. The
+ * notification itself is stored in `event` or `agent_notification` and is in
+ * the inbox either way. `muted` rows only record why nothing was pushed;
+ * `snooze` and `digest` rows are the queue the summary worker drains.
+ */
+export const quietHeld = sqliteTable(
+  "quiet_held",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** `muted`, `snooze` or `digest`. */
+    reason: text("reason").notNull(),
+    /** `event` or `agent_notification`. */
+    notificationKind: text("notification_kind").notNull(),
+    notificationId: text("notification_id").notNull(),
+    /** The webhook service; null for agent notifications. */
+    serviceId: text("service_id"),
+    /** Sender name shown in the summary. */
+    sourceName: text("source_name").notNull(),
+    /** When the summary is due; null for `muted`. */
+    releaseAt: integer("release_at", { mode: "timestamp_ms" }),
+    /** Set by the worker that won the claim; the row is deleted once sent. */
+    claimedAt: integer("claimed_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("quiet_held_notification_unique").on(table.notificationKind, table.notificationId),
+    index("quiet_held_due_idx").on(table.releaseAt, table.claimedAt),
+    index("quiet_held_user_idx").on(table.userId, table.reason),
+  ],
+);
+
+/**
+ * Dead man's switch: a job pings a secret URL, and Pagewell alerts when the
+ * pings stop. Every timer here is an instant read by the heartbeat worker, so
+ * state survives restarts; the ping handler is one conditional UPDATE.
+ */
+export const heartbeat = sqliteTable(
+  "heartbeat",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Lower-cased name: unique per user. */
+    normalizedName: text("normalized_name").notNull(),
+    /** SHA-256 hex digest of the ping token. The plaintext token is never stored. */
+    tokenHash: text("token_hash").notNull().unique(),
+    periodSeconds: integer("period_seconds").notNull(),
+    graceSeconds: integer("grace_seconds").notNull(),
+    /** On-call group paged instead of notifying the owner; null after the group is deleted. */
+    oncallGroupId: text("oncall_group_id").references((): AnySQLiteColumn => oncallGroup.id, {
+      onDelete: "set null",
+    }),
+    urgency: text("urgency"),
+    alertIfNeverPinged: integer("alert_if_never_pinged", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    paused: integer("paused", { mode: "boolean" }).notNull().default(false),
+    lastPingAt: integer("last_ping_at", { mode: "timestamp_ms" }),
+    /** `ok` or `fail`. */
+    lastPingStatus: text("last_ping_status"),
+    lastPingMessage: text("last_ping_message"),
+    pingCount: integer("ping_count").notNull().default(0),
+    /** Last ping plus period and grace; null until the first ping unless alerting on a missing first one. */
+    deadlineAt: integer("deadline_at", { mode: "timestamp_ms" }),
+    /** Set while an incident is open (overdue or a failure ping). */
+    downSince: integer("down_since", { mode: "timestamp_ms" }),
+    /** When the worker sends the next alert of the open incident; null once the schedule is spent. */
+    nextAlertAt: integer("next_alert_at", { mode: "timestamp_ms" }),
+    alertCount: integer("alert_count").notNull().default(0),
+    lastAlertAt: integer("last_alert_at", { mode: "timestamp_ms" }),
+    /** A ping arrived during an incident; the worker sends the recovery and clears the incident. */
+    recoveredAt: integer("recovered_at", { mode: "timestamp_ms" }),
+    /** Start of the rolling minute that `windowCount` counts pings in. */
+    windowStartedAt: integer("window_started_at", { mode: "timestamp_ms" }),
+    windowCount: integer("window_count").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("heartbeat_user_name_unique").on(table.userId, table.normalizedName),
+    index("heartbeat_deadline_idx").on(table.deadlineAt),
+    index("heartbeat_next_alert_idx").on(table.nextAlertAt),
+    index("heartbeat_recovered_idx").on(table.recoveredAt),
+  ],
+);
+
+/** A plain notification sent later, once or on a recurrence, as the token that scheduled it. */
+export const scheduledSend = sqliteTable(
+  "scheduled_send",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Token the send goes out as; revoking it fails the schedule. */
+    tokenId: text("token_id")
+      .notNull()
+      .references(() => apiToken.id, { onDelete: "cascade" }),
+    /** Optional idempotent upsert key scoped to the user's scheduled sends. */
+    key: text("key"),
+    /** The notification fields, as `agentNotificationCreateSchema` accepts them. */
+    payload: text("payload", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    sendAt: integer("send_at", { mode: "timestamp_ms" }).notNull(),
+    /** The slot the worker delivers next; null once terminal. */
+    nextRunAt: integer("next_run_at", { mode: "timestamp_ms" }),
+    recurrence: text("recurrence", { mode: "json" }).$type<Record<string, unknown>>(),
+    endsAt: integer("ends_at", { mode: "timestamp_ms" }),
+    maxRuns: integer("max_runs"),
+    runCount: integer("run_count").notNull().default(0),
+    /** `scheduled`, `completed`, `canceled`, or `failed`. */
+    status: text("status").notNull().default("scheduled"),
+    /** A worker holds the due slot until then; a crashed delivery is retried afterwards. */
+    leaseUntil: integer("lease_until", { mode: "timestamp_ms" }),
+    attempts: integer("attempts").notNull().default(0),
+    lastRunAt: integer("last_run_at", { mode: "timestamp_ms" }),
+    lastNotificationId: text("last_notification_id"),
+    lastError: text("last_error"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("scheduled_send_due_idx").on(table.status, table.nextRunAt),
+    index("scheduled_send_user_status_idx").on(table.userId, table.status),
+    index("scheduled_send_user_key_idx").on(table.userId, table.key),
+  ],
+);
+
+/**
+ * One push message to one Expo token: its retry state while the push service
+ * is unreachable, then its Expo ticket until the receipt settles it. A ticket
+ * id means Expo accepted the message. `message` is kept only while a retry may
+ * still resend it, because it can carry a lock-screen credential.
+ */
+export const pushDelivery = sqliteTable(
+  "push_delivery",
+  {
+    id: text("id").primaryKey(),
+    token: text("token").notNull(),
+    message: text("message", { mode: "json" }).$type<Record<string, unknown>>(),
+    /** What the push is about, read from its data: `event`, `alarm`, `page`, `interaction`, a command name, ... */
+    sourceKind: text("source_kind"),
+    sourceId: text("source_id"),
+    /** `sending`, `retrying`, `accepted`, `delivered`, `failed`, or `unknown` (no receipt within a day). */
+    status: text("status").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    /** Lease end while `sending`, next send while `retrying`, next receipt check while `accepted`. */
+    nextAttemptAt: integer("next_attempt_at", { mode: "timestamp_ms" }),
+    ticketId: text("ticket_id"),
+    error: text("error"),
+    /** The message's TTL: no retry after it. */
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("push_delivery_due_idx").on(table.status, table.nextAttemptAt),
+    index("push_delivery_source_idx").on(table.sourceKind, table.sourceId),
+    index("push_delivery_created_idx").on(table.createdAt),
   ],
 );

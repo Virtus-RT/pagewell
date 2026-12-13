@@ -1,4 +1,4 @@
-import type { DeviceDto, EventDto } from "@pagewell/contracts";
+import { type DeviceDto, type EventDto, quietHeldStatusLabel } from "@pagewell/contracts";
 import { CopyField, type Tone, StatusDot as UiStatusDot } from "../ui";
 
 /** Pieces shared by the dashboard's Overview and its other tabs. */
@@ -86,6 +86,8 @@ export function activityLabel(activityEvent: EventDto, since: number | null = nu
       : "No iPhone was signed in";
   }
   if (activityEvent.status === "processing") return "Processing";
+  const held = quietHeldStatusLabel(activityEvent.status);
+  if (held) return held;
   return "Failed";
 }
 

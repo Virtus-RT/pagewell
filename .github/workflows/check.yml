@@ -1,0 +1,58 @@
+name: Check
+
+# Typecheck, lint, test (which includes the additive-migration check in
+# apps/website/src/server/db/migrations-additive.test.ts) and build. Runs on
+# every pull request and push to main, and is the gate the release workflows
+# call before they ship anything.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, lint, test, build
+    # CI_RUNNER may name a Jog label; unset, jobs stay on GitHub-hosted Linux.
+    # A pull request from a fork runs code nobody here wrote, so it never gets
+    # an org runner, whatever CI_RUNNER says.
+    runs-on: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork) && contains(fromJSON('["jog-16vcpu","jog-8vcpu","jog-max-8vcpu"]'), vars.CI_RUNNER) && vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    # A new push to a pull request cancels its older run; every other run
+    # (pushes to main, release gates) gets a group of its own.
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && format('check-{0}', github.ref) || format('check-{0}', github.run_id) }}
+      cancel-in-progress: true
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build

@@ -1,6 +1,11 @@
 name: Production Update
 
+# Nightly release: main reaches production every night with no human step,
+# after the Check workflow passes. A night with no new commit on main deploys
+# nothing (the image for that sha already exists).
 on:
+  schedule:
+    - cron: "17 4 * * *"
   workflow_dispatch:
     inputs:
       reason:
@@ -16,9 +21,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    name: Check
+    uses: ./.github/workflows/check.yml
+
   update:
-    name: Verify and update website
-    # Native arm64 build for the t4g host (free for public repositories).
+    name: Update website
+    needs: checks
+    # Native arm64 build for the t4g host (free for public repositories). Not on
+    # CI_RUNNER: the Jog labels are x86_64.
     runs-on: ubuntu-24.04-arm
     environment: production
     timeout-minutes: 30
@@ -32,33 +43,27 @@ jobs:
       - name: Check out source
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-        with:
-          # Version and integrity hash come from packageManager in package.json.
-          run_install: false
-
+      # For the notify action; the image builds its own Node toolchain.
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Verify monorepo
-        run: |
-          pnpm typecheck
-          pnpm test
-          pnpm lint
-          pnpm build
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+
+      # Optional: without the secret the deploy still runs and only the
+      # notification is skipped.
+      - name: Read the notify webhook from Secrets Manager
+        continue-on-error: true
+        run: |
+          url=$(aws secretsmanager get-secret-value --secret-id pagewell/ci/notify-webhook-url \
+            --query SecretString --output text)
+          echo "::add-mask::$url"
+          echo "PAGEWELL_WEBHOOK_URL=$url" >> "$GITHUB_ENV"
 
       - name: Log in to Amazon ECR
         id: ecr
@@ -70,9 +75,15 @@ jobs:
           REPOSITORY: ${{ steps.ecr.outputs.registry }}/pagewell
         run: |
           # Tags are immutable in ECR, so a re-run for an already pushed commit
-          # deploys that image instead of rebuilding.
+          # deploys that image instead of rebuilding. The nightly run treats an
+          # existing image as already released and stops.
           if aws ecr describe-images --repository-name pagewell \
             --image-ids "imageTag=$GITHUB_SHA" >/dev/null 2>&1; then
+            if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+              echo "$REPOSITORY:$GITHUB_SHA was already built; nothing new to release"
+              echo "deploy=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             echo "$REPOSITORY:$GITHUB_SHA already exists; not rebuilding"
           else
             docker build --platform linux/arm64 --provenance=false \
@@ -87,6 +98,7 @@ jobs:
       # with the CDK stack, not from here. Only the status is printed: the
       # command output stays in SSM for operators.
       - name: Deploy on the instance
+        if: steps.image.outputs.deploy != 'false'
         env:
           INSTANCE_ID: ${{ vars.PAGEWELL_INSTANCE_ID }}
           IMAGE_URI: ${{ steps.image.outputs.uri }}
@@ -129,9 +141,12 @@ jobs:
           fi
 
       - name: Verify public deployment
+        if: steps.image.outputs.deploy != 'false'
         run: |
           curl --fail --show-error --silent --retry 12 --retry-all-errors \
             https://pagewell.xyz/api/health >/dev/null
+          curl --fail --show-error --silent --retry 6 --retry-all-errors \
+            https://pagewell.xyz/api/health/deep >/dev/null
           curl --fail --show-error --silent https://pagewell.xyz/ \
             | grep --fixed-strings 'https://pagewell.xyz/ogimage.png' >/dev/null
           # Pagewell is free; old pricing links land on the home page.
@@ -145,11 +160,11 @@ jobs:
             https://pagewell.xyz/seo-smoke-test-missing)" = "404"
 
       - name: Notify Pagewell
-        if: always()
+        if: always() && steps.image.outputs.deploy != 'false'
         uses: ./.github/actions/notify
         with:
-          enabled: ${{ vars.PAGEWELL_ENABLED != 'false' }}
-          webhook-url: ${{ secrets.PAGEWELL_WEBHOOK_URL }}
+          enabled: ${{ vars.PAGEWELL_ENABLED != 'false' && env.PAGEWELL_WEBHOOK_URL != '' }}
+          webhook-url: ${{ env.PAGEWELL_WEBHOOK_URL }}
           title: "Pagewell Deploy (${{ job.status }})"
           body: "Commit `${{ github.sha }}` on `${{ github.ref_name }}` finished with status **${{ job.status }}**."
           project: pagewell

@@ -5,6 +5,7 @@ import android.os.Parcel
 import android.os.Parcelable
 import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.RemoteMessage
+import expo.modules.notifications.notifications.RemoteMessageSerializer
 import expo.modules.notifications.notifications.interfaces.INotificationContent
 import expo.modules.notifications.notifications.model.NotificationRequest
 import expo.modules.notifications.notifications.model.triggers.FirebaseNotificationTrigger
@@ -24,7 +25,8 @@ import xyz.pagewell.liveupdates.PagewellLiveUpdates
  *
  * - page and alarm alerts get a stable identifier (`pagewell-page-<id>` /
  *   `pagewell-alarm-<id>`), so a repeat replaces the previous tray entry the
- *   way iOS's collapse ID does;
+ *   way iOS's collapse ID does; a notification with a sender `key` does the
+ *   same under the server's `updateId`;
  * - every notification gets the channel that matches its category (see
  *   PagewellChannels), which is where importance, the alarm sound and DND
  *   bypass live;
@@ -56,8 +58,11 @@ class PagewellFirebaseMessagingService : ExpoFirebaseMessagingService() {
             !data["title"].isNullOrEmpty() ||
             !data["message"].isNullOrEmpty()
         if (command != null && !hasVisibleAlert) {
-          // Silent withdrawal / clear commands should dismiss any matching tray
-          // entry without posting a blank notification on Android.
+          // Silent commands skip super, which would post a blank notification
+          // while the app is in the foreground. The JS task in
+          // notification-withdrawals.ts still has to run: `notification.withdraw`
+          // and `interaction.closed` match tray entries by their data, because
+          // those entries are tagged with the FCM message ID.
           val manager = NotificationManagerCompat.from(context)
           when (command) {
             "page.claimed" ->
@@ -70,6 +75,10 @@ class PagewellFirebaseMessagingService : ExpoFirebaseMessagingService() {
               }
           }
           PagewellLiveUpdates.refreshWidgets(context)
+          FirebaseMessagingDelegate.runTaskManagerTasks(
+            context.applicationContext,
+            RemoteMessageSerializer.toBundle(remoteMessage)
+          )
           return
         }
         super.onMessageReceived(remoteMessage)
@@ -83,10 +92,12 @@ class PagewellFirebaseMessagingService : ExpoFirebaseMessagingService() {
         val data = notificationTrigger.remoteMessage.data
         // Expo's identifier is the message ID (unique per push), so repeat
         // rings of one page or alarm stacked in the tray. A stable ID makes
-        // the new alert replace the old one, like iOS's collapse ID.
+        // the new alert replace the old one, like iOS's collapse ID. A sender
+        // `key` works the same way: the server sends one `updateId` per key.
         val stableIdentifier =
           PagewellChannels.payloadValue(data, "pageId")?.let { "pagewell-page-$it" }
             ?: PagewellChannels.payloadValue(data, "alarmId")?.let { "pagewell-alarm-$it" }
+            ?: PagewellChannels.payloadValue(data, "updateId")
             ?: identifier
         val channel = PagewellChannels.channelFor(context, data)
         return NotificationRequest(

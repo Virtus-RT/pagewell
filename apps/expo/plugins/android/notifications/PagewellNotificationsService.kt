@@ -8,6 +8,7 @@ import expo.modules.notifications.notifications.model.Notification
 import expo.modules.notifications.notifications.model.NotificationBehaviorRecord
 import expo.modules.notifications.service.NotificationsService
 import expo.modules.notifications.service.delegates.ExpoPresentationDelegate
+import expo.modules.notifications.service.interfaces.HandlingDelegate
 import expo.modules.notifications.service.interfaces.PresentationDelegate
 import org.json.JSONObject
 import xyz.pagewell.liveupdates.PagewellLiveUpdates
@@ -18,11 +19,15 @@ import xyz.pagewell.liveupdates.PagewellLiveUpdates
  * Expo finds its receiver by intent action, so the manifest swaps the stock
  * `NotificationsService` for this subclass (see with-android-notifications)
  * and every presented notification, remote or local, goes through
- * PagewellPresentationDelegate. Everything else is inherited.
+ * PagewellPresentationDelegate, and every action response through
+ * PagewellHandlingDelegate. Everything else is inherited.
  */
 class PagewellNotificationsService : NotificationsService() {
   override fun getPresentationDelegate(context: Context): PresentationDelegate =
     PagewellPresentationDelegate(context)
+
+  override fun getHandlingDelegate(context: Context): HandlingDelegate =
+    PagewellHandlingDelegate(context)
 }
 
 /**
@@ -35,7 +40,9 @@ class PagewellNotificationsService : NotificationsService() {
  *   closest Android analog of a Critical Alert;
  * - messages, asks and interactions that name a conversation and sender
  *   become `MessagingStyle` conversation notifications (PagewellConversations),
- *   iOS's `INSendMessageIntent` communication notifications.
+ *   iOS's `INSendMessageIntent` communication notifications;
+ * - a notification with a sender picture (`pictureUrl`) shows it as a big
+ *   picture instead (PagewellPictures), like the iOS attachment.
  *
  * Any failure keeps expo's notification unchanged.
  */
@@ -78,7 +85,12 @@ class PagewellPresentationDelegate(context: Context) : ExpoPresentationDelegate(
     return when {
       fullScreen -> PagewellAlerts.withFullScreenIntent(context, request.identifier, data, built)
       PagewellChannels.isPage(channel) || PagewellChannels.isAlarm(channel) -> built
-      else -> PagewellConversations.decorate(context, data, built)
+      // A notification has one style: with a sender picture it is shown as a big
+      // picture (and not as a conversation); without one, or if it can't be
+      // fetched, it stays a conversation notification.
+      else ->
+        PagewellPictures.withBigPicture(context, data, built)
+          ?: PagewellConversations.decorate(context, data, built)
     }
   }
 

@@ -1,6 +1,8 @@
 import {
   ALARM_LIST_FILTERS,
   ALARM_REPEAT_MINUTES,
+  ALARM_RING_REASONS,
+  ALARM_RING_STATUSES,
   ALARM_STATUSES,
   ALARM_URGENCIES,
   API_TOKEN_SCOPES,
@@ -20,9 +22,14 @@ import {
   askCreateSchema,
   askWithdrawSchema,
   CRITICAL_ALERT_STATES,
+  FALLBACK_CHANNELS,
+  FALLBACK_OUTCOMES,
   FEEDBACK_LIMIT_PER_DAY,
   FEEDBACK_LIMIT_PER_HOUR,
   feedbackCreateSchema,
+  HEARTBEAT_STATUSES,
+  heartbeatCreateSchema,
+  heartbeatUpdateSchema,
   INBOUND_FORMATS,
   INBOX_ACTIVITY_KINDS,
   INBOX_PAGE_MAX_LIMIT,
@@ -48,8 +55,16 @@ import {
   oncallPageResolveSchema,
   oncallSettingsUpdateSchema,
   PAGEWELL_PAGE_SOUNDS,
+  QUIET_MUTE_KINDS,
+  QUIET_PUSH_OUTCOMES,
+  quietSettingsUpdateSchema,
+  SCHEDULED_SEND_LIST_FILTERS,
+  SCHEDULED_SEND_STATUSES,
   SERVICE_RECEIVED_ACTIONS,
   SERVICE_RECEIVED_OUTCOMES,
+  scheduledSendCreateSchema,
+  scheduledSendUpdateSchema,
+  scheduleRecurrenceSchema,
   serviceCreateSchema,
   serviceUpdateSchema,
   TEAM_ROLES,
@@ -169,6 +184,11 @@ const schemas: Record<string, JsonSchema> = {
       anyOf: [ref("ServiceReceived"), { type: "null" }],
       description: "The latest request received on the webhook URL; null when none.",
     },
+    feedbackCallbackUrl: {
+      ...nullableStr,
+      description:
+        "Where the delivered and opened signals of this service's plain notifications are POSTed by default; the callback token is never returned.",
+    },
   }),
   ServiceOncallGroup: object({ id: str, name: str, teamId: str, teamName: str }),
   ServiceReceived: object({
@@ -238,8 +258,10 @@ const schemas: Record<string, JsonSchema> = {
       summary: nullableStr,
       bodyFormat: { enum: ["text", "markdown"] },
       appId: str,
+      key: str,
+      pictureUrl: str,
     },
-    ["projectId", "summary", "bodyFormat", "appId"],
+    ["projectId", "summary", "bodyFormat", "appId", "key", "pictureUrl"],
   ),
   AgentNotificationCreated: object(
     {
@@ -247,9 +269,42 @@ const schemas: Record<string, JsonSchema> = {
       accepted: int,
       idempotent: bool,
       message: str,
+      quiet: {
+        enum: [...QUIET_PUSH_OUTCOMES],
+        description:
+          "Present when the recipient's quiet settings changed the push: `muted`, `snoozed` and `digest` mean no push now (`accepted` is 0), `quiet_hours` means it arrived without sound or banner. The notification is in their inbox either way.",
+      },
+    },
+    ["idempotent", "message", "quiet"],
+  ),
+  TeamNotificationCreated: object(
+    {
+      id: str,
+      team: object({ id: str, name: str }),
+      reached: { ...int, description: "Members whose inbox received it." },
+      accepted: { ...int, description: "Pushes Expo accepted for their devices." },
+      idempotent: bool,
+      message: str,
     },
     ["idempotent", "message"],
   ),
+  NotificationDelivery: object({
+    delivery: object({
+      id: str,
+      state: {
+        enum: ["not_accepted", "accepted", "delivered", "opened"],
+        description:
+          "How far it got: Expo accepted the push, a device reported receiving it, or its recipient opened it in the app.",
+      },
+      acceptedAt: dateTime,
+      acceptedCount: int,
+      deliveredCount: int,
+      firstDeliveredAt: nullableDateTime,
+      lastDeliveredAt: nullableDateTime,
+      openedAt: nullableDateTime,
+      callback: { ...bool, description: "Whether a callback was configured for it." },
+    }),
+  }),
   AgentNotificationWithdrawn: object({
     ok: { const: true },
     notificationId: str,
@@ -498,7 +553,9 @@ const schemas: Record<string, JsonSchema> = {
   InboxNotificationDetail: {
     allOf: [
       ref("InboxNotificationSummary"),
-      object({ body: str, summary: nullableStr, status: nullableStr }),
+      object({ body: str, summary: nullableStr, status: nullableStr, pictureUrl: str }, [
+        "pictureUrl",
+      ]),
     ],
   },
   ReadMark: object({ ok: { const: true }, readAt: nullableDateTime, idempotent: bool }, [
@@ -652,22 +709,40 @@ const schemas: Record<string, JsonSchema> = {
     dedupKey: nullableStr,
     repeatCount: int,
     notified: arrayOf(ref("OncallPerson")),
+    reached: {
+      ...int,
+      description:
+        "People whose phones accepted at least one alert for this page; `0` means nobody was reached.",
+    },
     ringing: {
       ...arrayOf(object({ person: ref("OncallPerson"), ringCount: int, nextRingAt: dateTime })),
       description: "People still being re-alerted; empty once acknowledged or resolved.",
     },
     timeline: {
       ...arrayOf(
-        object({
-          at: dateTime,
-          kind: { enum: [...ONCALL_PAGE_EVENT_KINDS] },
-          level: { type: ["integer", "null"] },
-          loop: { type: ["integer", "null"] },
-          people: arrayOf(ref("OncallPerson")),
-          escalatedBy: { anyOf: [ref("OncallPerson"), { type: "null" }] },
-        }),
+        object(
+          {
+            at: dateTime,
+            kind: { enum: [...ONCALL_PAGE_EVENT_KINDS] },
+            level: { type: ["integer", "null"] },
+            loop: { type: ["integer", "null"] },
+            people: arrayOf(ref("OncallPerson")),
+            escalatedBy: { anyOf: [ref("OncallPerson"), { type: "null" }] },
+            fallback: {
+              ...object({
+                channel: { enum: [...FALLBACK_CHANNELS] },
+                outcome: { enum: [...FALLBACK_OUTCOMES] },
+                reason: nullableStr,
+              }),
+              description:
+                "On `fallback` entries: the email, SMS or call tried after the push went unanswered, and whether it was sent.",
+            },
+          },
+          ["fallback"],
+        ),
       ),
-      description: "Who was paged at each level and when, and who claimed or resolved it.",
+      description:
+        "Who was paged at each level and when, who claimed or resolved it, and the fallback messages tried.",
     },
     escalationStep: int,
     nextEscalationAt: nullableDateTime,
@@ -709,11 +784,85 @@ const schemas: Record<string, JsonSchema> = {
       }),
     ),
   }),
-  OncallPageCreated: object({
-    page: ref("OncallPage"),
-    deduplicated: bool,
-    accepted: int,
+  QuietSettings: object({
+    snoozedUntil: nullableDateTime,
+    quietHours: {
+      anyOf: [
+        object({
+          start: {
+            ...str,
+            description: "`HH:MM` local to `timezone`; the window may cross midnight.",
+          },
+          end: str,
+          timezone: { ...str, description: "IANA time zone; daylight saving is followed." },
+        }),
+        { type: "null" },
+      ],
+    },
+    mutes: arrayOf(
+      object({
+        id: str,
+        kind: { enum: [...QUIET_MUTE_KINDS] },
+        targetId: str,
+        name: nullableStr,
+        until: nullableDateTime,
+        createdAt: dateTime,
+      }),
+    ),
+    digests: arrayOf(object({ serviceId: str, serviceTitle: nullableStr, intervalMinutes: int })),
   }),
+  OncallFallback: object({
+    rule: {
+      ...object({
+        email: { type: ["integer", "null"] },
+        sms: { type: ["integer", "null"] },
+        voice: { type: ["integer", "null"] },
+      }),
+      description:
+        "Minutes without an acknowledgement before each channel fires; null turns it off.",
+    },
+    ruleIsDefault: bool,
+    serverChannels: {
+      ...object({ email: bool, sms: bool, voice: bool }),
+      description: "Channels this server can send.",
+    },
+    email: object({ address: str }),
+    phone: object({
+      status: { enum: ["none", "pending", "verified"] },
+      masked: {
+        ...nullableStr,
+        description: "Always null for agents: the number is the person's own.",
+      },
+      codeExpiresAt: nullableDateTime,
+    }),
+    active: {
+      ...arrayOf({ enum: [...FALLBACK_CHANNELS] }),
+      description:
+        "Channels that will fire: on in the rule, sendable here, and with a verified contact.",
+    },
+  }),
+  OncallFallbackCoverage: object({
+    members: arrayOf(
+      object({
+        person: ref("OncallPerson"),
+        active: arrayOf({ enum: [...FALLBACK_CHANNELS] }),
+        phoneVerified: bool,
+      }),
+    ),
+  }),
+  OncallPageCreated: object(
+    {
+      page: ref("OncallPage"),
+      deduplicated: bool,
+      accepted: int,
+      message: {
+        ...str,
+        description:
+          "Set when no phone accepted the page: nobody was reached, and what happens next.",
+      },
+    },
+    ["message"],
+  ),
   Billing: object({
     configured: bool,
     plan: { enum: ["free", "pro"] },
@@ -752,12 +901,77 @@ const schemas: Record<string, JsonSchema> = {
     canceledAt: nullableDateTime,
     createdAt: dateTime,
     updatedAt: dateTime,
+    lastRing: {
+      anyOf: [ref("AlarmRingOutcome"), { type: "null" }],
+      description:
+        "How the most recent ring went; null before the first ring. `failed` means no phone accepted it, so the alarm did not ring.",
+    },
+  }),
+  AlarmRingOutcome: object({
+    status: { type: "string", enum: [...ALARM_RING_STATUSES] },
+    accepted: int,
+    reason: { anyOf: [{ type: "string", enum: [...ALARM_RING_REASONS] }, { type: "null" }] },
   }),
   AlarmCreateResult: object({
     alarm: ref("Alarm"),
     upserted: bool,
     deviceCount: int,
     criticalAlertsAuthorizedCount: int,
+  }),
+  Heartbeat: object({
+    id: str,
+    name: str,
+    periodSeconds: int,
+    graceSeconds: int,
+    oncallGroupId: nullableStr,
+    urgency: { anyOf: [{ enum: [...ONCALL_PAGE_URGENCIES] }, { type: "null" }] },
+    alertIfNeverPinged: bool,
+    status: { type: "string", enum: [...HEARTBEAT_STATUSES] },
+    lastPingAt: nullableDateTime,
+    lastPingStatus: { anyOf: [{ enum: ["ok", "fail"] }, { type: "null" }] },
+    lastPingMessage: nullableStr,
+    pingCount: int,
+    deadlineAt: nullableDateTime,
+    downSince: nullableDateTime,
+    alertCount: int,
+    lastAlertAt: nullableDateTime,
+    createdAt: dateTime,
+    updatedAt: dateTime,
+  }),
+  HeartbeatSecretResult: object({
+    heartbeat: ref("Heartbeat"),
+    pingUrl: str,
+    failUrl: str,
+  }),
+  ScheduleRecurrence: requestSchema(scheduleRecurrenceSchema),
+  ScheduledSend: object({
+    id: str,
+    key: nullableStr,
+    title: str,
+    body: str,
+    imageUrl: nullableStr,
+    url: nullableStr,
+    deviceIds: { anyOf: [arrayOf(str), { type: "null" }] },
+    project: nullableStr,
+    summary: nullableStr,
+    bodyFormat: { anyOf: [{ enum: ["text", "markdown"] }, { type: "null" }] },
+    appId: nullableStr,
+    sendAt: dateTime,
+    nextRunAt: nullableDateTime,
+    recurrence: { anyOf: [ref("ScheduleRecurrence"), { type: "null" }] },
+    endsAt: nullableDateTime,
+    maxRuns: { type: ["integer", "null"] },
+    runCount: int,
+    status: { type: "string", enum: [...SCHEDULED_SEND_STATUSES] },
+    lastRunAt: nullableDateTime,
+    lastNotificationId: nullableStr,
+    lastError: nullableStr,
+    createdAt: dateTime,
+    updatedAt: dateTime,
+  }),
+  ScheduledSendCreateResult: object({
+    scheduledSend: ref("ScheduledSend"),
+    upserted: bool,
   }),
 };
 
@@ -907,9 +1121,25 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       params: [idempotencyHeader],
       request: agentNotificationCreateSchema,
       status: 201,
-      response: { oneOf: [ref("AgentNotificationCreated"), ref("OncallPageCreated")] },
+      response: {
+        oneOf: [
+          ref("AgentNotificationCreated"),
+          ref("OncallPageCreated"),
+          ref("TeamNotificationCreated"),
+        ],
+      },
       description:
-        "With `oncall` (which also needs `oncall:write`), the push pages that on-call group instead (the token owner must be on its team) and returns the page; the Idempotency-Key becomes the page's dedup key. `deviceIds` targets specific iPhones; omit it to reach every active iPhone.",
+        "With `oncall` (which also needs `oncall:write`), the push pages that on-call group instead (the token owner must be on its team) and returns the page; the Idempotency-Key becomes the page's dedup key. With `recipient` (which also needs `teams:write`), it goes to one member of a team, or every other member, as a plain notification in their own inbox named for you and the team; you and the member must both be current members, and it takes no prompt, page, callback, device, app or project. `callback` (HTTPS) receives `notification.delivered` and `notification.opened` POSTs with your token as the bearer; poll `GET /notifications/{id}/delivery` instead or as well. `deviceIds` targets specific iPhones; omit it to reach every active iPhone.",
+    },
+  },
+  "/notifications/{id}/delivery": {
+    get: {
+      summary: "How far a notification got: accepted, delivered or opened",
+      scopes: ["events:read"],
+      params: [idParam()],
+      response: ref("NotificationDelivery"),
+      description:
+        "For a notification you sent to your own devices: an `evt_…` from a webhook or an `anot_…` from `POST /notifications`. `delivered` needs a device receipt and `opened` needs the recipient to open it in the Pagewell app; tapping a notification that opens a link does not count. 404 for anything you did not send, including copies sent to teammates.",
     },
   },
   "/notifications/{id}/withdraw": {
@@ -1318,6 +1548,41 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       response: wrap("settings", ref("OncallSettings")),
     },
   },
+  "/quiet": {
+    get: {
+      summary: "Your mutes, snooze, quiet hours and digests for ordinary notifications",
+      scopes: ["quiet:read"],
+      response: wrap("settings", ref("QuietSettings")),
+      description:
+        "Quiet settings change only ordinary notifications, and only their push: the notification is still stored and in the inbox. On-call pages, alarms and prompts that wait for an answer (approvals, yes/no, replies, asks) are never muted, snoozed, held or softened.",
+    },
+    patch: {
+      summary:
+        "Mute a service or project, snooze, set quiet hours, or limit a service to one push per interval",
+      scopes: ["quiet:write"],
+      request: quietSettingsUpdateSchema,
+      response: wrap("settings", ref("QuietSettings")),
+      description:
+        "Send any of `snooze` (`{minutes}` or `{until}`, up to 7 days, or null to end it), `quietHours` (`{start, end, timezone}` or null), `mute` (`{kind, targetId, until?}`), `unmute` (`{kind, targetId}`), `digest` (`{serviceId, intervalMinutes}`, or null to turn off). A snooze or digest ends with one summary push saying how many notifications arrived and from which services. A sender's response carries `quiet` when its push was muted, held or softened.",
+    },
+  },
+  "/oncall/fallback": {
+    get: {
+      summary:
+        "How you are reached when a page's push goes unanswered: your fallback rule and whether your phone is verified (read only; a person edits it in the app or dashboard)",
+      scopes: ["oncall:read"],
+      response: wrap("fallback", ref("OncallFallback")),
+    },
+  },
+  "/teams/{id}/oncall-fallback": {
+    get: {
+      summary:
+        "Which team members can be reached by email, SMS or call when a push goes unanswered, never the numbers (admin or owner)",
+      scopes: ["oncall:read"],
+      params: [idParam()],
+      response: ref("OncallFallbackCoverage"),
+    },
+  },
   "/oncall/{groupId}": {
     get: {
       summary: "An on-call group",
@@ -1501,6 +1766,104 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       response: wrap("alarm", ref("Alarm")),
       description:
         "Cancels a future (`scheduled` or `snoozed`) alarm. Returns `409` if the alarm is already `ringing` or terminal: only the user can dismiss or snooze a ringing alarm.",
+    },
+  },
+  "/heartbeats": {
+    get: {
+      summary: "List heartbeats (dead man's switches) for this account",
+      scopes: ["inbox:read"],
+      response: wrap("heartbeats", arrayOf(ref("Heartbeat"))),
+    },
+    post: {
+      summary: "Register a heartbeat and get its secret ping URL",
+      scopes: ["notifications:send"],
+      request: heartbeatCreateSchema,
+      status: 201,
+      response: ref("HeartbeatSecretResult"),
+      description:
+        "The job pings `pingUrl` (GET or POST, optional `?msg=` or POST body of up to 200 characters) each time it runs, and `failUrl` when it fails. Pagewell alerts once no ping arrives within `periodSeconds + graceSeconds`, repeats at 30 min, 2 h, 6 h and 24 h after the first alert, and sends a recovery when a ping returns. A failure ping alerts at once. A new heartbeat stays quiet until its first ping unless `alertIfNeverPinged` is true. Alerts notify the owner; `oncall` (needs `oncall:write`) pages that group instead, once, and resolves the page on recovery. `pingUrl` is a credential shown only on create and rotate; pings are limited to 12 a minute per heartbeat (`429`). Names are unique per account (`409`), up to 50 per account.",
+    },
+  },
+  "/heartbeats/{id}": {
+    get: {
+      summary: "Read one heartbeat",
+      scopes: ["inbox:read"],
+      params: [idParam()],
+      response: wrap("heartbeat", ref("Heartbeat")),
+    },
+    patch: {
+      summary: "Update, pause or resume a heartbeat",
+      scopes: ["services:write"],
+      params: [idParam()],
+      request: heartbeatUpdateSchema,
+      response: wrap("heartbeat", ref("Heartbeat")),
+      description:
+        "`paused: true` stops alerts and ignores pings (they answer `{ ok: true, paused: true }`); `paused: false` resumes with a fresh deadline of one period plus grace, so the pause never reads as a missed ping. Changing `periodSeconds` or `graceSeconds` moves the deadline from the last ping.",
+    },
+    delete: {
+      summary: "Delete a heartbeat",
+      scopes: ["services:write"],
+      params: [idParam()],
+      response: object({ deleted: bool }),
+      description: "Also resolves the heartbeat's open on-call page, if any.",
+    },
+  },
+  "/heartbeats/{id}/rotate": {
+    post: {
+      summary: "Replace a heartbeat's secret ping URL",
+      scopes: ["services:write"],
+      params: [idParam()],
+      response: ref("HeartbeatSecretResult"),
+      description:
+        "The old URL stops working at once. The new `pingUrl` is shown only in this response.",
+    },
+  },
+  "/scheduled-sends": {
+    get: {
+      summary: "List scheduled notifications for this account",
+      scopes: ["inbox:read"],
+      params: [
+        {
+          name: "status",
+          in: "query",
+          schema: { type: "string", enum: [...SCHEDULED_SEND_LIST_FILTERS] },
+        },
+        { name: "limit", in: "query", schema: { ...int, minimum: 1, maximum: 100 } },
+      ],
+      response: wrap("scheduledSends", arrayOf(ref("ScheduledSend"))),
+      description: "Filter by `status` (`upcoming` default, `history`, or `all`).",
+    },
+    post: {
+      summary: "Send a plain notification later, once or on a recurrence",
+      scopes: ["notifications:send"],
+      request: scheduledSendCreateSchema,
+      status: 201,
+      response: ref("ScheduledSendCreateResult"),
+      description:
+        "`sendAt` is the first send: an ISO-8601 datetime with a timezone offset, within 1 year and not in the past. `recurrence` is `{kind:'interval',everyMinutes}` (15 minutes to 30 days), `{kind:'daily',at:'HH:MM',timezone}` or `{kind:'weekly',at,timezone,days:['mon',…]}`; daily and weekly follow daylight saving in the IANA `timezone`. `endsAt` and `maxRuns` end the series. It sends as this token through the same path as `POST /notifications`, so it lands in the inbox like any other; revoking the token fails the schedule. A send due while the server was down is delivered once, then the series continues from the next slot after now. `key` upserts an upcoming schedule in place (`200`, `upserted: true`). Up to 100 upcoming schedules per account (`409`).",
+    },
+  },
+  "/scheduled-sends/{id}": {
+    get: {
+      summary: "Read one scheduled notification",
+      scopes: ["inbox:read"],
+      params: [idParam()],
+      response: wrap("scheduledSend", ref("ScheduledSend")),
+    },
+    patch: {
+      summary: "Update an upcoming scheduled notification",
+      scopes: ["notifications:send"],
+      params: [idParam()],
+      request: scheduledSendUpdateSchema,
+      response: wrap("scheduledSend", ref("ScheduledSend")),
+      description:
+        "Allowed while `status` is `scheduled` (`409` after that). Setting `sendAt` restarts the series from that time with `runCount` back at 0; `null` clears an optional field.",
+    },
+    delete: {
+      summary: "Cancel an upcoming scheduled notification",
+      scopes: ["notifications:send"],
+      params: [idParam()],
+      response: wrap("scheduledSend", ref("ScheduledSend")),
     },
   },
   "/billing": {

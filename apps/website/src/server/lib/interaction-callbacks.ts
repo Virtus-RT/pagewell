@@ -7,7 +7,7 @@ import { db } from "../db";
 import { interaction } from "../db/schema";
 import { decryptCallbackToken } from "./token";
 
-const RETRY_DELAYS_MS = [0, 30_000, 120_000, 600_000, 3_600_000] as const;
+export const RETRY_DELAYS_MS = [0, 30_000, 120_000, 600_000, 3_600_000] as const;
 let running: Promise<void> | null = null;
 
 /**
@@ -52,7 +52,7 @@ for (const [network, prefix] of [
   blockedIpv6.addSubnet(network, prefix, "ipv6");
 }
 
-class UnsafeCallbackError extends Error {}
+export class UnsafeCallbackError extends Error {}
 
 function isBlockedAddress(address: string, family: number): boolean {
   return family === 6 ? blockedIpv6.check(address, "ipv6") : blockedIpv4.check(address, "ipv4");
@@ -77,7 +77,7 @@ export async function resolvePublicAddress(hostname: string): Promise<LookupAddr
 }
 
 /** POSTs to the callback over HTTPS pinned to the vetted address; never follows redirects. */
-async function postCallback(
+export async function postCallback(
   callbackUrl: string,
   headers: Record<string, string>,
   body: string,
@@ -181,9 +181,13 @@ export function deliverInteractionCallbacks(): Promise<void> {
   return running;
 }
 
-export function startInteractionCallbackWorker(): () => void {
+/** The stop function waits for the delivery in flight. */
+export function startInteractionCallbackWorker(): () => Promise<void> {
   void deliverInteractionCallbacks();
   const timer = setInterval(() => void deliverInteractionCallbacks(), 30_000);
   timer.unref();
-  return () => clearInterval(timer);
+  return () => {
+    clearInterval(timer);
+    return running ?? Promise.resolve();
+  };
 }

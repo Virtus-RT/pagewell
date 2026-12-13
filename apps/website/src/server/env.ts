@@ -26,7 +26,18 @@ const envSchema = z.object({
    * moves. Defaults to APP_URL's origin. Production: https://pagewell.xyz.
    */
   APP_PASS_ISSUER: z.url().optional(),
+  /**
+   * A past ISO timestamp: at start, a pass signing key created before it is
+   * retired and a new one made current. Unset, the key never rotates.
+   */
+  APP_PASS_KEY_ROTATE_BEFORE: z.iso.datetime({ offset: true }).optional(),
   BETTER_AUTH_SECRET: z.string().min(16).default(DEV_SECRET),
+  /**
+   * Comma-separated earlier (or staged next) values of BETTER_AUTH_SECRET that
+   * still decrypt and verify but never write. Kept next to BETTER_AUTH_SECRET in
+   * the production secret store; see infra/README.md "Rotate the root secret".
+   */
+  BETTER_AUTH_SECRET_FALLBACKS: z.string().trim().optional(),
   /** Workspace SSO provider identifier (used in callback URLs and client sign-in). */
   SSO_PROVIDER_ID: z.string().trim().min(1).default("workspace"),
   /** Workspace email domain bound to the SSO provider (e.g. company domain). */
@@ -112,6 +123,22 @@ const envSchema = z.object({
    * Content-Length on the way in; off by default (411 instead).
    */
   ATTACHMENTS_ALLOW_CHUNKED: optionalSetting(z.string()),
+  // Page fallback channels (lib/fallback-channels.ts). Each is off until its
+  // sender is set. Credentials: the default AWS chain, or the key pair below
+  // (the app container cannot reach the instance role; infra/README.md).
+  /** SES sender, a verified address or an address on a verified domain. Unset: no fallback email. */
+  FALLBACK_EMAIL_FROM: optionalSetting(z.string().trim().min(3)),
+  /** End User Messaging phone number, pool or sender ID (id or ARN) for fallback SMS. Unset: no SMS. */
+  FALLBACK_SMS_ORIGINATION_IDENTITY: optionalSetting(z.string().trim().min(1)),
+  /** Voice-capable phone number or pool for fallback calls. Unset: no calls. */
+  FALLBACK_VOICE_ORIGINATION_IDENTITY: optionalSetting(z.string().trim().min(1)),
+  /** Region of SES and End User Messaging. */
+  FALLBACK_AWS_REGION: optionalSetting(z.string().trim().min(1)),
+  FALLBACK_AWS_ACCESS_KEY_ID: optionalSetting(z.string().trim().min(1)),
+  FALLBACK_AWS_SECRET_ACCESS_KEY: optionalSetting(z.string().trim().min(1)),
+  /** Most fallback SMS and calls one person, and one team, can receive in 24 hours. */
+  FALLBACK_DAILY_CAP_PER_USER: optionalSetting(z.coerce.number().int().positive()),
+  FALLBACK_DAILY_CAP_PER_TEAM: optionalSetting(z.coerce.number().int().positive()),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -199,6 +226,9 @@ export const env = {
   ATTACHMENTS_ENDPOINT: parsed.data.ATTACHMENTS_ENDPOINT?.trim() || undefined,
   ATTACHMENTS_ACCESS_KEY_ID: parsed.data.ATTACHMENTS_ACCESS_KEY_ID?.trim() || undefined,
   ATTACHMENTS_SECRET_ACCESS_KEY: parsed.data.ATTACHMENTS_SECRET_ACCESS_KEY?.trim() || undefined,
+  FALLBACK_AWS_REGION: parsed.data.FALLBACK_AWS_REGION ?? "us-east-1",
+  FALLBACK_DAILY_CAP_PER_USER: parsed.data.FALLBACK_DAILY_CAP_PER_USER ?? 10,
+  FALLBACK_DAILY_CAP_PER_TEAM: parsed.data.FALLBACK_DAILY_CAP_PER_TEAM ?? 50,
   ATTACHMENTS_ALLOW_CHUNKED: ["1", "true", "yes"].includes(
     parsed.data.ATTACHMENTS_ALLOW_CHUNKED?.trim().toLowerCase() ?? "",
   ),

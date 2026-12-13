@@ -113,7 +113,7 @@ describe("POST /hooks/:token", () => {
     const json = (await res.json()) as { ok: boolean; delivered: number; message?: string };
     expect(json.ok).toBe(true);
     expect(json.delivered).toBe(0);
-    expect(json.message).toContain("No active iOS devices");
+    expect(json.message).toContain("No active iOS or Android devices");
   });
 
   it("delivers to active devices and resolves overrides", async () => {
@@ -1151,7 +1151,7 @@ describe("requests from other tools", () => {
     expect(first.status).toBe(200);
     const answer = (await first.json()) as Answer & { message?: string };
     expect(answer).toMatchObject({ ok: true, delivered: 0, format: "grafana", action: "notify" });
-    expect(answer.message).toContain("No active iOS devices");
+    expect(answer.message).toContain("No active iOS or Android devices");
 
     const replay = await post(token, grafana("firing"), "grafana-retry-1");
     expect(replay.status).toBe(200);

@@ -21,10 +21,13 @@ import {
   NOTIFICATION_BODY_MAX_CHARS,
   normalizeProjectName,
   OAUTH_DEFAULT_SCOPES,
+  OAUTH_OFFERED_SCOPES,
+  OAUTH_OPT_IN_SCOPES,
   OAUTH_SCOPES,
   pushDataSchema,
   sanitizeDisplayText,
   serviceCreateSchema,
+  serviceUpdateSchema,
   teamNameSchema,
   truncateToUtf8Bytes,
   uploadCreateSchema,
@@ -1137,10 +1140,34 @@ describe("OAuth scopes", () => {
     expect(Object.keys(API_TOKEN_SCOPE_DESCRIPTIONS).sort()).toEqual([...API_TOKEN_SCOPES].sort());
   });
 
-  it("default to everything except tokens:manage", () => {
-    expect(OAUTH_DEFAULT_SCOPES).not.toContain("tokens:manage");
-    expect(OAUTH_DEFAULT_SCOPES).toContain("offline_access");
-    expect(OAUTH_DEFAULT_SCOPES).toHaveLength(OAUTH_SCOPES.length - 1);
+  it("default to sending and reading, with destructive scopes opt-in", () => {
+    expect([...OAUTH_DEFAULT_SCOPES].sort()).toEqual(
+      [
+        "notifications:send",
+        "interactions:create",
+        "interactions:read",
+        "activities:read",
+        "activities:write",
+        "services:read",
+        "devices:read",
+        "events:read",
+        "apps:read",
+        "inbox:read",
+        "inbox:write",
+        "billing:read",
+        "teams:read",
+        "oncall:read",
+        "quiet:read",
+        "offline_access",
+      ].sort(),
+    );
+  });
+
+  it("offer every scope except tokens:manage on a default request", () => {
+    expect([...OAUTH_OFFERED_SCOPES].sort()).toEqual(
+      OAUTH_SCOPES.filter((scope) => scope !== "tokens:manage").sort(),
+    );
+    expect(OAUTH_OPT_IN_SCOPES.every((scope) => OAUTH_OFFERED_SCOPES.includes(scope))).toBe(true);
   });
 });
 
@@ -1152,5 +1179,41 @@ describe("sanitizeDisplayText", () => {
     expect(teamNameSchema.parse(" Acme\u202a  Ops ")).toBe("Acme Ops");
     expect(teamNameSchema.safeParse("\u200b\u2069").success).toBe(false);
     expect(teamNameSchema.safeParse("a\nb").success).toBe(false);
+  });
+});
+
+describe("notification feedback and teammate recipients", () => {
+  const callback = { url: "https://hooks.example.com/pagewell", token: "a".repeat(20) };
+
+  it("accepts a callback and a team recipient on webhook and agent notifications", () => {
+    const recipient = { teamId: "team_Ab3dEf9h1JkL", userId: "user_1" };
+    expect(webhookRequestSchema.safeParse({ body: "Hi", callback, recipient }).success).toBe(true);
+    expect(
+      agentNotificationCreateSchema.safeParse({ body: "Hi", callback, recipient }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a plain-http callback and a malformed team ID", () => {
+    expect(
+      webhookRequestSchema.safeParse({
+        body: "Hi",
+        callback: { ...callback, url: "http://hooks.example.com/pagewell" },
+      }).success,
+    ).toBe(false);
+    expect(
+      agentNotificationCreateSchema.safeParse({ body: "Hi", recipient: { teamId: "nope" } })
+        .success,
+    ).toBe(false);
+  });
+
+  it("leaves the parsed output of a request without the new fields unchanged", () => {
+    expect(webhookRequestSchema.parse({ body: "Hi" })).toEqual({ body: "Hi" });
+  });
+
+  it("lets a service carry or clear a default callback", () => {
+    expect(
+      serviceCreateSchema.safeParse({ title: "Bot", feedbackCallback: callback }).success,
+    ).toBe(true);
+    expect(serviceUpdateSchema.safeParse({ feedbackCallback: null }).success).toBe(true);
   });
 });

@@ -27,6 +27,12 @@ import { docsTextRoute } from "./routes/docs";
 import { emailRoute } from "./routes/email";
 import { eventsRoute } from "./routes/events";
 import { feedbackAgentRoute } from "./routes/feedback";
+import { healthRoute } from "./routes/health";
+import {
+  heartbeatPingRoute,
+  heartbeatsAgentRoute,
+  heartbeatsSessionRoute,
+} from "./routes/heartbeats";
 import { hooksRoute } from "./routes/hooks";
 import { inboxAgentRoute, inboxRoute } from "./routes/inbox";
 import {
@@ -45,16 +51,25 @@ import {
   pagesAgentRoute,
   pagesSessionRoute,
 } from "./routes/oncall";
+import {
+  fallbackAgentRoute,
+  fallbackSessionRoute,
+  teamFallbackAgentRoute,
+  teamFallbackSessionRoute,
+} from "./routes/oncall-fallback";
 import { opsMiniAppRoute } from "./routes/ops-mini-app";
+import { quietAgentRoute, quietSessionRoute } from "./routes/quiet";
+import { scheduledSendsAgentRoute, scheduledSendsSessionRoute } from "./routes/scheduled-sends";
 import { servicesAgentRoute, servicesRoute } from "./routes/services";
 import { teamInvitesRoute, teamsAgentRoute, teamsSessionRoute } from "./routes/teams";
 
 export const app = new Hono();
 
 /** Path segments that are themselves credentials: webhook tokens, invite and user codes. */
-const SECRET_SEGMENT = /\/(hooks|team-invites|join|device-authorization\/requests)\/[^/]+/gi;
-/** Bearer-shaped values (`whk_…`, `pagewell_…`) wherever they appear in a path. */
-const SECRET_TOKEN = /(?:whk|pagewell)_[^/]*/gi;
+const SECRET_SEGMENT =
+  /\/(hooks\/ping|hooks|team-invites|join|device-authorization\/requests)\/[^/]+/gi;
+/** Bearer-shaped values (`whk_…`, `hbt_…`, `pagewell_…`) wherever they appear in a path. */
+const SECRET_TOKEN = /(?:whk|hbt|pagewell)_[^/]*/gi;
 
 /**
  * Redacts credentials from a request path before it is logged. Matching is by
@@ -229,6 +244,7 @@ app.use("/hooks/*", noStoreByDefault);
 app.use(MCP_PATH, noStoreByDefault);
 
 app.get("/api/health", (c) => c.json({ ok: true }));
+app.route("/api/health", healthRoute);
 app.get("/oss", (c) => c.redirect("https://github.com/Virtus-RT/pagewell/"));
 // Pagewell is free and the pricing page is gone; old links land on the home page.
 app.on("GET", ["/pricing", "/pricing/"], (c) => c.redirect("/", 301));
@@ -373,16 +389,23 @@ app.route("/api/agent/uploads", uploadsAgentRoute);
 app.route("/api/agent/billing", billingAgentRoute);
 app.route("/api/agent/devices", devicesAgentRoute);
 app.route("/api/agent/feedback", feedbackAgentRoute);
+app.route("/api/agent/heartbeats", heartbeatsAgentRoute);
 app.route("/api/agent/inbox", inboxAgentRoute);
+app.route("/api/agent/oncall/fallback", fallbackAgentRoute);
 app.route("/api/agent/oncall", oncallAgentRoute);
 app.route("/api/agent/pages", pagesAgentRoute);
+app.route("/api/agent/quiet", quietAgentRoute);
+app.route("/api/agent/scheduled-sends", scheduledSendsAgentRoute);
 app.route("/api/agent/services", servicesAgentRoute);
+app.route("/api/agent/teams", teamFallbackAgentRoute);
 app.route("/api/agent/teams", teamsAgentRoute);
 app.route("/api/agent/tokens", apiTokensAgentRoute);
 app.route("/api/agent", agentRoute);
 app.route("/api/activities", activitiesSessionRoute);
 app.route("/api/alarms", alarmsSessionRoute);
 app.route("/api/alarm-responses", alarmResponsesRoute);
+app.route("/api/heartbeats", heartbeatsSessionRoute);
+app.route("/api/scheduled-sends", scheduledSendsSessionRoute);
 app.route("/api/apps", appsSessionRoute);
 app.route("/api/asks", asksSessionRoute);
 app.route("/api/activity-feed", activityFeedRoute);
@@ -392,14 +415,18 @@ app.route("/api/interaction-responses", interactionCredentialResponseRoute);
 app.route("/api/live-activity-interactions", liveActivityInteractionResponseRoute);
 app.route("/api/live-activity", liveActivityRegistrationRoute);
 app.route("/api/billing", billingRoute);
+app.route("/api/teams", teamFallbackSessionRoute);
 app.route("/api/teams", teamsSessionRoute);
 app.route("/api/team-invites", teamInvitesRoute);
+app.route("/api/oncall/fallback", fallbackSessionRoute);
 app.route("/api/oncall", oncallSessionRoute);
 app.route("/api/pages", pagesSessionRoute);
+app.route("/api/quiet", quietSessionRoute);
 app.route("/api/page-responses", pageResponsesRoute);
 app.route("/api/devices", devicesRoute);
 app.route("/api/events", eventsRoute);
 app.route("/api/email", emailRoute);
+app.route("/hooks/ping", heartbeatPingRoute);
 app.route("/hooks", activityHooksRoute);
 app.route("/hooks", hooksRoute);
 

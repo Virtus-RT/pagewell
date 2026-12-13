@@ -121,6 +121,7 @@ const TIMELINE_DOT: Record<OncallPageEventDto["kind"], ColorName> = {
   paged: "danger",
   acknowledged: "accent",
   resolved: "placeholder",
+  fallback: "warning",
 };
 
 /** Bold Text as last reported, so a sheet opened later knows it on its first render. */

@@ -11,7 +11,7 @@
     "dev": "pnpm --filter @pagewell/website dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
+    "test": "pnpm -r test && python3 -m unittest discover -s integrations/python",
     "lint": "biome check .",
     "format": "biome format --write .",
     "teaser:send": "node scripts/send-teaser.mjs"

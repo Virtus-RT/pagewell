@@ -21,11 +21,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    name: Check
+    uses: ./.github/workflows/check.yml
+
   deploy:
     name: Build and submit mobile apps
-    runs-on: ubuntu-latest
+    needs: checks
+    runs-on: ${{ contains(fromJSON('["jog-16vcpu","jog-8vcpu","jog-max-8vcpu"]'), vars.CI_RUNNER) && vars.CI_RUNNER || 'ubuntu-latest' }}
     environment: production
     timeout-minutes: 20
+    permissions:
+      id-token: write
+      contents: read
 
     steps:
       - name: Check out source
@@ -43,20 +51,27 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_MOBILE_RELEASE_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Read the Expo token from Secrets Manager
+        run: |
+          token=$(aws secretsmanager get-secret-value --secret-id pagewell/ci/expo-token \
+            --query SecretString --output text)
+          echo "::add-mask::$token"
+          echo "EXPO_TOKEN=$token" >> "$GITHUB_ENV"
+
       - name: Set up Expo and EAS
         uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8
         with:
           eas-version: 21.1.0
-          token: ${{ secrets.EXPO_TOKEN }}
+          token: ${{ env.EXPO_TOKEN }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Verify monorepo
-        run: |
-          pnpm typecheck
-          pnpm test
-          pnpm lint
 
       - name: Verify Expo project
         working-directory: apps/expo

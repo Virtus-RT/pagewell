@@ -1,6 +1,6 @@
 # Pagewell
 
-Pagewell turns webhooks into clean, source-branded iPhone notifications. Connect CI jobs, agents,
+Pagewell turns webhooks into clean, source-branded iPhone and Android notifications. Connect CI jobs, agents,
 scripts, monitoring tools, or anything else that can send an HTTP request.
 
 [Website](https://pagewell.xyz) | [Documentation](https://pagewell.xyz/docs)
@@ -27,7 +27,7 @@ Requires [Node.js 22 or newer](https://nodejs.org/).
    What can Pagewell do?
    ```
 
-Your agent can now notify your iPhone, request approvals or text replies, show task progress with
+Your agent can now notify your phone, request approvals or text replies, show task progress with
 Live Activities, and create webhook services for external systems.
 
 MCP clients can skip the CLI: add `https://pagewell.xyz/mcp` and sign in with OAuth. Agents can read
@@ -37,19 +37,23 @@ everything at [pagewell.xyz/agents.md](https://pagewell.xyz/agents.md), and the 
 
 ## What Pagewell Does
 
-- Sends rich iOS notifications from a simple webhook.
+- Sends rich iOS and Android notifications from a simple webhook.
 - Gives each service its own name, avatar, destination URL, and secret endpoint.
 - Tracks delivery attempts and registered devices in a web dashboard.
 - Supports approvals and text replies for agent workflows.
-- Shows stateful task progress with Live Activities on the Lock Screen and Dynamic Island.
+- Shows stateful task progress with Live Activities on the Lock Screen and Dynamic Island, and
+  as Live Updates on Android.
+- Shows unread notifications, prompts waiting for you, and on-call status in Home Screen and Lock Screen widgets (counts only, never notification text).
 - Shares web apps and on-call paging with your team.
+- Watches your jobs with heartbeats: a secret ping URL that alerts you when pings stop.
+- Schedules notifications for later, once or on a recurrence that follows your time zone.
 
 Pagewell is free.
 
 ## Webhook Setup
 
 1. Sign in at [pagewell.xyz](https://pagewell.xyz).
-2. Register your iPhone with [Pagewell for iPhone](https://pagewell.xyz).
+2. Register your phone in the Pagewell app ([iPhone](https://pagewell.xyz) or [Android](#android)).
 3. Create a service and copy its secret webhook URL.
 4. Send it a JSON request.
 
@@ -77,8 +81,11 @@ Only `body` is required.
 | `project` | Optional project name that groups the notification in the app inbox. |
 | `summary` | Optional short digest used for the push banner and list previews. |
 | `bodyFormat` | Optional `text` or `markdown` metadata for the stored body. |
+| `priority` | Optional `now`, `soon` (default), or `later`: time-sensitive with a sound, an ordinary alert, or a quiet delivery. Android maps `now` and `later` to an urgent and a quiet notification channel. Critical is not available; it stays reserved for pages and alarms. |
+| `key` | Optional update key (up to 200 characters). A later notification with the same key from the same service replaces the earlier one on the device and in the inbox. Unlike `Idempotency-Key`, which only dedupes retries of one request. |
+| `pictureUrl` | Optional public HTTPS picture shown inside the notification (`imageUrl` stays the sender avatar). The phone downloads it, never Pagewell. iPhone attaches JPEG, PNG or GIF up to 5 MB; Android shows it as a big picture; the app detail screen shows it too. |
 
-Successful requests return an event ID and the number of push requests accepted for delivery:
+Successful requests return an event ID and the number of push requests the push service (Expo) accepted. `delivered` is not a device receipt: Apple or Google can still reject a push, which Pagewell learns from Expo's receipts shortly afterwards.
 
 ```json
 {
@@ -88,11 +95,11 @@ Successful requests return an event ID and the number of push requests accepted 
 }
 ```
 
-Use an `Idempotency-Key` header when retrying requests to prevent duplicate notifications.
+Use an `Idempotency-Key` header when retrying requests to prevent duplicate notifications. A retry with the same key after a failed delivery (`502`) delivers the notification again. When the push service is unreachable, Pagewell answers `202` with `delivered: 0` and retries for up to an hour.
 
 ### Withdraw a Delivered Notification
 
-Use the returned event ID to request removal of a notification from registered iPhones:
+Use the returned event ID to request removal of a notification from registered phones:
 
 ```sh
 curl -X POST \
@@ -102,6 +109,34 @@ curl -X POST \
 Pagewell sends a silent background command to each active device and cancels any pending interactive
 response for the event. iOS treats background delivery as best effort, so a withdrawal can be
 delayed or skipped by the system.
+
+### Know When It Was Delivered and Opened
+
+A notification moves from `accepted` (Expo took it) to `delivered` (a device reported receiving it)
+to `opened` (its recipient opened it in the Pagewell app), each with a time. Poll it, or have
+Pagewell call you:
+
+```sh
+curl 'https://pagewell.xyz/hooks/whk_your_token/events/evt_your_event/delivery'
+pagewell notify delivery anot_...        # agent notifications
+```
+
+Add `"callback": { "url": "https://…", "token": "…" }` to a request, or set a default callback on a
+service (`pagewell services update <id> --callback-url https://…`, token in
+`PAGEWELL_CALLBACK_TOKEN`), and Pagewell POSTs `notification.delivered` (once per device) and
+`notification.opened` (once) with `Authorization: Bearer <token>`, using the same HTTPS-only,
+public-address-only, five-attempt delivery as prompt callbacks. Callbacks name only your own
+devices. Delivery receipts follow Expo's, so `delivered` can lag. iOS and Android report the same
+signals; tapping a notification that goes straight to a link does not count as opened.
+
+### Notify Teammates
+
+Add `"recipient": { "teamId": "team_…", "userId": "…" }` to a plain notification to send it to one
+member of a team you belong to, or (without `userId`) to every other member. It lands in their
+inbox named for you and the team, as an ordinary alert that never rings like a page. The response
+says how many members were reached. Both sides must be current members; prompts, pages, callbacks,
+and per-team and per-sender rate limits apply as described in the docs. On the agent API it needs
+`teams:write` as well as `notifications:send`: `pagewell notify "Deploy done" --team team_… --user …`.
 
 Tap destinations support HTTPS universal links, custom app schemes such as
 `your-app://incidents/INC-42`, and Apple Shortcuts:
@@ -145,6 +180,39 @@ High-priority updates control delivery speed, not sound or haptics.
 To contribute a genuinely new Live Activity layout, including no-simulator testing and every public
 API, widget, CLI, and docs touchpoint, see
 [Contributing a Live Activity template](./CONTRIBUTING_LIVE_ACTIVITY_TEMPLATES.md).
+
+## iPhone Widgets
+
+The app ships one widget, **Pagewell**, in the same widget extension and app group as the Live Activity
+(`expo-widgets`, registered in `apps/expo/app.config.ts`). Each size shows the same three facts:
+unread notifications, prompts waiting for your answer, and whether you are on call now.
+
+| Size | Where | Shows |
+| --- | --- | --- |
+| Small | Home Screen | Unread and waiting counts, on-call status. Tap opens the Inbox, or the on-call screen when you are on call with nothing waiting. |
+| Medium | Home Screen | The three facts as three tap targets: Unread and Waiting open the Inbox, On call opens the on-call screen. |
+| Circular | Lock Screen | Unread count with the waiting count underneath; the top icon changes while you are on call. |
+| Rectangular | Lock Screen | Three lines: unread, waiting, on call. |
+
+Widgets carry counts only, never notification text, so a locked screen reveals nothing private. The app
+writes the counts whenever it loads its directory (launch, foreground, a push while open, reading or
+answering something); the on-call answer comes from your shift schedule, so it flips at the start and
+end of a shift without the app. Counts older than six hours show a dash and "Open to refresh", because
+the app is the only thing that updates them. The data shaping is in `apps/expo/src/widgets/status/`.
+
+### Apple Watch
+
+Notifications already mirror to a paired Apple Watch with their action buttons. The app also includes a
+small watch app (`apps/expo/targets/watch-app`) and a watch face complication
+(`apps/expo/targets/watch-complication`) that show the same three facts as the widgets: unread
+notifications, prompts waiting, and on-call status. The complication comes in circular, rectangular,
+corner and inline shapes.
+
+The iPhone sends the widget's timeline to the watch over WatchConnectivity
+(`apps/expo/modules/pagewell-watch-sync`), so the watch shows what the iPhone last knew and flips the
+on-call answer at shift boundaries. Open Pagewell on the iPhone to refresh it. Set `PAGEWELL_WATCH=0` at
+build time to leave the watch app out. The store build profile leaves it out until the watch app has
+been tried on a watch and its two bundle IDs are registered.
 
 ## Web Apps
 
@@ -205,8 +273,31 @@ Sentry, CloudWatch (through SNS), or anything that sends PagerDuty events: an al
 the tool's recovery report resolves it. Other JSON, form posts, and plain text are read on a
 best-effort basis. Your own code pages by adding `"oncall": "ocg_..."` to the payload; add
 `"urgency": "low"` for a single quiet alert with no ringing or escalation (the default, `high`, rings
-until acknowledged). Acknowledging is human-only; agents can raise and resolve pages. See the
+until acknowledged). Acknowledging is human-only; agents can raise and resolve pages. If a high
+urgency page's push goes unanswered, Pagewell can also email the account address, text a verified
+phone and call it, on each person's own timing (see [docs/paging.md](docs/paging.md), "Fallback
+channels"). See the
 [Teams](https://pagewell.xyz/docs#teams) and [On-call](https://pagewell.xyz/docs#oncall) docs.
+
+## Quiet Controls
+
+The person receiving notifications can quiet a noisy sender. A quieted notification is still stored and
+appears in the inbox; only its push is muted, held, or softened.
+
+```sh
+pagewell quiet snooze 2h                       # hold ordinary pushes, then one summary push
+pagewell quiet hours 22:00 07:00 --timezone Europe/London   # arrive without sound or banner
+pagewell quiet mute service svc_... --for 1d   # or: mute project prj_...
+pagewell quiet digest svc_... 30               # at most one push every 30 minutes
+```
+
+Quiet hours follow daylight saving time and deliver (iOS passive interruption level, a
+low-importance channel on Android). Mutes, snoozes, and digests send no push now, so the sender's
+response stays successful and carries `quiet` (`muted`, `snoozed`, `digest`, or `quiet_hours`) next to
+`delivered`. A snooze or digest ends with one summary push. On-call pages, alarms, and prompts that
+wait for an answer (approvals, yes/no, replies, asks) are never quieted. Agents use `quiet:read` and
+`quiet:write` (`/api/agent/quiet`, `quiet_get`, `quiet_update`); people use Settings, Quiet controls
+in the app.
 
 ## Agent Workflows
 
@@ -283,8 +374,29 @@ them as `kind: "oauth"` entries in `GET /api/agent/tokens`.
 OAuth scopes are the [agent API](#agent-api) scopes one to one (`notifications:send`,
 `interactions:create`, `interactions:read`, `activities:read`/`write`, `services:read`/`write`,
 `devices:read`/`write`, `events:read`, `apps:read`/`write`, `inbox:read`/`write`,
-`billing:read`, `tokens:manage`, `teams:read`/`write`, `oncall:read`/`write`) plus
-`offline_access`. A client that requests no scope gets everything except `tokens:manage`.
+`billing:read`, `tokens:manage`, `teams:read`/`write`, `oncall:read`/`write`,
+`quiet:read`/`write`) plus `offline_access`.
+
+A client that requests no scope, or the scope `/mcp` advertises, is offered every scope except
+`tokens:manage`. The consent screen starts sending and reading ticked and the permissions that
+delete, rotate, reconfigure, or silence unticked. A client that names its scopes sees them all
+ticked. Consents and tokens granted before this default keep their scopes, and a reconnect keeps
+any opt-in permission the person already granted that client ticked.
+
+| Scope | On the consent screen | Why |
+| --- | --- | --- |
+| `notifications:send`, `interactions:create`, `activities:write` | Ticked | Sending: notifications, prompts, asks, alarms, Live Activities |
+| `interactions:read`, `activities:read`, `services:read`, `devices:read`, `events:read`, `apps:read`, `inbox:read`, `billing:read`, `teams:read`, `oncall:read`, `quiet:read` | Ticked | Reading |
+| `inbox:write` | Ticked | Marks items read or unread; deletes nothing |
+| `services:write` | Unticked | Edits, rotates, and deletes webhook services; pauses, rotates, and deletes heartbeats |
+| `devices:write` | Unticked | Removes devices, which stops their pushes |
+| `apps:write` | Unticked | Edits, shares, and removes web apps; revokes their sign-in |
+| `teams:write` | Unticked | Notifies teammates, removes members, changes roles, deletes teams |
+| `oncall:write` | Unticked | Edits schedules and overrides, resolves pages, changes on-call settings |
+| `quiet:write` | Unticked | Mutes, snoozes, and batches the person's own notifications |
+| `tokens:manage` | Not offered | Only when the client requests it by name |
+
+An `Insufficient scope` error names the missing permission. Reconnect and tick it.
 
 There is one tool per agent API operation, from `notify` and `activities_*` to services, the
 inbox, web apps, teams, on-call, and pages, plus `ask`, which sends a prompt and waits up to ten
@@ -299,13 +411,38 @@ Everything you can do in the dashboard or the phone inbox is also available to a
 (`Authorization: Bearer pagewell_…`) under `/api/agent`, and through `pagewell`: services (get, update,
 rotate, remove), devices, the project inbox (list, read, unread, read-all), the activity feed,
 pending prompts, notification withdrawal, web app metadata and sign-out, billing, token
-list/revoke, teams, on-call groups, and pages.
+list/revoke, teams, on-call groups, pages, heartbeats, and scheduled notifications.
 
 ```sh
 pagewell inbox list --unread
 pagewell interaction list
 pagewell notify withdraw anot_...
+pagewell notify delivery anot_...
 pagewell services rotate svc_...
+```
+
+### Heartbeats and Scheduled Notifications
+
+A heartbeat is a dead man's switch. Register one, give the job its secret ping URL, and Pagewell
+alerts you when the pings stop and again when they return:
+
+```sh
+pagewell heartbeats create "Nightly backup" --period 1d --grace 15m
+# in the job: curl -fsS "$PAGEWELL_HEARTBEAT_URL" || true   (add /fail when the job fails)
+pagewell heartbeats pause hb_...
+```
+
+Pings accept GET or POST with an optional `?msg=` status text. A missed ping alerts once, repeats
+at 30 minutes, 2 hours, 6 hours and 24 hours, then stops; `--oncall <group_id>` pages a team group
+instead and resolves the page on recovery. A new heartbeat stays quiet until its first ping.
+
+`pagewell scheduled` sends a plain notification later, once or on a recurrence, and it lands in the
+inbox like any other:
+
+```sh
+pagewell scheduled create "Stand up" --in 2h
+pagewell scheduled create "Weekly report" --at 2026-12-08T09:00:00-05:00 \
+  --weekly 09:00 --days mon --timezone America/New_York
 ```
 
 A few actions stay human-only on purpose: answering prompts, creating API tokens, approving app
@@ -314,6 +451,24 @@ invites, and acknowledging or escalating pages. Every route,
 its scopes, and its request and response schemas are described by the public OpenAPI document at
 [`/api/agent/openapi.json`](https://pagewell.xyz/api/agent/openapi.json); see the
 [Agent API docs](https://pagewell.xyz/docs#agent-api).
+
+## Android
+
+The Android app is built from the same Expo source as the iPhone app (`apps/expo`) and receives
+pushes through Firebase Cloud Messaging. Production builds go to Google Play's internal testing
+track (`apps/expo/eas.json`). The server sends every notification, ask, page, alarm, and Live
+Activity to active iOS and Android devices alike.
+
+- Notifications, approvals, yes/no questions, replies, and on-call pages carry the same action
+  buttons as on iPhone.
+- On-call pages and alarms use their own channels with the chosen alarm sound and ask Android to
+  let them through Do Not Disturb. Pages and critical alarms open a full-screen alert over the lock
+  screen. Critical Alerts themselves are iOS-only.
+- Live Activities show as Live Updates on Android 16 and later, and as an ongoing progress
+  notification on earlier releases.
+- Silent commands clear withdrawn notifications, closed asks, claimed pages, and cleared alarms
+  from the notification shade.
+- A home-screen widget shows a running activity, ringing pages, or the unread count.
 
 ## Authentication & Deployment
 

@@ -13,6 +13,7 @@ import {
   previewProjects,
   previewTeams,
 } from "./inbox-preview";
+import { syncStatusWidget } from "./status-widget-sync";
 import { onPageClaimed } from "./teams";
 import { cacheApps, cachedApp } from "./web-apps";
 
@@ -91,6 +92,7 @@ function notify() {
 
 /** Clears cached directory state on sign-out or account deletion. */
 export function resetDirectory(): void {
+  syncStatusWidget(null);
   directoryGeneration += 1;
   current = null;
   currentJson = "";
@@ -104,6 +106,7 @@ export function resetDirectory(): void {
 
 /** Publishes a snapshot; an identical one keeps the old object, so nothing re-renders. */
 export function publishDirectory(directory: Directory): void {
+  syncStatusWidget(directory);
   const json = JSON.stringify(directory);
   const changed = json !== currentJson || failed;
   failed = false;
