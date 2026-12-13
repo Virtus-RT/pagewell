@@ -33,7 +33,7 @@ import { useLayout } from "../lib/layout";
 import { spoken } from "./a11y";
 import { Button } from "./button";
 import { breakableText, Text, useFontScale } from "./text";
-import { type ColorName, colors, metrics, palette, radius, space, typography } from "./tokens";
+import { type ColorName, colors, metrics, radius, space, typography } from "./tokens";
 
 /**
  * Lists and rows (DESIGN.md 3.6, 3.11). Grouped screens are
@@ -681,7 +681,7 @@ export function SwitchRow({ title, subtitle, value, onValueChange, disabled }: S
         // React Native's iOS switch defaults to the row's top (alignSelf
         // flex-start); Settings centres it on rows with a subtitle.
         style={styles.switch}
-        trackColor={{ true: palette.accent }}
+        trackColor={{ true: colors.accent }}
         value={value}
       />
     </Cell>

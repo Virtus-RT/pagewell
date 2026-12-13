@@ -45,7 +45,7 @@ import { Button } from "../../src/ui/button";
 import { EmptyState, ErrorState, isNetworkError, LoadingState } from "../../src/ui/empty-state";
 import { ProgressBar } from "../../src/ui/progress-bar";
 import { Text } from "../../src/ui/text";
-import { colors, palette, radius, space } from "../../src/ui/tokens";
+import { colors, radius, space } from "../../src/ui/tokens";
 
 const simulatorPreview = __DEV__ && !Device.isDevice;
 /** Double tap zooms to this, at the tap (SPEC 6.3). */
@@ -139,7 +139,7 @@ export default function AttachmentViewer() {
           ...(media.length > 0 ? { scrollEdgeEffects: MEDIA_EDGES } : {}),
         }}
       />
-      <StatusBar animated style={effectiveImmersive ? "light" : "dark"} />
+      <StatusBar animated style={effectiveImmersive ? "light" : "auto"} />
       {effectiveImmersive ? null : (
         <Stack.Toolbar placement="left">
           <Stack.Toolbar.Button
@@ -718,7 +718,7 @@ function TextPage({ attachment }: { attachment: AskAttachmentDto }) {
 const styles = StyleSheet.create({
   paper: {
     flex: 1,
-    backgroundColor: palette.background,
+    backgroundColor: colors.background,
   },
   // Photos' surround while the chrome is hidden.
   immersive: {

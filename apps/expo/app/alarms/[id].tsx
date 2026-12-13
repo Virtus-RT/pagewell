@@ -35,7 +35,7 @@ import { Button } from "../../src/ui/button";
 import { EmptyState, ErrorState, isNetworkError, LoadingState } from "../../src/ui/empty-state";
 import { List } from "../../src/ui/list";
 import { Text, useFontScale } from "../../src/ui/text";
-import { colors, palette, radius, space } from "../../src/ui/tokens";
+import { colors, radius, space } from "../../src/ui/tokens";
 
 const simulatorPreview = __DEV__ && !Device.isDevice;
 /** While the sheet is up it checks the alarm every 15 s (another device may answer it). */
@@ -199,7 +199,7 @@ export default function AlarmScreen() {
                     busy !== null && busy !== "dismiss" && styles.inactive,
                   ]}
                 >
-                  <SymbolView name="alarm.fill" size={19} tintColor={palette.onAccent} />
+                  <SymbolView name="alarm.fill" size={19} tintColor={colors.onAccent} />
                   <Text color="onAccent" maxFontSizeMultiplier={1.4} variant="headline">
                     {busy === "dismiss" ? "Dismissing…" : "Dismiss"}
                   </Text>
@@ -219,7 +219,7 @@ export default function AlarmScreen() {
                         busy !== null && styles.inactive,
                       ]}
                     >
-                      <SymbolView name="moon.zzz" size={14} tintColor={palette.secondaryLabel} />
+                      <SymbolView name="moon.zzz" size={14} tintColor={colors.secondaryLabel} />
                       <Text maxFontSizeMultiplier={1.4} tabular variant="subheadline" weight="600">
                         {`${minutes} min`}
                       </Text>
@@ -269,18 +269,18 @@ function AlarmBody({ alarm, now }: { alarm: AlarmDto; now: number }) {
   return (
     <View style={styles.body}>
       <View style={styles.pills}>
-        <View style={[styles.pill, { backgroundColor: tone.bg }]}>
+        <View style={[styles.pill, { backgroundColor: colors[tone.bg] }]}>
           {alarm.status === "ringing" ? (
             <SymbolView
               name="alarm.waves.left.and.right.fill"
               size={12}
-              tintColor={tone.fg}
+              tintColor={colors[tone.fg]}
               type="monochrome"
             />
           ) : null}
           <Text
             maxFontSizeMultiplier={1.3}
-            style={{ color: tone.fg }}
+            style={{ color: colors[tone.fg] }}
             variant="footnote"
             weight="600"
           >
@@ -374,7 +374,7 @@ const SNOOZE_HEIGHT = 44;
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: palette.groupedBackground,
+    backgroundColor: colors.groupedBackground,
   },
   list: {
     flex: 1,
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
   },
   badge: {
-    backgroundColor: palette.fill,
+    backgroundColor: colors.fill,
   },
   clock: {
     gap: 2,
@@ -410,14 +410,14 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
   },
   timeMuted: {
-    color: palette.secondaryLabel,
+    color: colors.secondaryLabel,
   },
   card: {
-    backgroundColor: palette.cell,
+    backgroundColor: colors.cell,
     borderRadius: 14,
     borderCurve: "continuous",
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.separator,
+    borderColor: colors.separator,
     padding: 14,
   },
   link: {
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: radius.capsule(36),
     borderCurve: "continuous",
-    backgroundColor: palette.accentSoft,
+    backgroundColor: colors.accentSoft,
   },
   linkPressed: {
     opacity: 0.7,
@@ -451,9 +451,9 @@ const styles = StyleSheet.create({
     gap: space.s,
     paddingHorizontal: space.m,
     paddingTop: space.s,
-    backgroundColor: palette.groupedBackground,
+    backgroundColor: colors.groupedBackground,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: palette.separator,
+    borderTopColor: colors.separator,
   },
   dismiss: {
     minHeight: DISMISS_HEIGHT,
@@ -463,10 +463,10 @@ const styles = StyleSheet.create({
     gap: space.xs,
     borderRadius: radius.capsule(DISMISS_HEIGHT),
     borderCurve: "continuous",
-    backgroundColor: palette.accent,
+    backgroundColor: colors.accent,
   },
   dismissPressed: {
-    backgroundColor: palette.accentPressed,
+    backgroundColor: colors.accentPressed,
     transform: [{ scale: 0.98 }],
   },
   snoozeRow: {
@@ -482,12 +482,12 @@ const styles = StyleSheet.create({
     gap: 5,
     borderRadius: radius.capsule(SNOOZE_HEIGHT),
     borderCurve: "continuous",
-    backgroundColor: palette.cell,
+    backgroundColor: colors.cell,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.separator,
+    borderColor: colors.separator,
   },
   snoozePressed: {
-    backgroundColor: palette.fillPressed,
+    backgroundColor: colors.fillPressed,
     transform: [{ scale: 0.97 }],
   },
   inactive: {

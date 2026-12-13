@@ -6,7 +6,6 @@ import { type ColorName, colors, radius, space } from "../../ui/tokens";
 
 const HEIGHT = 24;
 /** Darker danger matching tokens.ts high-contrast red: 6.20:1 on `dangerSoft` vs 4.35:1. */
-const DANGER_ON_SOFT = "#A32A1E";
 
 const PILL: Record<OncallPageDto["status"], { fill: ColorName; text: ColorName }> = {
   triggered: { fill: "dangerSoft", text: "danger" },
@@ -44,6 +43,6 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
   },
   triggeredText: {
-    color: DANGER_ON_SOFT,
+    color: colors.dangerOnSoft,
   },
 });

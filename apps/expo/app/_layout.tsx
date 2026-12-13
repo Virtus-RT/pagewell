@@ -35,15 +35,15 @@ import {
 } from "../src/lib/navigation";
 import { PENDING_JOIN_CODE_KEY } from "../src/lib/teams";
 import { useLargeText } from "../src/ui/list";
-import { navigationTheme, palette, sheetOptions, stackScreenOptions } from "../src/ui/tokens";
+import {
+  colors,
+  sheetOptions,
+  stackScreenOptions,
+  useNavigationTheme,
+  usePalette,
+} from "../src/ui/tokens";
 
 void SplashScreen.preventAutoHideAsync();
-
-/** The Alarms sheets' bar: filled with the sheet's grey and ending in a hairline, like an ask's. */
-const OPAQUE_SHEET_BAR = {
-  headerStyle: { backgroundColor: palette.groupedBackground },
-  headerShadowVisible: true,
-} as const;
 
 // iOS keeps the 24-Hour Time switch outside the locale Hermes formats with
 // ("3:29 AM" stayed with it on), so times read it from the global defaults.
@@ -91,6 +91,13 @@ export default function RootLayout() {
   const [splashTimedOut, setSplashTimedOut] = useState(false);
   useNavigationForLinks();
   const largeText = useLargeText();
+  const navigationTheme = useNavigationTheme();
+  const { groupedBackground } = usePalette();
+  /** The Alarms sheets' bar: filled with the sheet's grey and ending in a hairline, like an ask's. */
+  const opaqueSheetBar = {
+    headerStyle: { backgroundColor: groupedBackground },
+    headerShadowVisible: true,
+  } as const;
   useEffect(() => {
     if (!navigatorReady || !sessionPending) return;
     const timer = setTimeout(() => setSplashTimedOut(true), 1500);
@@ -172,7 +179,7 @@ export default function RootLayout() {
         }}
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: palette.background },
+          contentStyle: { backgroundColor: colors.background },
         }}
       >
         <Stack.Screen name="index" />
@@ -209,14 +216,14 @@ export default function RootLayout() {
           name="alarms/index"
           options={{
             ...sheetOptions,
-            ...OPAQUE_SHEET_BAR,
+            ...opaqueSheetBar,
             presentation: "pageSheet",
             title: "Alarms",
           }}
         />
         <Stack.Screen
           name="alarms/[id]"
-          options={{ ...sheetOptions, ...OPAQUE_SHEET_BAR, presentation: "pageSheet" }}
+          options={{ ...sheetOptions, ...opaqueSheetBar, presentation: "pageSheet" }}
         />
         <Stack.Screen
           name="asks/deck"
@@ -224,7 +231,7 @@ export default function RootLayout() {
             presentation: "fullScreenModal",
             headerShown: false,
             animation: "slide_from_bottom",
-            contentStyle: { backgroundColor: palette.groupedBackground },
+            contentStyle: { backgroundColor: colors.groupedBackground },
           }}
         />
         <Stack.Screen

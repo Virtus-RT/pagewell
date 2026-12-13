@@ -75,7 +75,7 @@ import { EmptyState, ErrorState, isNetworkError, LoadingState } from "../../../s
 import { List, Row, Section } from "../../../src/ui/list";
 import { animateListChange } from "../../../src/ui/motion";
 import { Text } from "../../../src/ui/text";
-import { palette, space } from "../../../src/ui/tokens";
+import { colors, space } from "../../../src/ui/tokens";
 
 const simulatorPreview = __DEV__ && !Device.isDevice;
 /** The Inbox polls while it is mounted (the tabs keep it mounted). */
@@ -865,7 +865,7 @@ function RingingBanner({
       <SymbolView
         name="alarm.waves.left.and.right.fill"
         size={22}
-        tintColor={palette.onAccent}
+        tintColor={colors.onAccent}
         type="monochrome"
       />
       <View style={styles.ringingCopy}>
@@ -882,7 +882,7 @@ function RingingBanner({
           {detail}
         </Text>
       </View>
-      <SymbolView name="chevron.right" size={14} tintColor={palette.onAccent} weight="semibold" />
+      <SymbolView name="chevron.right" size={14} tintColor={colors.onAccent} weight="semibold" />
     </Pressable>
   );
 }
@@ -898,7 +898,7 @@ const styles = StyleSheet.create({
     minHeight: 56,
     borderRadius: 18,
     borderCurve: "continuous",
-    backgroundColor: palette.danger,
+    backgroundColor: colors.danger,
   },
   ringingPressed: {
     opacity: 0.85,

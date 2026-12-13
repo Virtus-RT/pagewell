@@ -28,7 +28,7 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
   icon: "./assets/icon.png",
   scheme: "pagewell",
   orientation: "portrait",
-  userInterfaceStyle: "light",
+  userInterfaceStyle: "automatic",
   platforms: ["ios"],
   ios: {
     bundleIdentifier,
@@ -175,6 +175,7 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
       "expo-splash-screen",
       {
         backgroundColor: "#FAF9F5",
+        dark: { backgroundColor: "#141413" },
       },
     ],
     [

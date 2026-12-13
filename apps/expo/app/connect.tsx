@@ -18,7 +18,7 @@ import { backOr } from "../src/lib/navigation";
 import { ErrorState, isNetworkError, LoadingState } from "../src/ui/empty-state";
 import { ActionRow, Cell, List, Row, Section } from "../src/ui/list";
 import { Text } from "../src/ui/text";
-import { colors, metrics, palette, radius, space } from "../src/ui/tokens";
+import { colors, metrics, radius, space } from "../src/ui/tokens";
 
 const DOCS_URL = "https://pagewell.xyz/docs";
 /** The sender name notifications show until a webhook sends its own `title`. */
@@ -230,7 +230,7 @@ export default function ConnectServiceSheet() {
           {service ? (
             <Stack.Toolbar.Button
               onPress={() => backOr("/inbox")}
-              tintColor={palette.accent}
+              tintColor={colors.accent}
               variant="prominent"
             >
               Done
@@ -239,7 +239,7 @@ export default function ConnectServiceSheet() {
             <Stack.Toolbar.Button
               disabled={creating}
               onPress={() => void create()}
-              tintColor={palette.accent}
+              tintColor={colors.accent}
               variant="prominent"
             >
               {creating ? "Creating…" : "Create Webhook URL"}

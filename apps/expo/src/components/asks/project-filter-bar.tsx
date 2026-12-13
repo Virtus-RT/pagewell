@@ -2,7 +2,7 @@ import { type AskProjectSummaryDto, INBOX_UNFILED_PROJECT } from "@pagewell/cont
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { readableText } from "../../lib/asks";
 import { Text } from "../../ui/text";
-import { colors, palette, space } from "../../ui/tokens";
+import { colors, space } from "../../ui/tokens";
 
 export interface ProjectFilterBarProps {
   projects: readonly AskProjectSummaryDto[];
@@ -169,12 +169,12 @@ const styles = StyleSheet.create({
     maxWidth: 220,
   },
   capsuleSelected: {
-    backgroundColor: palette.accent,
+    backgroundColor: colors.accent,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.accent,
+    borderColor: colors.accent,
   },
   capsuleSelectedPressed: {
-    backgroundColor: palette.accentPressed,
+    backgroundColor: colors.accentPressed,
   },
   capsuleIdle: {
     backgroundColor: colors.cell,

@@ -30,7 +30,7 @@ import {
   resolveLaunchUrl,
 } from "../../src/lib/web-apps";
 import { clearWebsiteDataForOrigin } from "../../src/lib/website-data";
-import { palette } from "../../src/ui/tokens";
+import { usePalette } from "../../src/ui/tokens";
 
 type Phase = "loading" | "consent" | "ready" | "error";
 
@@ -91,7 +91,8 @@ export default function WebAppScreen() {
   const [canGoForward, setCanGoForward] = useState(false);
   // iPad-sized windows get the native bar instead of the hidden two-finger menu.
   const { regular } = useLayout();
-  const [stripColor, setStripColor] = useState(() => stripColors.get(id) ?? palette.background);
+  const { background } = usePalette();
+  const [stripColor, setStripColor] = useState(() => stripColors.get(id) ?? background);
   const [reloadKey, setReloadKey] = useState(0);
   // Safari's rule: a page that sets viewport-fit=cover draws under the status
   // bar and home indicator and handles the edges with env(safe-area-inset-*).
@@ -405,7 +406,7 @@ export default function WebAppScreen() {
   } else if (failed) {
     content = (
       <>
-        <StatusBar style="dark" />
+        <StatusBar style="auto" />
         <LaunchErrorView
           app={app}
           message={errorMessage ?? "Something went wrong."}
@@ -417,7 +418,7 @@ export default function WebAppScreen() {
   } else if (!ready || !app || !launchUrl) {
     content = (
       <>
-        <StatusBar style="dark" />
+        <StatusBar style="auto" />
         <SigningInView app={app} />
       </>
     );
@@ -498,7 +499,7 @@ export default function WebAppScreen() {
         {chrome === "bar" || !pageLoaded ? null : <HoldHint top={insets.top} />}
         {pageLoaded ? null : (
           <View style={styles.cover}>
-            <StatusBar style="dark" />
+            <StatusBar style="auto" />
             <SigningInView app={app} />
           </View>
         )}

@@ -11,7 +11,7 @@ import { type AppIconOption, appIconOptions } from "../../src/lib/app-icons";
 import { haptic } from "../../src/lib/haptics";
 import { Cell, List, Section } from "../../src/ui/list";
 import { Text } from "../../src/ui/text";
-import { colors, metrics, palette, radius } from "../../src/ui/tokens";
+import { colors, metrics, radius } from "../../src/ui/tokens";
 
 const ICON = 44;
 
@@ -73,7 +73,7 @@ export default function AppIconScreen() {
                   />
                   {changing === option.id ? (
                     <View style={styles.spinner}>
-                      <ActivityIndicator color={palette.onAccent} />
+                      <ActivityIndicator color={colors.onAccent} />
                     </View>
                   ) : null}
                 </View>

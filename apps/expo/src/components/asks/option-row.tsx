@@ -14,9 +14,9 @@ import { Text, useFontScale } from "../../ui/text";
 import { colors, space } from "../../ui/tokens";
 
 /** A chosen option's ink: the border and its check, Virtus's full-strength ink. */
-const SELECTED_INK = "#000000";
+const SELECTED_INK = colors.accentPressed;
 /** A chosen option's wash. */
-const SELECTED_WASH = "rgba(20, 20, 19, 0.06)";
+const SELECTED_WASH = colors.fill;
 const RADIUS = 14;
 const BORDER = 1;
 const BORDER_SELECTED = 1.5;

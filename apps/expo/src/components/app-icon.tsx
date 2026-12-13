@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { fallbackTint } from "../lib/web-apps";
 import { Text } from "../ui/text";
+import { colors } from "../ui/tokens";
 
 /**
  * Rounded app tile (DESIGN.md 3.4): the registered icon, or a deterministic
@@ -53,7 +54,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     borderCurve: "continuous",
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#0000001A",
+    borderColor: colors.hairline,
   },
   fallback: {
     alignItems: "center",

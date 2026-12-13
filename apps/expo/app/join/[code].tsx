@@ -17,7 +17,7 @@ import { Avatar } from "../../src/ui/avatar";
 import { EmptyState, ErrorState, isNetworkError, LoadingState } from "../../src/ui/empty-state";
 import { ActionRow, LabeledRow, List, Row, Section } from "../../src/ui/list";
 import { Text } from "../../src/ui/text";
-import { metrics, palette, space } from "../../src/ui/tokens";
+import { colors, metrics, space } from "../../src/ui/tokens";
 
 const simulatorPreview = __DEV__ && !Device.isDevice;
 const AVATAR = 64;
@@ -247,7 +247,7 @@ export default function JoinTeamSheet() {
             <Stack.Toolbar.Button
               accessibilityHint={`Opens ${onTeam.name} in Teams`}
               onPress={() => openTeam(onTeam.id)}
-              tintColor={palette.accent}
+              tintColor={colors.accent}
               variant="prominent"
             >
               Continue
@@ -256,7 +256,7 @@ export default function JoinTeamSheet() {
             <Stack.Toolbar.Button
               accessibilityHint="Signs out and keeps the invite for another account"
               onPress={() => confirmSwitchAccount(code, email)}
-              tintColor={palette.accent}
+              tintColor={colors.accent}
               variant="prominent"
             >
               Switch Account…
@@ -266,7 +266,7 @@ export default function JoinTeamSheet() {
               accessibilityHint={`Adds you to ${invite.teamName}`}
               disabled={joining}
               onPress={() => void join()}
-              tintColor={palette.accent}
+              tintColor={colors.accent}
               variant="prominent"
             >
               {joining ? "Joining…" : `Join ${invite.teamName}`}

@@ -38,7 +38,7 @@ import { SourceAvatar } from "../../src/ui/avatar";
 import { EmptyState, ErrorState, isNetworkError, LoadingState } from "../../src/ui/empty-state";
 import { List, useStackedRows } from "../../src/ui/list";
 import { Text } from "../../src/ui/text";
-import { colors, palette, space, typography } from "../../src/ui/tokens";
+import { colors, space, typography } from "../../src/ui/tokens";
 
 const simulatorPreview = __DEV__ && !Device.isDevice;
 
@@ -290,7 +290,7 @@ export default function ReplySheet() {
             disabled={!response || sending}
             icon="arrow.up"
             onPress={() => void send()}
-            tintColor={palette.accent}
+            tintColor={colors.accent}
             variant="prominent"
           />
         </Stack.Toolbar>
@@ -351,7 +351,7 @@ export default function ReplySheet() {
               placeholder="Write a reply"
               placeholderTextColor={colors.secondaryLabel}
               scrollEnabled={false}
-              selectionColor={palette.accent}
+              selectionColor={colors.accent}
               style={styles.input}
               value={text}
             />
