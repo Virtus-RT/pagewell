@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -25,9 +24,6 @@ import android.widget.TextView
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONObject
 import xyz.pagewell.liveupdates.PagewellLiveUpdates
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 
 /**
  * Builds the full-screen intent for a ringing page or critical alarm.
@@ -88,9 +84,9 @@ object PagewellAlerts {
  * over the lock screen. The sound belongs to the notification, so the screen
  * stops ringing exactly when the notification goes away:
  *
- * - Acknowledge (page) / Dismiss (alarm) answers with the push's one-time
- *   `responseToken` (the same endpoint as the lock-screen action), then
- *   clears the notification. Without a token, or if the request fails, it
+ * - Acknowledge (page) / Dismiss and Snooze (alarm) answer with the push's
+ *   one-time `responseToken` (the same endpoints as the notification actions),
+ *   then clear the notification. Without a token, or if the request fails, it
  *   opens the app on the page instead.
  * - Open runs the notification's own tap intent, so the app opens on the page
  *   or alarm exactly as a tap on the notification would.
@@ -100,7 +96,8 @@ object PagewellAlerts {
 class PagewellAlertActivity : Activity() {
   private val handler = Handler(Looper.getMainLooper())
   private var responding = false
-  private lateinit var primary: Button
+  /** Each answer button with what it says while sending, and the snooze it stands for (null for the main answer). */
+  private var answerButtons: List<Triple<Button, String, Int?>> = emptyList()
 
   private val watchNotification = object : Runnable {
     override fun run() {
@@ -173,13 +170,22 @@ class PagewellAlertActivity : Activity() {
       root.addView(label(it, 18f, "#E6DCDA", Typeface.NORMAL).apply { maxLines = 6 })
     }
     root.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
-    primary = button(if (isPage) "Acknowledge" else "Dismiss", "#FFFFFF", "#1B1B1A") { respond() }
+    val primary = button(if (isPage) "Acknowledge" else "Dismiss", "#FFFFFF", "#1B1B1A") { respond() }
     root.addView(primary, buttonParams())
+    val answers = mutableListOf(Triple(primary, if (isPage) "Acknowledging…" else "Dismissing…", null as Int?))
+    if (!isPage) {
+      for (minutes in SNOOZE_MINUTES) {
+        val snooze = button("Snooze $minutes min", "#33FFFFFF", "#FFFFFF") { respond(minutes) }
+        root.addView(snooze, buttonParams())
+        answers += Triple(snooze, "Snoozing…", minutes)
+      }
+    }
+    answerButtons = answers
     root.addView(button("Open Pagewell", "#33FFFFFF", "#FFFFFF") { open() }, buttonParams())
     return root
   }
 
-  private fun respond() {
+  private fun respond(snoozeMinutes: Int? = null) {
     if (responding) return
     val id = intent.getStringExtra(PagewellAlerts.EXTRA_ID)
     val token = intent.getStringExtra(PagewellAlerts.EXTRA_RESPONSE_TOKEN)
@@ -189,16 +195,19 @@ class PagewellAlertActivity : Activity() {
     }
     responding = true
     val isPage = kind == PagewellAlerts.KIND_PAGE
-    primary.text = if (isPage) "Acknowledging…" else "Dismissing…"
-    primary.isEnabled = false
-    val path = if (isPage) {
-      "/api/page-responses/${encode(id)}/acknowledge"
-    } else {
-      "/api/alarm-responses/${encode(id)}/dismiss"
+    for ((button, busy, minutes) in answerButtons) {
+      button.isEnabled = false
+      if (minutes == snoozeMinutes) button.text = busy
     }
-    val endpoint = apiUrl() + path
+    val path = when {
+      isPage -> "/api/page-responses/${PagewellApi.encode(id)}/acknowledge"
+      snoozeMinutes != null -> "/api/alarm-responses/${PagewellApi.encode(id)}/snooze"
+      else -> "/api/alarm-responses/${PagewellApi.encode(id)}/dismiss"
+    }
+    val body = JSONObject().put("responseToken", token)
+    if (snoozeMinutes != null) body.put("minutes", snoozeMinutes)
     Thread {
-      val ok = post(endpoint, JSONObject().put("responseToken", token).toString())
+      val ok = PagewellApi.post(this, path, body) in 200..299
       runOnUiThread {
         if (ok) {
           clearNotification()
@@ -268,38 +277,6 @@ class PagewellAlertActivity : Activity() {
     return manager.activeNotifications.any { it.tag == tag }
   }
 
-  private fun apiUrl(): String {
-    val configured = try {
-      val info = packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
-      info.metaData?.getString(API_URL_META_DATA)
-    } catch (_: PackageManager.NameNotFoundException) {
-      null
-    }
-    return (configured?.takeIf { it.startsWith("http") } ?: DEFAULT_API_URL).trimEnd('/')
-  }
-
-  private fun post(endpoint: String, body: String): Boolean {
-    return try {
-      val connection = URL(endpoint).openConnection() as HttpURLConnection
-      try {
-        connection.requestMethod = "POST"
-        connection.connectTimeout = HTTP_TIMEOUT_MS
-        connection.readTimeout = HTTP_TIMEOUT_MS
-        connection.doOutput = true
-        connection.setRequestProperty("Content-Type", "application/json")
-        connection.outputStream.use { it.write(body.toByteArray()) }
-        connection.responseCode in 200..299
-      } finally {
-        connection.disconnect()
-      }
-    } catch (error: Exception) {
-      Log.w(TAG, "Response request failed", error)
-      false
-    }
-  }
-
-  private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
-
   private fun label(text: String, size: Float, color: String, style: Int) = TextView(this).apply {
     this.text = text
     setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
@@ -329,9 +306,7 @@ class PagewellAlertActivity : Activity() {
 
   private companion object {
     const val TAG = "PagewellAlert"
-    const val API_URL_META_DATA = "xyz.pagewell.API_URL"
-    const val DEFAULT_API_URL = "https://pagewell.xyz"
-    const val HTTP_TIMEOUT_MS = 10_000
     const val WATCH_INTERVAL_MS = 2_000L
+    val SNOOZE_MINUTES = listOf(5, 15)
   }
 }

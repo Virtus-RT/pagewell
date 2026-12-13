@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
       options?: { isAuthenticationRequired?: boolean; opensAppToForeground?: boolean };
     }>
   >(),
+  os: "ios" as "ios" | "android",
   alarmError: undefined as unknown,
   alarmCalls: [] as Array<{ via: string; id: string; body: unknown }>,
 }));
@@ -77,6 +78,11 @@ vi.mock("expo-file-system", () => ({
 }));
 
 vi.mock("react-native", () => ({
+  Platform: {
+    get OS() {
+      return state.os;
+    },
+  },
   Linking: { openURL: vi.fn(async () => undefined) },
   Alert: { alert: vi.fn() },
 }));
@@ -228,6 +234,7 @@ afterEach(async () => {
   state.pageAckError = undefined;
   state.notices.length = 0;
   state.categories.clear();
+  state.os = "ios";
   state.alarmError = undefined;
   state.alarmCalls.length = 0;
   state.dismissed.length = 0;
@@ -659,6 +666,30 @@ describe("answering from the Lock Screen", () => {
       });
     }
     expect(byId.get("PAGEWELL_ESCALATE")).toMatchObject({ opensAppToForeground: true });
+  });
+
+  it("keeps the answers Android cannot send natively in the app", async () => {
+    state.os = "android";
+    await registerInteractionCategories();
+    const byId = new Map(
+      [...state.categories.values()].flat().map((action) => [action.identifier, action.options]),
+    );
+    for (const id of [
+      "PAGEWELL_APPROVE",
+      "PAGEWELL_DENY",
+      "PAGEWELL_YES",
+      "PAGEWELL_NO",
+      "PAGEWELL_REPLY",
+    ]) {
+      expect(byId.get(id), id).toMatchObject({ opensAppToForeground: true });
+    }
+    for (const id of [
+      "PAGEWELL_ACKNOWLEDGE",
+      "PAGEWELL_ALARM_DISMISS",
+      "PAGEWELL_ALARM_SNOOZE_5",
+    ]) {
+      expect(byId.get(id), id).toMatchObject({ opensAppToForeground: false });
+    }
   });
 
   it("has a native handler for exactly the actions that stay in the background", async () => {

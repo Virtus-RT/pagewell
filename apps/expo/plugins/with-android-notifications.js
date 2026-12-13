@@ -41,6 +41,8 @@ const SOURCE_DIR = path.join(__dirname, "android", "notifications");
 const SOUND_DIR = path.join(__dirname, "..", "assets", "sounds", "android");
 const KOTLIN_FILES = [
   "PagewellAlertActivity.kt",
+  "PagewellAnswers.kt",
+  "PagewellApi.kt",
   "PagewellChannels.kt",
   "PagewellConversations.kt",
   "PagewellFirebaseMessagingService.kt",

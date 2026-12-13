@@ -22,6 +22,7 @@ import { Directory, Paths } from "expo-file-system";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 import {
   type AlarmResponseAction,
   dismissAlarm,
@@ -494,8 +495,12 @@ export async function submitPageAcknowledgement(ack: QueuedPageAck): Promise<voi
  * or passcode, because an approval can authorize an agent action) and the
  * answer is sent without the app coming forward. On iOS a killed app has no
  * JavaScript at that point, so `plugins/with-ios-background-answers` sends
- * it natively; a running app sends it from here. Escalate changes who is
- * woken up, so it stays in the app, where it is confirmed.
+ * it natively; a running app sends it from here. Android answers a page
+ * Acknowledge and an alarm's Dismiss and Snooze natively
+ * (`PagewellAnswers.kt`, they need only the push's token). Its other
+ * answers need the device ID, which only JavaScript can read there, so
+ * they open the app. Escalate changes who is woken up, so it stays in the
+ * app, where it is confirmed.
  */
 export async function registerInteractionCategories(): Promise<void> {
   const answersInBackground = {
@@ -506,17 +511,18 @@ export async function registerInteractionCategories(): Promise<void> {
     isAuthenticationRequired: true,
     opensAppToForeground: true,
   };
+  const needsDeviceId = Platform.OS === "android" ? opensAuthenticatedApp : answersInBackground;
   await Promise.all([
     Notifications.setNotificationCategoryAsync(PAGEWELL_APPROVAL_CATEGORY_ID, [
       {
         identifier: PAGEWELL_APPROVE_ACTION_ID,
         buttonTitle: "Approve",
-        options: answersInBackground,
+        options: needsDeviceId,
       },
       {
         identifier: PAGEWELL_DENY_ACTION_ID,
         buttonTitle: "Deny",
-        options: { ...answersInBackground, isDestructive: true },
+        options: { ...needsDeviceId, isDestructive: true },
       },
     ]),
     Notifications.setNotificationCategoryAsync(PAGEWELL_REPLY_CATEGORY_ID, [
@@ -524,19 +530,19 @@ export async function registerInteractionCategories(): Promise<void> {
         identifier: PAGEWELL_REPLY_ACTION_ID,
         buttonTitle: "Reply",
         textInput: { submitButtonTitle: "Send", placeholder: "Reply" },
-        options: answersInBackground,
+        options: needsDeviceId,
       },
     ]),
     Notifications.setNotificationCategoryAsync(PAGEWELL_YES_NO_CATEGORY_ID, [
       {
         identifier: PAGEWELL_YES_ACTION_ID,
         buttonTitle: "Yes",
-        options: answersInBackground,
+        options: needsDeviceId,
       },
       {
         identifier: PAGEWELL_NO_ACTION_ID,
         buttonTitle: "No",
-        options: { ...answersInBackground, isDestructive: true },
+        options: { ...needsDeviceId, isDestructive: true },
       },
     ]),
     Notifications.setNotificationCategoryAsync(PAGEWELL_PAGE_CATEGORY_ID, [
