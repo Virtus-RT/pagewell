@@ -442,7 +442,7 @@ pagewell alarms cancel alm_...
 
 ## Configuration
 
-As an advanced fallback, set `PAGEWELL_TOKEN` (or legacy `PAGEWELL_TOKEN`) to a scoped token secret (for
+As an advanced fallback, set `PAGEWELL_TOKEN` to a scoped token secret (for
 example one minted by `pagewell auth login` on another machine), or put `{ "token": "pagewell_..." }`
 in the OS config file with mode `0600` (if absent, `pagewell` falls back to reading a legacy `pagewell`
 config file in the same parent directory):
@@ -451,9 +451,9 @@ config file in the same parent directory):
 - Linux: `${XDG_CONFIG_HOME:-~/.config}/pagewell/config.json`
 - Windows: `%APPDATA%\pagewell\config.json`
 
-Use `PAGEWELL_API_URL` (or legacy `PAGEWELL_API_URL`) for a self-hosted API: set it for `pagewell auth login`,
+Use `PAGEWELL_API_URL` for a self-hosted API: set it for `pagewell auth login`,
 which stores it with the token, or together with `PAGEWELL_TOKEN`. A stored token is only sent to the API
-it was minted for; if `PAGEWELL_API_URL` / `PAGEWELL_API_URL` names a different one, commands exit `3`
+it was minted for; if `PAGEWELL_API_URL` names a different one, commands exit `3`
 instead of using it. API URLs must use
 `https://` (plain `http://` only for localhost). Tokens are never accepted on the command line or printed to
 stdout. All successful command output is one stable JSON object; diagnostics use stderr.

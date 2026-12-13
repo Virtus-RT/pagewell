@@ -300,23 +300,11 @@ function defaultConfigPath(appDir, env = process.env) {
 
 export function configPath(env = process.env) {
   if (env.PAGEWELL_CONFIG) return env.PAGEWELL_CONFIG;
-  if (env.PAGEWELL_CONFIG) return env.PAGEWELL_CONFIG;
-  return defaultConfigPath("pagewell", env);
-}
-
-export function legacyConfigPath(env = process.env) {
-  if (env.PAGEWELL_CONFIG || env.PAGEWELL_CONFIG) return undefined;
   return defaultConfigPath("pagewell", env);
 }
 
 export function resolveApiUrl(env = process.env) {
-  if (env.PAGEWELL_API_URL !== undefined) {
-    return { value: env.PAGEWELL_API_URL, name: "PAGEWELL_API_URL" };
-  }
-  if (env.PAGEWELL_API_URL !== undefined) {
-    return { value: env.PAGEWELL_API_URL, name: "PAGEWELL_API_URL" };
-  }
-  return { value: undefined, name: "PAGEWELL_API_URL" };
+  return { value: env.PAGEWELL_API_URL, name: "PAGEWELL_API_URL" };
 }
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -342,7 +330,7 @@ const normalizeApiUrl = (value) => String(value).replace(/\/+$/, "");
 
 export async function loadConfig(env = process.env) {
   const apiUrlEnv = resolveApiUrl(env);
-  const envToken = env.PAGEWELL_TOKEN || env.PAGEWELL_TOKEN;
+  const envToken = env.PAGEWELL_TOKEN;
   if (envToken) {
     const apiUrl = apiUrlEnv.value ?? DEFAULT_API_URL;
     assertApiUrl(apiUrl, apiUrlEnv.name);
@@ -352,27 +340,16 @@ export async function loadConfig(env = process.env) {
       source: "environment",
     };
   }
-  const primaryPath = configPath(env);
-  const fallbackPath = legacyConfigPath(env);
-  let path = primaryPath;
+  const path = configPath(env);
   let info;
   try {
     info = await stat(path);
   } catch (error) {
-    if (error?.code === "ENOENT" && fallbackPath) {
-      try {
-        info = await stat(fallbackPath);
-        path = fallbackPath;
-      } catch (fallbackError) {
-        if (fallbackError?.code !== "ENOENT") throw fallbackError;
-      }
-    } else if (error?.code !== "ENOENT") {
-      throw error;
-    }
+    if (error?.code !== "ENOENT") throw error;
   }
   if (!info) {
     throw new RequestError(
-      `No token configured. Run pagewell auth login, set PAGEWELL_TOKEN, or create ${primaryPath}.`,
+      `No token configured. Run pagewell auth login, set PAGEWELL_TOKEN, or create ${path}.`,
       401,
     );
   }
