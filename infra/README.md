@@ -370,6 +370,12 @@ Run in this order, from the repo root, after the change is on `main`:
 7. Give the mobile release its role:
    `gh variable set AWS_MOBILE_RELEASE_ROLE_ARN --repo Virtus-RT/pagewell --env production --body <GithubMobileReleaseRoleArn output>`
 
+The Jog billing poll (`.github/workflows/jog-billing.yml`) has its own stack, so it deploys
+without the rest: create `pagewell/ci/jog-token` and `pagewell/ci/notify-webhook-url` as above, then
+`pnpm --filter @pagewell/infra exec cdk deploy PagewellJogBilling -c alertEmail=<any address>`
+(the app needs the context to synthesize; this stack does not use it), signed in as root, and
+`gh variable set AWS_JOG_BILLING_ROLE_ARN --repo Virtus-RT/pagewell --body <GithubJogBillingRoleArn output>`.
+
 The org secret `PAGEWELL_WEBHOOK_URL` is shared with other repositories; leave
 it. To move CI to Jog later: allow public repositories in the org runner group
 (or make this repository private), then

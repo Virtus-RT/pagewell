@@ -1,0 +1,116 @@
+name: Jog billing
+
+# Daily at 00:07 UTC it also pages when yesterday's charge is above $5.
+# Every 2 hours: sums the last 7 days of Jog charges for the Virtus-RT org and
+# pages through Pagewell when the total is under the threshold. The Jog token
+# and the Pagewell webhook are read from Secrets Manager (pagewell/ci/*) with
+# a GitHub OIDC role; there is no GitHub secret. At most one page a day (the
+# idempotency key is the date). A failed run is the alert for an API error.
+# GitHub may start scheduled runs late and pauses them after 60 days without
+# repository activity.
+on:
+  schedule:
+    - cron: "23 */2 * * *"
+    - cron: "7 0 * * *"
+  workflow_dispatch:
+    inputs:
+      threshold_usd:
+        description: Page when the 7-day total is under this many US dollars
+        required: false
+        default: "10"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jog-billing
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ${{ contains(fromJSON('["jog-16vcpu","jog-8vcpu","jog-max-8vcpu"]'), vars.CI_RUNNER) && vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_REGION: us-east-1
+      JOG_ORG: virtus-rt
+      THRESHOLD_USD: ${{ inputs.threshold_usd || '10' }}
+      DAILY_ABOVE_USD: "5"
+      DAILY_RUN: ${{ github.event.schedule == '7 0 * * *' || github.event_name == 'workflow_dispatch' }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_JOG_BILLING_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Read the secrets from Secrets Manager
+        run: |
+          for pair in JOG_TOKEN:pagewell/ci/jog-token PAGEWELL_WEBHOOK_URL:pagewell/ci/notify-webhook-url; do
+            value=$(aws secretsmanager get-secret-value --secret-id "${pair#*:}" \
+              --query SecretString --output text)
+            echo "::add-mask::$value"
+            echo "${pair%%:*}=$value" >> "$GITHUB_ENV"
+          done
+
+      - name: Sum the last 7 days of charges
+        id: billing
+        run: |
+          from=$(date -u -d '6 days ago' +%F)
+          to=$(date -u +%F)
+          response=$(curl --fail --silent --show-error --max-time 30 \
+            -H "Authorization: Bearer $JOG_TOKEN" \
+            "https://usejog.com/api/orgs/$JOG_ORG/billing/days?from=$from&to=$to")
+          # `charged` is in millionths of a dollar.
+          total=$(jq -r '([.days[].charged] | add) / 10000 | round / 100' <<<"$response")
+          jobs=$(jq -r '[.days[].jobs] | add' <<<"$response")
+          under=$(jq -n --argjson t "$total" --argjson limit "$THRESHOLD_USD" '$t < $limit')
+          yesterday=$(date -u -d 'yesterday' +%F)
+          day_total=$(jq -r --arg d "$yesterday" '([.days[] | select(.day == $d) | .charged] | add // 0) / 10000 | round / 100' <<<"$response")
+          day_above=$(jq -n --argjson t "$day_total" --argjson limit "$DAILY_ABOVE_USD" '$t > $limit')
+          echo "$from to $to: \$$total over $jobs jobs (threshold \$$THRESHOLD_USD)"
+          {
+            echo "total=$total"
+            echo "jobs=$jobs"
+            echo "from=$from"
+            echo "to=$to"
+            echo "under=$under"
+            echo "yesterday=$yesterday"
+            echo "day_total=$day_total"
+            echo "day_above=$day_above"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Page when under the threshold
+        if: steps.billing.outputs.under == 'true'
+        uses: ./.github/actions/notify
+        with:
+          webhook-url: ${{ env.PAGEWELL_WEBHOOK_URL }}
+          title: Jog billing under $${{ env.THRESHOLD_USD }}
+          body: >-
+            Virtus-RT charges for ${{ steps.billing.outputs.from }} to
+            ${{ steps.billing.outputs.to }} total $${{ steps.billing.outputs.total }}
+            over ${{ steps.billing.outputs.jobs }} jobs.
+          project: jog-billing
+          idempotency-key: jog-billing-under-${{ steps.billing.outputs.to }}
+
+      - name: Page when yesterday was above the daily limit
+        if: env.DAILY_RUN == 'true' && steps.billing.outputs.day_above == 'true'
+        uses: ./.github/actions/notify
+        with:
+          webhook-url: ${{ env.PAGEWELL_WEBHOOK_URL }}
+          title: Jog billing above $${{ env.DAILY_ABOVE_USD }} a day
+          body: Virtus-RT was charged $${{ steps.billing.outputs.day_total }} on ${{ steps.billing.outputs.yesterday }}.
+          project: jog-billing
+          idempotency-key: jog-billing-daily-${{ steps.billing.outputs.yesterday }}

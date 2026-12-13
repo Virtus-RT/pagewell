@@ -3,6 +3,7 @@
   "context": {
     "createGithubOidcProvider": false,
     "githubRepositoryId": "1493461268",
-    "githubRepositoryOwnerId": "356069149"
+    "githubRepositoryOwnerId": "356069149",
+    "githubOidcProviderArn": "arn:aws:iam::640423781781:oidc-provider/token.actions.githubusercontent.com"
   }
 }

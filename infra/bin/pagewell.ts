@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import * as cdk from "aws-cdk-lib";
+import { JogBillingStack } from "../lib/jog-billing-stack";
 import { PagewellStack } from "../lib/pagewell-stack";
 
 const app = new cdk.App();
@@ -36,4 +37,11 @@ new PagewellStack(app, "Pagewell", {
     typeof fallbackSmsOriginationArns === "string" && fallbackSmsOriginationArns !== ""
       ? fallbackSmsOriginationArns.split(",").map((arn) => arn.trim())
       : undefined,
+});
+
+new JogBillingStack(app, "PagewellJogBilling", {
+  env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: "us-east-1" },
+  oidcProviderArn: requiredContext("githubOidcProviderArn"),
+  githubRepositoryId: requiredContext("githubRepositoryId"),
+  githubRepositoryOwnerId: requiredContext("githubRepositoryOwnerId"),
 });
