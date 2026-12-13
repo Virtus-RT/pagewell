@@ -8,7 +8,7 @@ through SSM Session Manager.
 ```
 Cloudflare edge ── tunnel (outbound) ──> cloudflared ──> pagewell:8787 ──> /data/pagewell.sqlite
                                                                   └── litestream ──> S3 (backups)
-GitHub Actions ── OIDC ──> ECR push, SSM Run Command (PagewellDeploy) ──> /opt/pagewell/deploy.sh <image>
+GitHub Actions (nightly) ── OIDC ──> ECR push, SSM Run Command (PagewellDeploy) ──> /opt/pagewell/deploy.sh <image>
 cdk deploy ──> host bundle asset ── PagewellUpdateHost (operator) ──> /opt/pagewell/*
 ```
 
@@ -19,12 +19,15 @@ cdk deploy ──> host bundle asset ── PagewellUpdateHost (operator) ──
 | `host/bootstrap.sh` | Host setup, safe to re-run: Docker, pinned compose plugin, `dnf-automatic`, kernel live patching, log rotation, the IMDS block for containers, the bundle into `/opt/pagewell` |
 | `host/compose.yaml` | `pagewell`, `cloudflared` and `litestream` containers, all read-only with no capabilities; only `litestream` (host network) can reach the instance role |
 | `host/deploy.sh` | Renders `.env` from SSM, pulls, restores a missing DB, starts, waits for healthy, rolls back on failure |
-| `host/restore.sh` | Restores the DB from the Litestream replica |
+| `host/restore.sh` | Restores the DB from the Litestream replica; `--drill` restores into a scratch file and checks it |
+| `host/monitor.sh` | Every 5 minutes (`pagewell-monitor.timer`): publishes `DiskUsedPercent` and `ReplicaAgeSeconds` to CloudWatch |
+| `lib/monitoring.ts` | Route 53 health check on `/api/health/deep`, the alarms on the alert topic, the daily `PagewellRestoreDrill` |
+| `lib/ci-access.ts` | The CI secrets in Secrets Manager and the GitHub OIDC role for the mobile release |
 | `scripts/put-env.sh` | Uploads a local env file to SSM as SecureString parameters (key `alias/pagewell-prod`) |
 
 ## Cost
 
-About **$18 per month**, on demand:
+About **$23 per month**, on demand:
 
 | Item | Monthly |
 | --- | --- |
@@ -34,6 +37,9 @@ About **$18 per month**, on demand:
 | KMS key `alias/pagewell-prod` | $1 |
 | 7 daily EBS snapshots (incremental) | ~$0.50 |
 | S3, ECR, SSM Parameter Store, CloudWatch alarm and logs | cents |
+| Route 53 HTTPS health check (non-AWS endpoint: $0.75 + $2.00 for HTTPS) | $2.75 |
+| 4 more CloudWatch alarms, 3 custom metrics | ~$1.30 |
+| 2 Secrets Manager secrets | $0.80 |
 | Ask attachments (S3 Standard, at most 2 GiB per account, kept 30 days after an ask closes) | cents at today's scale (about $0.023 per GiB-month; transfer goes through the instance and the tunnel) |
 
 A 1-year no-upfront reserved instance (or Savings Plan) roughly halves the
@@ -114,9 +120,8 @@ and keeps attachments off.
   whatever the client sent. A request without the header holds no IP's slots.
 - **The `[limits]` lines page nobody.** Each limit, when hit, writes at most one
   line a minute, to journald only:
-  `journalctl CONTAINER_NAME=pagewell-pagewell-1 | grep '\[limits\]'`. To be told, use the
-  host timer under "Disk alarm" (it posts them too), or ship journald to
-  CloudWatch Logs with a metric filter and alarm on it.
+  `journalctl CONTAINER_NAME=pagewell-pagewell-1 | grep '\[limits\]'`. To be told, ship
+  journald to CloudWatch Logs with a metric filter and alarm on it (not done).
 - **Counters reset on deploy:** these are in memory and start at zero after
   every deploy or restart:
   - slot counts (harmless: open downloads end with the old process);
@@ -131,24 +136,8 @@ and keeps attachments off.
 - Kill switch: `ATTACHMENTS_DRIVER=off` (put-env, then Production Update) stops
   uploads and downloads at once (503 `uploads_unavailable`); asks keep working.
 - Set up in AWS:
-  - **Disk alarm.** CloudWatch has no disk-use metric of its own, and nothing on
-    the host publishes one yet. Pick one:
-    - **CloudWatch agent:**
-      1. Install `amazon-cloudwatch-agent` (`dnf install`; add it to
-         `host/bootstrap.sh`).
-      2. Give it a config that collects `disk` `used_percent` for `/` (it
-         becomes `CWAgent` `disk_used_percent`).
-      3. Attach the managed policy `CloudWatchAgentServerPolicy` to the
-         instance role in `lib/pagewell-stack.ts`.
-      4. Add an alarm at 80% on the alert topic.
-    - **Or only what the host already has:** a systemd timer every 15 minutes
-      that runs `df --output=pcent /` and
-      `journalctl CONTAINER_NAME=pagewell-pagewell-1 --since -15min | grep '\[limits\]'`.
-      When the disk is over 80% or there is any `[limits]` line, it posts them
-      with `curl` to `OPS_WEBHOOK_URL`: the Pagewell webhook the server already
-      uses for its own error alerts (set it in the production env file if it
-      isn't). The post goes through Pagewell itself, so it can't report Pagewell being
-      down; the EC2 status-check alarm covers the host.
+  - **Disk alarm.** Done: `host/monitor.sh` publishes `Pagewell` `DiskUsedPercent`
+    and the stack alarms at 80% (see "Monitoring and alerts").
   - **Network alarm:** a CloudWatch alarm on the instance's `NetworkOut`, well
     below the t4g.small baseline. For example, more than 5 GB in an hour.
   - **Bucket metrics:** S3 metrics on the attachments bucket: `BucketSizeBytes`,
@@ -196,8 +185,8 @@ A user has at most two keys.
    authenticates), then check `aws sts get-caller-identity`.
 2. From the repo root: `pnpm install`, then
    `pnpm --filter @pagewell/infra exec cdk bootstrap aws://<account-id>/us-east-1`.
-3. Deploy the stack: `pnpm --filter @pagewell/infra run deploy`. Add
-   `-- -c alertEmail=you@example.com` for the alarm email and the $30 budget, and
+3. Deploy the stack: `pnpm --filter @pagewell/infra run deploy -- -c alertEmail=you@example.com`.
+   The alert email is required: every alarm and the $30 budget mail it. Add
    `-c createGithubOidcProvider=false` if the account already has the GitHub OIDC
    provider. Note the outputs: `InstanceId`, `RepositoryUri`, `BackupsBucketName`,
    `DeployDocumentName`, `GithubDeployRoleArn`, `AttachmentsBucketName`,
@@ -245,11 +234,91 @@ Done on 2026-10-22. The database was copied into the volume before the first
 deploy through the (since removed) deploy bucket; see this file's history for
 the steps.
 
+## Releases
+
+- **Check** (`.github/workflows/check.yml`) runs typecheck, lint, tests and the
+  build on every pull request and push to `main`. The tests include
+  `migrations-additive.test.ts`: a new migration may not drop or rename a table
+  or column, because `deploy.sh` rolls back to the previous image on the
+  migrated schema. Expand first; contract in a later release, in a migration
+  with a `-- contract: <why no deployed image needs it>` line.
+- **Server, nightly.** `production-update.yml` runs at 04:17 UTC (and by hand).
+  It calls Check, then builds and deploys `main` through the same deploy role
+  and `PagewellDeploy` document. A night with no new commit finds the image
+  already in ECR and deploys nothing. It finishes by requiring
+  `https://pagewell.xyz/api/health/deep` to answer 200.
+- **CLI.** Bump `version` in `packages/pagewellctl/package.json`. When that
+  commit reaches `main`, `release-pagewellctl.yml` runs Check and publishes the
+  version unless npm already has it. The bump is the one human step.
+- **Mobile.** `production-deployment.yml` stays manual (Actions → Production
+  Deployment): each run spends EAS builds and submits to the stores. Two human
+  steps remain after it: App Store review and release, and promoting the
+  Android build, which lands on Play's `internal` track as a draft
+  (`apps/expo/eas.json`, `submit.production.android`).
+- **Runners.** Linux jobs read the repository variable `CI_RUNNER` through the
+  org's Jog allow-list (`jog-16vcpu`, `jog-8vcpu`, `jog-max-8vcpu`); unset, they
+  stay on `ubuntu-latest`. Jog cannot serve this repository yet: the org runner
+  group does not allow public repositories. The server image job stays on
+  `ubuntu-24.04-arm`, because the Jog labels are x86_64 and the host is arm64.
+
+## Monitoring and alerts
+
+Every alarm mails the alert topic (`alertEmail`), which does not depend on
+Pagewell delivering a push or on GitHub. Each alarm also mails when it clears.
+
+| Alarm | Fires when |
+| --- | --- |
+| `SystemStatusCheckAlarm` | EC2 system status check fails (also recovers the instance) |
+| `Monitoring/DeepHealthAlarm` | Route 53's HTTPS check of `https://pagewell.xyz/api/health/deep` fails for 3 minutes |
+| `Monitoring/ReplicaAgeAlarm` | No new Litestream level-0 file in S3 for 30 minutes, or `monitor.sh` stops reporting |
+| `Monitoring/DiskUsedAlarm` | `/` is over 80% full for 10 minutes |
+| `Monitoring/RestoreDrillAlarm` | No restore drill has passed in 30 hours |
+
+- **`/api/health/deep`** answers 503 when a background worker (on-call
+  escalations, alarms, interaction callbacks, ask expiry) has not ticked within
+  3 intervals (at least a minute), or when the server has not written its
+  `health_heartbeat` row for 3 minutes (it writes it every minute). A worker
+  tick that hangs inside its own in-flight guard is not detected: the beat is
+  taken when the timer fires. `/api/health` stays constant: it is the container
+  healthcheck, so a stale worker alerts instead of failing deploys.
+- **Restore drill.** The State Manager association `pagewell-restore-drill`
+  runs `PagewellRestoreDrill` at 06:30 UTC, which runs
+  `/opt/pagewell/restore.sh --drill`: it restores the latest replica into
+  `/var/tmp/pagewell-drill.*` without stopping anything, runs a full integrity
+  check, requires the `health_heartbeat` row to be at most 15 minutes old,
+  deletes the copy, and publishes `RestoreDrillSuccess`. Run it by hand with
+  `aws ssm send-command --document-name PagewellRestoreDrill --instance-ids <InstanceId>`.
+  It needs free disk for one more copy of the database.
+
+## Change: CI, alerts and restore drill (one-time operator steps)
+
+Run in this order, from the repo root, after the change is on `main`:
+
+1. Let one nightly (or a manual **Production Update**) deploy the server, so
+   `/api/health/deep` and the `health_heartbeat` table exist before the alarms do.
+2. Store the notify webhook (paste the value, then Ctrl-D; it never reaches the
+   shell history):
+   `aws secretsmanager create-secret --region us-east-1 --name pagewell/ci/notify-webhook-url --secret-string file:///dev/stdin`
+3. Store the Expo access token the same way:
+   `aws secretsmanager create-secret --region us-east-1 --name pagewell/ci/expo-token --secret-string file:///dev/stdin`
+4. Deploy the stack, signed in with `aws login` as root (it changes IAM):
+   `pnpm --filter @pagewell/infra run deploy -- -c alertEmail=<address>`
+5. Confirm the SNS subscription in the email AWS sends to that address.
+6. Install the new host files (`monitor.sh`, the timer, `restore.sh --drill`):
+   `aws ssm send-command --region us-east-1 --document-name PagewellUpdateHost --document-version '$LATEST' --instance-ids <InstanceId>`
+7. Give the mobile release its role:
+   `gh variable set AWS_MOBILE_RELEASE_ROLE_ARN --repo Virtus-RT/pagewell --env production --body <GithubMobileReleaseRoleArn output>`
+
+The org secret `PAGEWELL_WEBHOOK_URL` is shared with other repositories; leave
+it. To move CI to Jog later: allow public repositories in the org runner group
+(or make this repository private), then
+`gh variable set CI_RUNNER --repo Virtus-RT/pagewell --body jog-8vcpu`.
+
 ## Operations
 
 - **Shell:** `aws ssm start-session --target <InstanceId>`; then
   `cd /opt/pagewell && sudo docker compose --env-file compose.env ps` (or `logs -f pagewell`).
-- **Deploy:** run the **Production Update** workflow. It builds the arm64 image,
+- **Deploy:** automatic every night (see "Releases"), or run the **Production Update** workflow by hand. It builds the arm64 image,
   pushes `:<sha>` and `:latest` (`:<sha>` tags are immutable; a re-run for a pushed
   sha reuses the image) and runs the `PagewellDeploy` document, which accepts only
   `<account>.dkr.ecr.us-east-1.amazonaws.com/pagewell:<40-hex sha>` and runs
@@ -281,7 +350,8 @@ the steps.
   latest state (the current files are moved aside, not deleted). Add
   `-timestamp 2026-10-22T10:00:00Z` for a point in time. The restore is
   integrity-checked (`-integrity-check quick`); if it fails, the moved-aside files
-  are put back and pagewell stays stopped. On a replaced or new instance, just deploy:
+  are put back and pagewell stays stopped. The daily drill (see "Monitoring and
+  alerts") proves the replica restores. On a replaced or new instance, just deploy:
   `deploy.sh` restores automatically when the DB is missing, and refuses to start
   an empty database while the replica has data (override in a session with
   `sudo PAGEWELL_ALLOW_EMPTY_DB=1 /opt/pagewell/deploy.sh <image>`).

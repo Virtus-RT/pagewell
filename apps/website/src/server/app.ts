@@ -27,6 +27,7 @@ import { docsTextRoute } from "./routes/docs";
 import { emailRoute } from "./routes/email";
 import { eventsRoute } from "./routes/events";
 import { feedbackAgentRoute } from "./routes/feedback";
+import { healthRoute } from "./routes/health";
 import { hooksRoute } from "./routes/hooks";
 import { inboxAgentRoute, inboxRoute } from "./routes/inbox";
 import {
@@ -229,6 +230,7 @@ app.use("/hooks/*", noStoreByDefault);
 app.use(MCP_PATH, noStoreByDefault);
 
 app.get("/api/health", (c) => c.json({ ok: true }));
+app.route("/api/health", healthRoute);
 app.get("/oss", (c) => c.redirect("https://github.com/Virtus-RT/pagewell/"));
 // Pagewell is free and the pricing page is gone; old links land on the home page.
 app.on("GET", ["/pricing", "/pricing/"], (c) => c.redirect("/", 301));

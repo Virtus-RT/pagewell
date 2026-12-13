@@ -85,12 +85,38 @@ install -d -m 755 /opt/pagewell
 for f in compose.yaml litestream.yml; do
   install -m 644 "$bundle_dir/$f" "/opt/pagewell/$f"
 done
-for f in bootstrap.sh deploy.sh restore.sh; do
+for f in bootstrap.sh deploy.sh restore.sh monitor.sh; do
   install -m 755 "$bundle_dir/$f" "/opt/pagewell/$f"
 done
+
+# Disk use and replica age for the stack's CloudWatch alarms (monitor.sh).
+cat >/etc/systemd/system/pagewell-monitor.service <<'UNIT'
+[Unit]
+Description=Publish Pagewell disk use and Litestream replica age to CloudWatch
+
+[Service]
+Type=oneshot
+StateDirectory=pagewell-monitor
+ExecStart=/opt/pagewell/monitor.sh
+UNIT
+cat >/etc/systemd/system/pagewell-monitor.timer <<'UNIT'
+[Unit]
+Description=Run pagewell-monitor every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now pagewell-monitor.timer
+
 # Values that are fixed per stack, read by deploy.sh.
 umask 077
 cat >/opt/pagewell/instance.env <<ENV
 LITESTREAM_BUCKET=${LITESTREAM_BUCKET:?LITESTREAM_BUCKET must be exported}
 AWS_REGION=${AWS_REGION:?AWS_REGION must be exported}
 ENV
+

@@ -5,12 +5,16 @@ name: Release pagewell
 # workflow file in Virtus-RT/pagewell (package settings → Trusted Publisher),
 # and every release carries a provenance attestation that links it to this run.
 #
-# Release: bump "version" in packages/pagewellctl/package.json on main, then
-# either push a tag `pagewell-v<version>` or run this workflow by hand.
-# Manual runs default to a dry run.
+# Release: bump "version" in packages/pagewellctl/package.json. When that
+# commit reaches main and the Check workflow passes, the version is published
+# unless npm already has it. A tag `pagewell-v<version>` or a manual run
+# (a dry run by default) also work.
 
 on:
   push:
+    branches: [main]
+    paths:
+      - packages/pagewellctl/package.json
     tags:
       - "pagewell-v*"
   workflow_dispatch:
@@ -28,9 +32,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    uses: ./.github/workflows/check.yml
+
   publish:
     name: Publish pagewell
-    runs-on: ubuntu-latest
+    needs: checks
+    runs-on: ${{ contains(fromJSON('["jog-16vcpu","jog-8vcpu","jog-max-8vcpu"]'), vars.CI_RUNNER) && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     permissions:
       contents: read
@@ -63,7 +71,7 @@ jobs:
         run: pnpm install --frozen-lockfile --filter pagewell...
 
       - name: Check the version matches the tag
-        if: github.event_name == 'push'
+        if: startsWith(github.ref, 'refs/tags/')
         working-directory: packages/pagewellctl
         run: |
           version="$(node -p "require('./package.json').version")"
@@ -82,7 +90,18 @@ jobs:
         working-directory: packages/pagewellctl
         run: npm pack --dry-run
 
+      - name: Check npm does not have this version yet
+        id: unpublished
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        working-directory: packages/pagewellctl
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if npm view "pagewell@${version}" version >/dev/null 2>&1; then
+            echo "pagewell@${version} is already on npm; nothing to publish"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish to npm
-        if: github.event_name == 'push' || inputs.dry_run == false
+        if: (github.event_name == 'push' && steps.unpublished.outputs.publish != 'false') || inputs.dry_run == false
         working-directory: packages/pagewellctl
         run: npm publish --provenance --access public
