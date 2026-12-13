@@ -547,7 +547,7 @@ export const asksAgentRoute = new Hono<AgentEnv>()
         {
           ask: toAskDto(row),
           accepted: 0,
-          delivery: "No active iOS devices are registered for this account.",
+          delivery: "No active iOS or Android devices are registered for this account.",
           wake: wakeFor(row.id),
         },
         201,

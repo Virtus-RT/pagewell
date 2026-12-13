@@ -1,6 +1,6 @@
 ---
 name: pagewell
-description: Use Pagewell (its remote MCP server or the pagewell CLI) to send iPhone push notifications, request approvals or replies, ask the user to decide between options with files, screenshots and links attached and get the answer back later without blocking, run Live Activities, build and register small web apps that open signed-in inside the Pagewell iPhone app, share apps with a team, page an on-call team, and create persistent webhook services for CI, agents, scripts, monitoring, and other workflows. Use when a user asks to make a little app, dashboard, tracker, or tool for their phone or team; add a site to Pagewell; ping or text their phone when work finishes; wait for approval before continuing; ask them a question; show task progress; page whoever is on call; manage a Pagewell team, invite, or rotation; create a Pagewell service or webhook URL; connect the Pagewell MCP server or authenticate pagewell; or wire Pagewell into an existing workflow.
+description: Use Pagewell (its remote MCP server or the pagewell CLI) to send iPhone and Android push notifications, request approvals or replies, ask the user to decide between options with files, screenshots and links attached and get the answer back later without blocking, run Live Activities, build and register small web apps that open signed-in inside the Pagewell iPhone app, share apps with a team, page an on-call team, and create persistent webhook services for CI, agents, scripts, monitoring, and other workflows. Use when a user asks to make a little app, dashboard, tracker, or tool for their phone or team; add a site to Pagewell; ping or text their phone when work finishes; wait for approval before continuing; ask them a question; show task progress; page whoever is on call; manage a Pagewell team, invite, or rotation; create a Pagewell service or webhook URL; connect the Pagewell MCP server or authenticate pagewell; or wire Pagewell into an existing workflow.
 license: MIT
 compatibility: Requires Node.js 22+ and internet access. Workflow examples may also use jq, curl, or gh.
 metadata:
@@ -137,8 +137,8 @@ pagewell notify "Production deployed" \
 ```
 
 The body is required. `--title` defaults to `Pagewell`; `--image` must be a public HTTPS URL; `--url`
-opens when the notification is tapped. `--device` targets specific iPhones (`devices list` gives
-the IDs); leave it out to reach every active iPhone. Replace the example image and destination URLs
+opens when the notification is tapped. `--device` targets specific devices (`devices list` gives
+the IDs); leave it out to reach every active iPhone and Android device. Replace the example image and destination URLs
 with real values or omit those flags.
 
 Bodies hold up to 8,000 characters (16 KiB of UTF-8). For long bodies, pass `--summary <text>` so
@@ -239,7 +239,7 @@ means timeout, canceled, or expired; `5` means denied or no; `7` means no device
 
 ## Ask Without Blocking (Asks)
 
-An ask gets a decision from the user on their iPhone or iPad: one tap on an option, Yes/No or
+An ask gets a decision from the user on their phone: one tap on an option, Yes/No or
 Approve/Deny, or a typed reply. It can carry a Markdown explanation, files from your machine
 (screenshots, recordings, logs, PDFs), links, optional `project` grouping (defaults to `context.repo`),
 and where you are working (session, repo, branch, machine). It never blocks you: you send it, keep working or end
@@ -458,7 +458,8 @@ pagewell activity end deploy-main \
 Styles are `standard`, `ring`, `hero`, `terminal`, and `steps`. Use `--replace` for a fixed-key task
 that should take the device slot on each run. Use the returned sequence with `--if-sequence` to
 reject stale writes. Prefer meaningful updates over tight progress loops. iOS may suppress fresh
-activity starts less than about one minute apart; update the current activity instead.
+activity starts less than about one minute apart; update the current activity instead. On Android
+the same activity shows as a Live Update (Android 16 and later) or an ongoing progress notification.
 
 ## Schedule Alarms
 

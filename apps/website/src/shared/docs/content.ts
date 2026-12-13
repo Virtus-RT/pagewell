@@ -92,7 +92,7 @@ export const SUPPORT_EMAIL = "support@pagewell.xyz";
  * Markdown only; the HTML docs start at the quickstart.
  */
 export const AGENT_PRIMER: string[] = [
-  "Pagewell puts an agent's messages on its person's iPhone: notifications, approval / yes-no / text-reply prompts you can wait on, Live Activities, web apps that open signed in inside the Pagewell app, and team on-call paging. The person needs the Pagewell iPhone app and an account at https://pagewell.xyz.",
+  "Pagewell puts an agent's messages on its person's phone: notifications, approval / yes-no / text-reply prompts you can wait on, Live Activities, web apps that open signed in inside the Pagewell app, and team on-call paging. The person needs the Pagewell app for iPhone or Android and an account at https://pagewell.xyz.",
   "Fastest paths, pick one:",
   "- MCP: add `https://pagewell.xyz/mcp` (Streamable HTTP) to your MCP client; it signs in with OAuth in the browser, no token to paste. Every agent API operation is a tool.",
   '- CLI: `npm install -g pagewell` then `pagewell auth login` (browser device authorization; Node.js 22+), then e.g. `pagewell notify "Deploy finished"` or `pagewell notify ask "Ship it?" --approval --wait`.',
@@ -105,7 +105,7 @@ export const AGENT_PRIMER: string[] = [
 export const DOC_CONTENT: DocSection[] = [
   {
     id: "quickstart",
-    lead: "Pagewell turns an HTTP request into a source-branded iPhone notification. Create a service, then POST JSON to its secret webhook URL.",
+    lead: "Pagewell turns an HTTP request into a source-branded phone notification. Create a service, then POST JSON to its secret webhook URL.",
     subsections: [
       {
         id: "what-pagewell-is",
@@ -127,7 +127,7 @@ export const DOC_CONTENT: DocSection[] = [
             kind: "steps",
             items: [
               "Sign in at [pagewell.xyz](https://pagewell.xyz).",
-              "Register your iPhone with [Pagewell for iPhone](https://pagewell.xyz).",
+              "Register your iPhone or Android phone in the Pagewell app ([pagewell.xyz](https://pagewell.xyz)).",
               "Create a service in the dashboard and give it a title, avatar, and tap URL.",
               "Copy the secret webhook URL it returns.",
             ],
@@ -196,7 +196,7 @@ export const DOC_CONTENT: DocSection[] = [
   },
   {
     id: "notification-api",
-    lead: "One-shot pushes, delivered to every registered iPhone or to the devices you name. The webhook token in the URL is the only credential.",
+    lead: "One-shot pushes, delivered to every registered iPhone and Android device or to the devices you name. The webhook token in the URL is the only credential.",
     subsections: [
       {
         id: "notification-endpoint",
@@ -322,7 +322,7 @@ export const DOC_CONTENT: DocSection[] = [
         blocks: [
           {
             kind: "p",
-            text: "Keep the `eventId` returned when you send a notification, then use it to request removal of that notification from the account's registered iPhones.",
+            text: "Keep the `eventId` returned when you send a notification, then use it to request removal of that notification from the account's registered devices.",
           },
           {
             kind: "code",
@@ -410,11 +410,11 @@ export const DOC_CONTENT: DocSection[] = [
         blocks: [
           {
             kind: "p",
-            text: "By default a request fans out to every active iOS device on the account, most recently seen first.",
+            text: "By default a request fans out to every active iOS and Android device on the account, most recently seen first.",
           },
           {
             kind: "p",
-            text: "Pass a non-empty `deviceIds` array to target specific iPhones. Copy the stable device IDs from the dashboard. IDs that do not belong to the account return `400 Invalid device selection`; owned but inactive or non-iOS devices in the list are skipped silently.",
+            text: "Pass a non-empty `deviceIds` array to target specific devices. Copy the stable device IDs from the dashboard. IDs that do not belong to the account return `400 Invalid device selection`; owned but inactive devices in the list are skipped silently.",
           },
           {
             kind: "code",
@@ -630,7 +630,7 @@ curl -X POST ${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/cancel`,
   },
   {
     id: "activity-api",
-    lead: "A Live Activity is a stateful card on the Lock Screen and in the Dynamic Island. Start one, push partial updates as work progresses, then end it. Same webhook token, nested routes.",
+    lead: "A Live Activity is a stateful card on the Lock Screen and in the Dynamic Island. Start one, push partial updates as work progresses, then end it. Same webhook token, nested routes. On Android the same activity shows as a Live Update (Android 16 and later) or an ongoing progress notification.",
     subsections: [
       {
         id: "activity-start",
@@ -1027,7 +1027,7 @@ pagewell permissions doctor`,
         blocks: [
           {
             kind: "p",
-            text: "`pagewell notify <body>` sends a one-shot push to every active iPhone on your account. Appearance is per call — the title acts as the sender name, and messages with the same title thread together like a service.",
+            text: "`pagewell notify <body>` sends a one-shot push to every active iPhone and Android device on your account. Appearance is per call — the title acts as the sender name, and messages with the same title thread together like a service.",
           },
           {
             kind: "code",
@@ -1056,7 +1056,7 @@ pagewell permissions doctor`,
               {
                 name: "--device",
                 type: "id, repeatable",
-                detail: "Target specific iPhones.",
+                detail: "Target specific devices.",
               },
               {
                 name: "--project",
@@ -1393,7 +1393,7 @@ pagewell apps remove app_...`,
   },
   {
     id: "oncall",
-    lead: "On-call groups page whoever is on call right now, then escalate until someone takes it. Pages arrive with an alarm sound and Acknowledge and Escalate actions on the Lock Screen, and keep ringing until someone acknowledges.",
+    lead: "On-call groups page whoever is on call right now, then escalate until someone takes it. Pages arrive with an alarm sound and Acknowledge and Escalate actions on the Lock Screen, and keep ringing until someone acknowledges. On Android a page rings on its own alarm-sound channel and opens full-screen over the lock screen.",
     subsections: [
       {
         id: "oncall-agent-skill",
@@ -1760,7 +1760,7 @@ pagewell services update svc_... --oncall ocg_...`,
   },
   {
     id: "alarms",
-    lead: "Schedule personal iPhone alarms from an agent, CLI, or REST request. By default alarms fire as iOS Critical Alerts so they ring through Silent mode and Focus on authorized devices, with Dismiss and Snooze actions right on the Lock Screen.",
+    lead: "Schedule personal phone alarms from an agent, CLI, or REST request. By default alarms fire as iOS Critical Alerts so they ring through Silent mode and Focus on authorized devices, with Dismiss and Snooze actions right on the Lock Screen.",
     subsections: [
       {
         id: "alarms-schedule",

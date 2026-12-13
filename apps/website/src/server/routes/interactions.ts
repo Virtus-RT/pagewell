@@ -549,7 +549,7 @@ export const agentRoute = new Hono<AgentEnv>()
           notification: toNotificationDto(outcome.row),
           accepted: 0,
           message: [
-            "No active iOS devices are registered for this account.",
+            "No active iOS or Android devices are registered for this account.",
             projectResolution.message,
           ]
             .filter(Boolean)
@@ -848,7 +848,7 @@ export const agentRoute = new Hono<AgentEnv>()
         {
           interaction: toInteractionDto(row),
           accepted: 0,
-          message: "No active iOS devices are registered for this account.",
+          message: "No active iOS or Android devices are registered for this account.",
         },
         201,
       );

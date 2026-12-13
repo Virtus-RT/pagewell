@@ -554,7 +554,7 @@ export const CRITICAL_ALERT_STATES = [
 export const criticalAlertStateSchema = z.enum(CRITICAL_ALERT_STATES);
 export type CriticalAlertState = z.infer<typeof criticalAlertStateSchema>;
 
-/** Platforms that receive Expo pushes. Live Activities stay iOS-only. */
+/** Platforms that receive Expo pushes. Both get Live Activities (Android as Live Updates). */
 export const DEVICE_PLATFORMS = ["ios", "android"] as const;
 export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
 
@@ -1924,7 +1924,7 @@ export interface AskCreateResponse {
   ask: AskDto;
   accepted: number;
   idempotent?: boolean;
-  /** Why nothing was pushed, e.g. "No active iOS devices are registered for this account." */
+  /** Why nothing was pushed, e.g. "No active iOS or Android devices are registered for this account." */
   delivery?: string;
   /** How to get the answer without blocking. */
   wake: { event: typeof ASK_EVENT_NAME; arguments: { askId: string } };

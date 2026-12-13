@@ -1,6 +1,6 @@
 # Pagewell
 
-Pagewell turns webhooks into clean, source-branded iPhone notifications. Connect CI jobs, agents,
+Pagewell turns webhooks into clean, source-branded iPhone and Android notifications. Connect CI jobs, agents,
 scripts, monitoring tools, or anything else that can send an HTTP request.
 
 [Website](https://pagewell.xyz) | [Documentation](https://pagewell.xyz/docs)
@@ -27,7 +27,7 @@ Requires [Node.js 22 or newer](https://nodejs.org/).
    What can Pagewell do?
    ```
 
-Your agent can now notify your iPhone, request approvals or text replies, show task progress with
+Your agent can now notify your phone, request approvals or text replies, show task progress with
 Live Activities, and create webhook services for external systems.
 
 MCP clients can skip the CLI: add `https://pagewell.xyz/mcp` and sign in with OAuth. Agents can read
@@ -37,11 +37,12 @@ everything at [pagewell.xyz/agents.md](https://pagewell.xyz/agents.md), and the 
 
 ## What Pagewell Does
 
-- Sends rich iOS notifications from a simple webhook.
+- Sends rich iOS and Android notifications from a simple webhook.
 - Gives each service its own name, avatar, destination URL, and secret endpoint.
 - Tracks delivery attempts and registered devices in a web dashboard.
 - Supports approvals and text replies for agent workflows.
-- Shows stateful task progress with Live Activities on the Lock Screen and Dynamic Island.
+- Shows stateful task progress with Live Activities on the Lock Screen and Dynamic Island, and
+  as Live Updates on Android.
 - Shares web apps and on-call paging with your team.
 
 Pagewell is free.
@@ -49,7 +50,7 @@ Pagewell is free.
 ## Webhook Setup
 
 1. Sign in at [pagewell.xyz](https://pagewell.xyz).
-2. Register your iPhone with [Pagewell for iPhone](https://pagewell.xyz).
+2. Register your phone in the Pagewell app ([iPhone](https://pagewell.xyz) or [Android](#android)).
 3. Create a service and copy its secret webhook URL.
 4. Send it a JSON request.
 
@@ -92,7 +93,7 @@ Use an `Idempotency-Key` header when retrying requests to prevent duplicate noti
 
 ### Withdraw a Delivered Notification
 
-Use the returned event ID to request removal of a notification from registered iPhones:
+Use the returned event ID to request removal of a notification from registered phones:
 
 ```sh
 curl -X POST \
@@ -314,6 +315,24 @@ invites, and acknowledging or escalating pages. Every route,
 its scopes, and its request and response schemas are described by the public OpenAPI document at
 [`/api/agent/openapi.json`](https://pagewell.xyz/api/agent/openapi.json); see the
 [Agent API docs](https://pagewell.xyz/docs#agent-api).
+
+## Android
+
+The Android app is built from the same Expo source as the iPhone app (`apps/expo`) and receives
+pushes through Firebase Cloud Messaging. Production builds go to Google Play's internal testing
+track (`apps/expo/eas.json`). The server sends every notification, ask, page, alarm, and Live
+Activity to active iOS and Android devices alike.
+
+- Notifications, approvals, yes/no questions, replies, and on-call pages carry the same action
+  buttons as on iPhone.
+- On-call pages and alarms use their own channels with the chosen alarm sound and ask Android to
+  let them through Do Not Disturb. Pages and critical alarms open a full-screen alert over the lock
+  screen. Critical Alerts themselves are iOS-only.
+- Live Activities show as Live Updates on Android 16 and later, and as an ongoing progress
+  notification on earlier releases.
+- Silent commands clear withdrawn notifications, closed asks, claimed pages, and cleared alarms
+  from the notification shade.
+- A home-screen widget shows a running activity, ringing pages, or the unread count.
 
 ## Authentication & Deployment
 
