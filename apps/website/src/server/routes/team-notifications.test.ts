@@ -326,6 +326,23 @@ describe("recipient on the agent API", () => {
     expect(sent.map((message) => message.to)).toEqual(["ExponentPushToken[carol]"]);
   });
 
+  it("stores it for a recipient who snoozed notifications but sends them no push", async () => {
+    await db.insert(schema.quietPreference).values({
+      userId: "user_bob",
+      snoozedUntil: new Date(Date.now() + 60 * 60 * 1000),
+      updatedAt: new Date(),
+    });
+    try {
+      const response = await agent(ALICE, { body: "While Bob is snoozed", recipient: toTeam });
+      expect(await response.json()).toMatchObject({ reached: 2, accepted: 1 });
+      expect(await inboxRows("user_bob")).toHaveLength(1);
+      expect(sent.map((message) => message.to)).toEqual(["ExponentPushToken[carol]"]);
+    } finally {
+      await db.delete(schema.quietHeld);
+      await db.delete(schema.quietPreference);
+    }
+  });
+
   it("replays an Idempotency-Key and rejects it with another payload", async () => {
     const headers = { "Idempotency-Key": "send-1" };
     const first = await agent(ALICE, { body: "Once", recipient: toTeam }, headers);

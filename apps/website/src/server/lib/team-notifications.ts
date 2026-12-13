@@ -19,6 +19,7 @@ import { env } from "../env";
 import { track } from "./analytics";
 import { newId } from "./id";
 import { buildPushMessages, sendPushMessages } from "./push";
+import { applyQuiet } from "./quiet";
 import { recipientAcceptsTeamNotification } from "./recipient-policy";
 
 /** Who is sending: an agent token, or a webhook service acting for its owner. */
@@ -281,18 +282,27 @@ export async function sendTeamNotification(input: {
           ),
         );
       if (devices.length === 0) continue;
+      const quiet = await applyQuiet({
+        userId: member.userId,
+        serviceId: null,
+        projectId: null,
+        notification: { kind: "agent_notification", id: notificationId, sourceName },
+      });
+      if (quiet.skipPush) continue;
       const result = await sendPushMessages(
-        buildPushMessages({
-          to: devices.map((row) => row.token),
-          eventId: notificationId,
-          serviceId: "pagewell-teams",
-          conversationKey: `team-${teamRow.id}`,
-          resolved: {
-            title: sourceName,
-            body: pushBody,
-            ...(content.url ? { url: content.url } : {}),
-          },
-        }),
+        quiet.shape(
+          buildPushMessages({
+            to: devices.map((row) => row.token),
+            eventId: notificationId,
+            serviceId: "pagewell-teams",
+            conversationKey: `team-${teamRow.id}`,
+            resolved: {
+              title: sourceName,
+              body: pushBody,
+              ...(content.url ? { url: content.url } : {}),
+            },
+          }),
+        ),
       );
       if (result.staleTokens.length > 0) {
         await db
