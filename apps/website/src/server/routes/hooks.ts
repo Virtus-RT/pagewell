@@ -24,6 +24,7 @@ import { env } from "../env";
 import { failureBucket, track } from "../lib/analytics";
 import { resolveNotificationApp } from "../lib/apps";
 import { getBilling } from "../lib/billing";
+import { claimEventRedrive } from "../lib/event-delivery";
 import { newId } from "../lib/id";
 import { looksNative, recognizeGeneric, recognizeVendor, toInboundRequest } from "../lib/inbound";
 import { idempotentPageConflict, memberGroup } from "../lib/oncall";
@@ -328,6 +329,7 @@ export const hooksRoute = new Hono()
     }
 
     const requestHash = hashRequest(parsed.data);
+    let redrive: EventRow | null = null;
     if (idempotencyKey) {
       const [existing] = await db
         .select()
@@ -341,8 +343,13 @@ export const hooksRoute = new Hono()
             409,
           );
         }
-        const replay = replayResponse(existing);
-        return c.json(replay.body, replay.status);
+        // A failed delivery, or one that died before sending, is delivered again.
+        redrive = await claimEventRedrive(existing);
+        if (!redrive) {
+          const [current] = await db.select().from(event).where(eq(event.id, existing.id)).limit(1);
+          const replay = replayResponse(current ?? existing);
+          return c.json(replay.body, replay.status);
+        }
       }
     }
 
@@ -388,9 +395,11 @@ export const hooksRoute = new Hono()
     // Resolved after the idempotency replay checks above and before the
     // insert below, so replays keep their originally stored project and a
     // full account never fails the delivery.
-    const projectResolution = parsed.data.project
-      ? await resolveProjectForDelivery(svc.userId, parsed.data.project)
-      : { projectId: null };
+    const projectResolution = redrive
+      ? { projectId: redrive.projectId }
+      : parsed.data.project
+        ? await resolveProjectForDelivery(svc.userId, parsed.data.project)
+        : { projectId: null };
 
     const resolved = resolveNotification(svc, parsed.data);
     // An app notification opens the app (at `url` when given); the service's
@@ -399,7 +408,7 @@ export const hooksRoute = new Hono()
       if (parsed.data.url) resolved.url = parsed.data.url;
       else delete resolved.url;
     }
-    const eventId = newId("evt");
+    const eventId = redrive?.id ?? newId("evt");
     const eventValues: typeof event.$inferInsert = {
       id: eventId,
       serviceId: svc.id,
@@ -425,11 +434,13 @@ export const hooksRoute = new Hono()
       // Count and insert in one synchronous transaction: no other request
       // can run between them, so a concurrent burst cannot all pass the
       // count before any of them has inserted.
-      limited = db.transaction((tx) => {
-        const reason = webhookRateLimited(tx, svc, billing);
-        if (!reason) tx.insert(event).values(eventValues).run();
-        return reason;
-      });
+      limited = redrive
+        ? null
+        : db.transaction((tx) => {
+            const reason = webhookRateLimited(tx, svc, billing);
+            if (!reason) tx.insert(event).values(eventValues).run();
+            return reason;
+          });
     } catch (error) {
       if (idempotencyKey) {
         const [existing] = await db
@@ -491,7 +502,19 @@ export const hooksRoute = new Hono()
     let interactionId: string | undefined;
     let interactionActionDigest: string | undefined;
     let interactionExpiresAt: Date | undefined;
-    if (parsed.data.response) {
+    const [redriven] =
+      redrive && parsed.data.response
+        ? await db.select().from(interaction).where(eq(interaction.eventId, redrive.id)).limit(1)
+        : [];
+    if (redriven) {
+      // A re-driven event resends the interaction it already has.
+      devices = devices.filter(
+        (registeredDevice) => registeredDevice.interactionSchemaVersion === 1,
+      );
+      interactionId = redriven.id;
+      interactionActionDigest = redriven.actionDigest;
+      interactionExpiresAt = redriven.expiresAt;
+    } else if (parsed.data.response) {
       devices = devices.filter(
         (registeredDevice) => registeredDevice.interactionSchemaVersion === 1,
       );
@@ -609,7 +632,13 @@ export const hooksRoute = new Hono()
     }
 
     const status =
-      result.accepted === messages.length ? "accepted" : result.accepted > 0 ? "partial" : "failed";
+      result.accepted === messages.length
+        ? "accepted"
+        : result.accepted > 0
+          ? "partial"
+          : result.retrying
+            ? "processing"
+            : "failed";
     const pushError = result.errors.length > 0 ? result.errors.join("; ").slice(0, 1000) : null;
 
     await db
@@ -621,6 +650,27 @@ export const hooksRoute = new Hono()
         .update(interaction)
         .set({ acceptedCount: result.accepted })
         .where(eq(interaction.id, interactionId));
+    }
+
+    if (result.accepted === 0 && result.retrying) {
+      return c.json<WebhookResponse>(
+        {
+          ok: true,
+          eventId,
+          delivered: 0,
+          ...(parsed.data.response
+            ? {
+                response: {
+                  status: "pending",
+                  expiresAt: (interactionExpiresAt as Date).toISOString(),
+                },
+              }
+            : {}),
+          message: "The push service is unavailable. Pagewell retries delivery for up to an hour.",
+          ...notifiedAs(format),
+        },
+        202,
+      );
     }
 
     if (result.accepted === 0) {

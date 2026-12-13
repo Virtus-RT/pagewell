@@ -88,7 +88,7 @@ Successful requests return an event ID and the number of push requests the push 
 }
 ```
 
-Use an `Idempotency-Key` header when retrying requests to prevent duplicate notifications.
+Use an `Idempotency-Key` header when retrying requests to prevent duplicate notifications. A retry with the same key after a failed delivery (`502`) delivers the notification again. When the push service is unreachable, Pagewell answers `202` with `delivered: 0` and retries for up to an hour.
 
 ### Withdraw a Delivered Notification
 

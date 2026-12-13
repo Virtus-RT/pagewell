@@ -188,7 +188,7 @@ export const DOC_CONTENT: DocSection[] = [
           },
           {
             kind: "note",
-            text: "A request with no registered device still succeeds with `delivered: 0` and a `message` field, so an unpaired phone never fails your build.",
+            text: "A request with no registered device still succeeds with `delivered: 0` and a `message` field, so an unpaired phone never fails your build. When the push service is unreachable, the answer is `202 Accepted` with `delivered: 0` and a `message`: Pagewell keeps retrying for up to an hour.",
           },
         ],
       },
@@ -398,6 +398,7 @@ export const DOC_CONTENT: DocSection[] = [
             kind: "bullets",
             items: [
               "Same key and payload: the original event is returned with `idempotent: true`.",
+              "Same key and payload after a failed delivery (`502`), or after a delivery that stopped before sending: Pagewell delivers the same event again.",
               "Same key while the first request is still in flight: `202 Accepted`.",
               "Same key with a different payload: `409 Conflict`.",
               "Blank or over-length key: `400`.",

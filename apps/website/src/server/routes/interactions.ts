@@ -44,6 +44,7 @@ import {
   expireInteractionIfNeeded,
 } from "../lib/asks";
 import { getBilling } from "../lib/billing";
+import { claimNotificationRedrive } from "../lib/event-delivery";
 import { newId } from "../lib/id";
 import { deliverInteractionCallbacks } from "../lib/interaction-callbacks";
 import { verifyLiveActivityInteractionCredential } from "../lib/live-activity-interaction";
@@ -426,6 +427,7 @@ export const agentRoute = new Hono<AgentEnv>()
       return c.json(paged.body, paged.status);
     }
     const requestHash = digest(parsed.data);
+    let redrive: NotificationRow | null = null;
     if (idempotencyKey) {
       const [existing] = await db
         .select()
@@ -444,11 +446,14 @@ export const agentRoute = new Hono<AgentEnv>()
             409,
           );
         }
-        return c.json({
-          notification: toNotificationDto(existing),
-          accepted: existing.acceptedCount,
-          idempotent: true,
-        });
+        // A failed delivery, or one that died before sending, is delivered again.
+        redrive = await claimNotificationRedrive(existing);
+        if (!redrive)
+          return c.json({
+            notification: toNotificationDto(existing),
+            accepted: existing.acceptedCount,
+            idempotent: true,
+          });
       }
     }
 
@@ -496,11 +501,13 @@ export const agentRoute = new Hono<AgentEnv>()
     // Resolved after the idempotency replay checks above and before the
     // insert below, so replays keep their originally stored project and a
     // full account never fails the delivery.
-    const projectResolution = parsed.data.project
-      ? await resolveProjectForDelivery(token.userId, parsed.data.project)
-      : { projectId: null };
+    const projectResolution = redrive
+      ? { projectId: redrive.projectId }
+      : parsed.data.project
+        ? await resolveProjectForDelivery(token.userId, parsed.data.project)
+        : { projectId: null };
 
-    const notificationId = newId("anot");
+    const notificationId = redrive?.id ?? newId("anot");
     const values: typeof agentNotification.$inferInsert = {
       id: notificationId,
       userId: token.userId,
@@ -521,7 +528,9 @@ export const agentRoute = new Hono<AgentEnv>()
 
     // Insert before sending so a raced duplicate replays the stored row
     // instead of double-pushing; accepted_count is settled after the send.
-    const outcome = await insertAgentNotification(token, billing, requestHash, values);
+    const outcome: NotificationInsertOutcome = redrive
+      ? { kind: "inserted", row: redrive }
+      : await insertAgentNotification(token, billing, requestHash, values);
     if (outcome.kind === "limited") {
       c.header("Retry-After", "60");
       return c.json(outcome.limited, 429);
@@ -617,7 +626,11 @@ export const agentRoute = new Hono<AgentEnv>()
       .where(eq(agentNotification.id, notificationId));
     const messageParts = [
       // Provider errors can embed push tokens, so the reason is deliberately coarse.
-      ...(result.accepted === 0 ? ["No notifications were accepted by Expo."] : []),
+      ...(result.accepted === 0 && result.retrying
+        ? ["The push service is unavailable. Pagewell retries delivery for up to an hour."]
+        : result.accepted === 0
+          ? ["No notifications were accepted by Expo."]
+          : []),
       ...(projectResolution.message ? [projectResolution.message] : []),
     ];
     return c.json(

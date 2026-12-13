@@ -9,6 +9,7 @@ import { Agent } from "undici";
 import { db } from "../db";
 import { device, pushDelivery } from "../db/schema";
 import { env } from "../env";
+import { syncEventDelivery } from "./event-delivery";
 import { newId } from "./id";
 import { reportServerError } from "./ops";
 
@@ -312,6 +313,10 @@ export async function retryDuePushes(now = new Date()): Promise<SendResult> {
     if (owned) claimed.push({ row: owned, message: row.message as unknown as ExpoPushMessage });
   }
   if (claimed.length > 0) await attempt(claimed, result);
+  const events = new Set(
+    due.flatMap((row) => (row.sourceKind === "event" && row.sourceId ? [row.sourceId] : [])),
+  );
+  for (const id of events) await syncEventDelivery(id);
   return result;
 }
 

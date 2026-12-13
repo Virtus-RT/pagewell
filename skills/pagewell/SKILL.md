@@ -29,7 +29,8 @@ external system needs a stable URL it can call later.
   `PAGEWELL_UPLOAD_TOKEN` that the MCP tool `asks_upload_token` returns.
 - Successful commands emit one JSON object on stdout; diagnostics use stderr. `apps` commands
   print readable lines unless you pass `--json`, so always pass `--json` when parsing them.
-- Use `--idempotency-key` whenever a notification, ask or activity mutation may be retried.
+- Use `--idempotency-key` whenever a notification, ask or activity mutation may be retried. A
+  retry with the same key after nothing was accepted delivers the notification again.
 
 ## Security Boundaries
 
