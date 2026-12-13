@@ -706,6 +706,59 @@ pagewellctl feedback "apps share returns 500" --context "pagewellctl apps share 
 - `apps update --url` to a different origin clears the user's sign-in approval; they approve again
   on the phone.
 
+## Watch a Job With a Heartbeat
+
+A heartbeat is a dead man's switch: the job pings a secret URL each time it runs, and Pagewell
+alerts the user's phone when the pings stop. Use it for cron jobs, backups and workers whose
+silence is the failure.
+
+```bash
+pagewellctl heartbeats create "Nightly backup" --period 1d --grace 15m --json
+pagewellctl heartbeats list
+pagewellctl heartbeats pause hb_XXXX
+pagewellctl heartbeats resume hb_XXXX
+pagewellctl heartbeats rotate hb_XXXX --json
+pagewellctl heartbeats delete hb_XXXX
+```
+
+- `create` (MCP `heartbeats_create`) returns `pingUrl` and `failUrl` once. They are credentials:
+  put them in the job's secret store, never in chats, logs or commits. The job calls `pingUrl`
+  (GET or POST, optional `?msg=` of up to 200 characters) when it succeeds and `failUrl` when it
+  fails; a failure alerts at once.
+- Pagewell alerts when no ping arrives within `--period` plus `--grace`, repeats at 30 minutes,
+  2 hours, 6 hours and 24 hours while it stays down, then stops, and sends one recovery when a ping
+  returns. A new heartbeat stays quiet until its first ping unless you pass
+  `--alert-if-never-pinged`.
+- `--oncall <group_id>` pages that on-call group once instead of notifying the owner (needs the
+  `oncall:write` scope); the page resolves on recovery.
+- `pause` is for maintenance: no alerts, pings ignored. `resume` starts a fresh window.
+- Pings are limited to 12 a minute per heartbeat. Names are unique per account, up to 50.
+
+## Schedule a Notification for Later
+
+`notify` sends now. `scheduled` sends later, once or on a recurrence, through the same path, so it
+lands in the inbox like any other notification. It does not ring loudly: use `alarms` for that.
+
+```bash
+pagewellctl scheduled create "Stand up and stretch" --in 2h --title Stretch
+pagewellctl scheduled create "Weekly report is due" --at 2026-12-08T09:00:00-05:00 \
+  --weekly 09:00 --days mon --timezone America/New_York --key weekly-report
+pagewellctl scheduled create "Check the queue" --in 1h --every 6h --max-runs 8
+pagewellctl scheduled list
+pagewellctl scheduled update sch_XXXX --body "New text" --no-repeat
+pagewellctl scheduled cancel sch_XXXX
+```
+
+- `--at` takes ISO 8601 with a timezone offset; `--in` takes a duration. It is the first send.
+- Recurrence is `--every <duration>` (15 minutes or more), `--daily HH:MM` or `--weekly HH:MM
+  --days mon,thu`, the last two in an IANA `--timezone` that follows daylight saving time. End a
+  series with `--ends-at` or `--max-runs`.
+- `--key` replaces an upcoming schedule with the same key in place, so retries do not duplicate.
+- A send due while the server was down is delivered once, then the series continues after now.
+- It goes out as the token that created it; revoking that token fails the schedule. Up to 100
+  upcoming schedules per account. MCP tools: `scheduled_sends_create`, `_list`, `_get`, `_update`,
+  `_cancel`.
+
 ## Create and Wire a Webhook Service
 
 Use this workflow when the user asks to add Pagewell to CI, automation, monitoring, or another system

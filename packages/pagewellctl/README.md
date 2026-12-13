@@ -24,6 +24,8 @@ pagewell
 ├─ page         <group_id> <title>                page whoever is on call
 ├─ pages        list · get · resolve
 ├─ alarms       list · create · get · update · cancel
+├─ heartbeats   list · create · get · update · pause · resume · rotate · delete
+├─ scheduled    list · create · get · update · cancel
 ├─ billing
 ├─ feedback     <message>                         report a Pagewell problem to the Pagewell team
 └─ tokens       list · revoke
@@ -439,6 +441,39 @@ pagewell alarms cancel alm_...
 ```
 
 `--in` accepts single or compound durations (`30s`, `15m`, `2h`, `1d`, `1h30m`) and converts them into an ISO-8601 UTC `fireAt`. Pass `--key` for idempotent upserts against an existing `scheduled` or `snoozed` alarm. Agents can only cancel future `scheduled` or `snoozed` alarms; dismissing or snoozing a ringing alarm is strictly human-only. Pass `--json` for raw JSON output.
+
+
+## heartbeats
+
+`pagewell heartbeats` registers dead man's switches. The job pings the secret `pingUrl` each time it runs; Pagewell alerts when no ping arrives within `--period` plus `--grace`, repeats on a slow bounded schedule, and sends a recovery when a ping returns.
+
+```sh
+pagewell heartbeats create "Nightly backup" --period 1d --grace 15m
+pagewell heartbeats create "Worker" --period 5m --oncall ocg_... --urgency low --alert-if-never-pinged
+pagewell heartbeats list
+pagewell heartbeats pause hb_...
+pagewell heartbeats resume hb_...
+pagewell heartbeats update hb_... --period 2h --oncall none
+pagewell heartbeats rotate hb_...
+pagewell heartbeats delete hb_...
+```
+
+`create` and `rotate` print `pingUrl` and `failUrl` once: they are secrets. GET or POST the ping URL when the job succeeds (an optional `?msg=` or POST body of up to 200 characters is kept as the status) and the `/fail` URL when it fails, which alerts at once. A new heartbeat stays quiet until its first ping unless you pass `--alert-if-never-pinged`. `--oncall` needs the `oncall:write` scope.
+
+## scheduled
+
+`pagewell scheduled` sends a plain notification later, once or on a recurrence, through the same path as `notify`.
+
+```sh
+pagewell scheduled create "Stand up" --in 2h --title Stretch
+pagewell scheduled create "Weekly report" --at 2026-12-08T09:00:00-05:00 --weekly 09:00 --days mon --timezone America/New_York --key weekly-report
+pagewell scheduled create "Check the queue" --in 1h --every 6h --max-runs 8
+pagewell scheduled list --status upcoming
+pagewell scheduled update sch_... --body "New text" --no-repeat
+pagewell scheduled cancel sch_...
+```
+
+`--at` takes ISO 8601 with a timezone offset and `--in` a duration; either is the first send. `--every <duration>` (15 minutes or more), `--daily HH:MM` and `--weekly HH:MM --days mon,thu` repeat it; the last two need an IANA `--timezone` and follow daylight saving time. `--ends-at` and `--max-runs` end a series. `--key` upserts an upcoming schedule. Revoking the token that created a schedule fails it.
 
 ## Configuration
 
