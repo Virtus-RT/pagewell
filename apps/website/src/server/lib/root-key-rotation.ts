@@ -9,6 +9,7 @@ import {
   device,
   interaction,
   liveActivityDelivery,
+  notificationFeedbackTarget,
   oauthClient,
   serverSecret,
   service,
@@ -27,7 +28,7 @@ interface StoredCiphertext {
 }
 
 /** Every column that holds a value encrypted under a root secret. */
-const STORED_CIPHERTEXTS: StoredCiphertext[] = [
+export const STORED_CIPHERTEXTS: StoredCiphertext[] = [
   { table: service, id: service.id, value: service.tokenCiphertext, format: "webhook-token" },
   {
     table: device,
@@ -45,6 +46,18 @@ const STORED_CIPHERTEXTS: StoredCiphertext[] = [
     table: interaction,
     id: interaction.id,
     value: interaction.callbackTokenCiphertext,
+    format: "callback-token",
+  },
+  {
+    table: service,
+    id: service.id,
+    value: service.feedbackCallbackTokenCiphertext,
+    format: "callback-token",
+  },
+  {
+    table: notificationFeedbackTarget,
+    id: notificationFeedbackTarget.notificationId,
+    value: notificationFeedbackTarget.tokenCiphertext,
     format: "callback-token",
   },
   {
