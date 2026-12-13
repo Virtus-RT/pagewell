@@ -28,13 +28,16 @@ import {
   sweepExpiredInteractions,
   UPLOAD_PACE,
 } from "./lib/asks";
+import { startHeartbeatWorker } from "./lib/heartbeats";
 import { startInteractionCallbackWorker } from "./lib/interaction-callbacks";
 import { startFeedbackCallbackWorker } from "./lib/notification-feedback";
 import { startOncallEscalationWorker } from "./lib/oncall";
 import { startQuietWorker } from "./lib/quiet";
 import { ensureReviewAccount } from "./lib/review-account";
 import { runRootKeyMaintenance } from "./lib/root-key-rotation";
+import { startScheduledSendWorker, sweepExpiredScheduledSends } from "./lib/scheduled-sends";
 import { monitorWorker, startDbHeartbeat } from "./lib/worker-health";
+import { scheduledSendDispatcher } from "./routes/scheduled-sends";
 
 const CLOSED_INVITE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 /** Pagewell's App Store listing, for the Smart App Banner on invite pages. */
@@ -78,6 +81,7 @@ function sweepExpiredRows(): void {
       )
       .run();
     sweepExpiredAlarms(now.getTime());
+    sweepExpiredScheduledSends(now.getTime());
   } catch (error) {
     console.error("Failed to sweep expired rows", error);
   }
@@ -102,6 +106,10 @@ monitorWorker("escalations", startOncallEscalationWorker);
 monitorWorker("alarms", startAlarmWorker);
 monitorWorker("quiet", startQuietWorker);
 monitorWorker("feedbackCallbacks", startFeedbackCallbackWorker);
+monitorWorker("heartbeats", startHeartbeatWorker);
+monitorWorker("scheduledSends", () =>
+  startScheduledSendWorker(scheduledSendDispatcher((request, env) => app.fetch(request, env))),
+);
 startDbHeartbeat();
 
 /** Expires token-created prompts proactively, so ask.closed fires when they expire. */

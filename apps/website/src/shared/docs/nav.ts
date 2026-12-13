@@ -113,6 +113,24 @@ export const DOC_NAV = [
     ],
   },
   {
+    id: "heartbeats",
+    label: "Heartbeats",
+    items: [
+      { id: "heartbeats-create", label: "Register a heartbeat" },
+      { id: "heartbeats-alerts", label: "Alerts and recovery" },
+      { id: "heartbeats-manage", label: "Pause, rotate, and delete" },
+    ],
+  },
+  {
+    id: "scheduled-sends",
+    label: "Scheduled notifications",
+    items: [
+      { id: "scheduled-sends-create", label: "Send later" },
+      { id: "scheduled-sends-recurrence", label: "Recurrence" },
+      { id: "scheduled-sends-manage", label: "List, update, and cancel" },
+    ],
+  },
+  {
     id: "agent-api",
     label: "Agent API",
     items: [

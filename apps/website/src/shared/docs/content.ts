@@ -2214,6 +2214,256 @@ pagewell quiet digest svc_... 30`,
     ],
   },
   {
+    id: "heartbeats",
+    lead: "A heartbeat is a dead man's switch. Your job pings a secret URL every time it runs, and Pagewell alerts you when the pings stop, then again when they return. Use it for cron jobs, backups, and workers whose silence is the failure.",
+    subsections: [
+      {
+        id: "heartbeats-create",
+        blocks: [
+          {
+            kind: "p",
+            text: "Register one with `POST /api/agent/heartbeats` (`notifications:send`), the `heartbeats_create` MCP tool, or `pagewell heartbeats create`. The response holds `pingUrl` and `failUrl`, which are secrets shown only once. Put them in the job's secret store.",
+          },
+          {
+            kind: "code",
+            language: "bash",
+            code: `pagewell heartbeats create "Nightly backup" --period 1d --grace 15m
+
+# In the job, when it succeeds:
+curl -fsS --retry 3 "$PAGEWELL_HEARTBEAT_URL" > /dev/null
+# ...or when it fails (alerts at once):
+curl -fsS "$PAGEWELL_HEARTBEAT_URL/fail?msg=disk%20full" > /dev/null`,
+          },
+          {
+            kind: "table",
+            variant: "field",
+            caption: "Heartbeat request fields",
+            rows: [
+              {
+                name: "name",
+                type: "string",
+                detail: "Required. Unique per account, up to 80 characters.",
+              },
+              {
+                name: "periodSeconds",
+                type: "integer",
+                detail: "Required. How often the job pings, from 60 seconds to 31 days.",
+              },
+              {
+                name: "graceSeconds",
+                type: "integer",
+                detail: "Extra time before alerting, up to 7 days. Default 300.",
+              },
+              {
+                name: "alertIfNeverPinged",
+                type: "boolean",
+                detail:
+                  "Alert when the first ping never arrives. Off by default: a new heartbeat stays quiet until its first ping.",
+              },
+              {
+                name: "oncall",
+                type: "string | null",
+                detail:
+                  "An on-call group ID to page instead of notifying you. Needs `oncall:write`, and you must belong to the group's team.",
+              },
+              { name: "urgency", type: "high | low", detail: "Page urgency with `oncall`." },
+              { name: "paused", type: "boolean", detail: "Create it paused." },
+            ],
+          },
+          {
+            kind: "p",
+            text: 'The ping URL is `https://pagewell.xyz/hooks/ping/hbt_…`. It takes GET or POST and answers `200 {"ok":true}`. An optional `?msg=` or POST body (up to 200 characters) is kept as the status text. Each heartbeat accepts 12 pings a minute (`429` after that), and an unknown or rotated URL answers `404`.',
+          },
+        ],
+      },
+      {
+        id: "heartbeats-alerts",
+        blocks: [
+          {
+            kind: "bullets",
+            items: [
+              "No ping within `periodSeconds + graceSeconds` sends one notification to your devices.",
+              "While it stays down, Pagewell repeats at 30 minutes, 2 hours, 6 hours, and 24 hours after the first alert, then stops.",
+              "A ping to the `/fail` URL alerts at once with its message.",
+              "The first ping after an alert sends one recovery notification.",
+              "With `oncall`, Pagewell raises a single page (dedup key `heartbeat:<id>`) that escalates on its own schedule, and resolves it when a ping returns.",
+            ],
+          },
+          {
+            kind: "note",
+            text: "A heartbeat created without `alertIfNeverPinged` stays quiet until its first ping, so a job you have not wired up yet never alerts.",
+          },
+        ],
+      },
+      {
+        id: "heartbeats-manage",
+        blocks: [
+          {
+            kind: "table",
+            variant: "route",
+            caption: "Heartbeat agent routes",
+            rows: [
+              {
+                method: "GET",
+                path: "/api/agent/heartbeats",
+                detail: "List heartbeats. `inbox:read`.",
+              },
+              {
+                method: "POST",
+                path: "/api/agent/heartbeats",
+                detail: "Register a heartbeat. `notifications:send`.",
+              },
+              {
+                method: "GET",
+                path: "/api/agent/heartbeats/:id",
+                detail: "Read one. `inbox:read`.",
+              },
+              {
+                method: "PATCH",
+                path: "/api/agent/heartbeats/:id",
+                detail:
+                  "Update, or pause and resume with `paused`. Resuming starts a fresh window. `notifications:send`.",
+              },
+              {
+                method: "POST",
+                path: "/api/agent/heartbeats/:id/rotate",
+                detail: "Replace the secret URL; the old one stops working. `notifications:send`.",
+              },
+              {
+                method: "DELETE",
+                path: "/api/agent/heartbeats/:id",
+                detail: "Delete, resolving its open page. `notifications:send`.",
+              },
+            ],
+          },
+          {
+            kind: "p",
+            text: 'In MCP, call `heartbeats_create`, `heartbeats_list`, `heartbeats_get`, `heartbeats_update`, `heartbeats_rotate`, and `heartbeats_delete`. While paused, pings answer `{"ok":true,"paused":true}` and change nothing.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "scheduled-sends",
+    lead: "Send a plain notification later, once or on a recurrence. It goes out through the same path as `notify`, so it lands in your inbox like any other. Alarms ring loudly; scheduled notifications do not.",
+    subsections: [
+      {
+        id: "scheduled-sends-create",
+        blocks: [
+          {
+            kind: "p",
+            text: "Create one with `POST /api/agent/scheduled-sends` (`notifications:send`), the `scheduled_sends_create` MCP tool, or `pagewell scheduled create`. Pass `sendAt` as an ISO-8601 timestamp with a timezone offset, within 1 year. It sends as the token that created it, so revoking that token fails the schedule.",
+          },
+          {
+            kind: "code",
+            language: "bash",
+            code: `pagewell scheduled create "Stand up and stretch" --in 2h --title Stretch
+
+curl -X POST https://pagewell.xyz/api/agent/scheduled-sends \\
+  -H "Authorization: Bearer pagewell_your_token" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "title": "Weekly report",
+    "body": "The weekly report is due today.",
+    "sendAt": "2026-12-08T09:00:00-05:00",
+    "recurrence": { "kind": "weekly", "at": "09:00", "timezone": "America/New_York", "days": ["mon"] },
+    "key": "weekly-report"
+  }'`,
+          },
+          {
+            kind: "p",
+            text: "The notification fields are the ones `POST /api/agent/notifications` takes: `body`, `title`, `url`, `imageUrl`, `project`, `summary`, `bodyFormat`, `appId`, and `deviceIds`. `key` replaces an upcoming schedule with the same key in place (`200`, `upserted: true`). An account can hold 100 upcoming schedules (`409` after that).",
+          },
+        ],
+      },
+      {
+        id: "scheduled-sends-recurrence",
+        blocks: [
+          {
+            kind: "table",
+            variant: "field",
+            caption: "Recurrence",
+            rows: [
+              {
+                name: "interval",
+                type: "{ everyMinutes }",
+                detail: "A fixed spacing from `sendAt`, 15 minutes to 30 days.",
+              },
+              {
+                name: "daily",
+                type: "{ at, timezone }",
+                detail: "Every day at a local `HH:MM` in an IANA time zone.",
+              },
+              {
+                name: "weekly",
+                type: "{ at, timezone, days }",
+                detail: "On the listed weekdays (`mon` to `sun`) at a local `HH:MM`.",
+              },
+              { name: "endsAt", type: "datetime", detail: "No sends after this time." },
+              {
+                name: "maxRuns",
+                type: "integer",
+                detail: "No more than this many sends, up to 1000.",
+              },
+            ],
+          },
+          {
+            kind: "bullets",
+            items: [
+              "`sendAt` is always the first send; later sends are the next matching times after it.",
+              "Daily and weekly sends stay at the same local time across daylight saving changes. A time the clocks skip fires once, later that day; a repeated time fires once, at its first occurrence.",
+              "A send that was due while the server was down is delivered once on catch-up. The series then continues from the next slot after now, not once per missed slot.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "scheduled-sends-manage",
+        blocks: [
+          {
+            kind: "table",
+            variant: "route",
+            caption: "Scheduled notification agent routes",
+            rows: [
+              {
+                method: "GET",
+                path: "/api/agent/scheduled-sends",
+                detail:
+                  "List (`status`: `upcoming`, `history`, `all`; `limit` 1 to 100). `inbox:read`.",
+              },
+              {
+                method: "POST",
+                path: "/api/agent/scheduled-sends",
+                detail: "Schedule or upsert by `key`. `notifications:send`.",
+              },
+              {
+                method: "GET",
+                path: "/api/agent/scheduled-sends/:id",
+                detail: "Read one. `inbox:read`.",
+              },
+              {
+                method: "PATCH",
+                path: "/api/agent/scheduled-sends/:id",
+                detail:
+                  "Update an upcoming schedule; setting `sendAt` restarts the series. `notifications:send`.",
+              },
+              {
+                method: "DELETE",
+                path: "/api/agent/scheduled-sends/:id",
+                detail: "Cancel an upcoming schedule. `notifications:send`.",
+              },
+            ],
+          },
+          {
+            kind: "p",
+            text: "In MCP, call `scheduled_sends_create`, `scheduled_sends_list`, `scheduled_sends_get`, `scheduled_sends_update`, and `scheduled_sends_cancel`.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: "agent-api",
     lead: "Everything you can do in the dashboard or the phone inbox is also available to a scoped agent token, except the few decisions only you should make. `pagewell` wraps every route.",
     subsections: [
@@ -2701,6 +2951,7 @@ pagewell tokens list   # needs --scope tokens:manage at login`,
               "`teams_*`, `oncall_*`, and `pages_*` manage teams, rotations, and pages.",
               "`alarms_list`, `alarms_create`, `alarms_get`, `alarms_update`, and `alarms_cancel` schedule and manage personal Critical Alert alarms.",
               "`quiet_get` and `quiet_update` read and change your mutes, snooze, quiet hours, and digests. Pages, alarms, and questions are never quieted.",
+              "`heartbeats_*` register and manage dead man's switches; `scheduled_sends_*` send notifications later or on a recurrence.",
               "`auth_status` shows the connection's scopes; `auth_revoke` disconnects the client.",
             ],
           },

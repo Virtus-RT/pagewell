@@ -18,6 +18,10 @@ import type {
   DeviceAuthorizationRequestDto,
   DeviceDto,
   EventDto,
+  HeartbeatCreateInput,
+  HeartbeatDto,
+  HeartbeatSecretResult,
+  HeartbeatUpdateInput,
   InboxActivityPageDto,
   InboxInteractionDto,
   InteractionDto,
@@ -34,6 +38,8 @@ import type {
   OncallSettingsUpdateInput,
   OncallShiftDto,
   PendingTeamInviteDto,
+  ScheduledSendDto,
+  ScheduledSendListFilter,
   ServiceCreatedResponse,
   ServiceCreateInput,
   ServiceDto,
@@ -273,6 +279,23 @@ export const api = {
     send<{ alarm: AlarmDto }>(`/api/alarms/${id(alarmId)}/snooze`, "POST", { minutes }),
   cancelAlarm: (alarmId: string) =>
     send<{ alarm: AlarmDto }>(`/api/alarms/${id(alarmId)}`, "DELETE"),
+  // Heartbeats (dead man's switch) and scheduled notifications
+  listHeartbeats: () => request<{ heartbeats: HeartbeatDto[] }>("/api/heartbeats"),
+  /** The ping URLs come back only here and from `rotateHeartbeat`. */
+  createHeartbeat: (input: HeartbeatCreateInput) =>
+    send<HeartbeatSecretResult>("/api/heartbeats", "POST", input),
+  updateHeartbeat: (heartbeatId: string, input: HeartbeatUpdateInput) =>
+    send<{ heartbeat: HeartbeatDto }>(`/api/heartbeats/${id(heartbeatId)}`, "PATCH", input),
+  rotateHeartbeat: (heartbeatId: string) =>
+    send<HeartbeatSecretResult>(`/api/heartbeats/${id(heartbeatId)}/rotate`, "POST"),
+  deleteHeartbeat: (heartbeatId: string) =>
+    send<{ deleted: true }>(`/api/heartbeats/${id(heartbeatId)}`, "DELETE"),
+  listScheduledSends: (status: ScheduledSendListFilter = "upcoming", limit = 50) =>
+    request<{ scheduledSends: ScheduledSendDto[] }>(
+      `/api/scheduled-sends?status=${status}&limit=${limit}`,
+    ),
+  cancelScheduledSend: (scheduledId: string) =>
+    send<{ scheduledSend: ScheduledSendDto }>(`/api/scheduled-sends/${id(scheduledId)}`, "DELETE"),
 
   // Asks
   listAsks: (

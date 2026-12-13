@@ -44,6 +44,8 @@ everything at [pagewell.xyz/agents.md](https://pagewell.xyz/agents.md), and the 
 - Shows stateful task progress with Live Activities on the Lock Screen and Dynamic Island, and
   as Live Updates on Android.
 - Shares web apps and on-call paging with your team.
+- Watches your jobs with heartbeats: a secret ping URL that alerts you when pings stop.
+- Schedules notifications for later, once or on a recurrence that follows your time zone.
 
 Pagewell is free.
 
@@ -372,7 +374,7 @@ Everything you can do in the dashboard or the phone inbox is also available to a
 (`Authorization: Bearer pagewell_…`) under `/api/agent`, and through `pagewell`: services (get, update,
 rotate, remove), devices, the project inbox (list, read, unread, read-all), the activity feed,
 pending prompts, notification withdrawal, web app metadata and sign-out, billing, token
-list/revoke, teams, on-call groups, and pages.
+list/revoke, teams, on-call groups, pages, heartbeats, and scheduled notifications.
 
 ```sh
 pagewell inbox list --unread
@@ -380,6 +382,30 @@ pagewell interaction list
 pagewell notify withdraw anot_...
 pagewell notify delivery anot_...
 pagewell services rotate svc_...
+```
+
+### Heartbeats and Scheduled Notifications
+
+A heartbeat is a dead man's switch. Register one, give the job its secret ping URL, and Pagewell
+alerts you when the pings stop and again when they return:
+
+```sh
+pagewell heartbeats create "Nightly backup" --period 1d --grace 15m
+# in the job: curl -fsS "$PAGEWELL_HEARTBEAT_URL" || true   (add /fail when the job fails)
+pagewell heartbeats pause hb_...
+```
+
+Pings accept GET or POST with an optional `?msg=` status text. A missed ping alerts once, repeats
+at 30 minutes, 2 hours, 6 hours and 24 hours, then stops; `--oncall <group_id>` pages a team group
+instead and resolves the page on recovery. A new heartbeat stays quiet until its first ping.
+
+`pagewell scheduled` sends a plain notification later, once or on a recurrence, and it lands in the
+inbox like any other:
+
+```sh
+pagewell scheduled create "Stand up" --in 2h
+pagewell scheduled create "Weekly report" --at 2026-12-08T09:00:00-05:00 \
+  --weekly 09:00 --days mon --timezone America/New_York
 ```
 
 A few actions stay human-only on purpose: answering prompts, creating API tokens, approving app

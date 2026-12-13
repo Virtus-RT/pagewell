@@ -1557,3 +1557,101 @@ export const quietHeld = sqliteTable(
     index("quiet_held_user_idx").on(table.userId, table.reason),
   ],
 );
+
+/**
+ * Dead man's switch: a job pings a secret URL, and Pagewell alerts when the
+ * pings stop. Every timer here is an instant read by the heartbeat worker, so
+ * state survives restarts; the ping handler is one conditional UPDATE.
+ */
+export const heartbeat = sqliteTable(
+  "heartbeat",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Lower-cased name: unique per user. */
+    normalizedName: text("normalized_name").notNull(),
+    /** SHA-256 hex digest of the ping token. The plaintext token is never stored. */
+    tokenHash: text("token_hash").notNull().unique(),
+    periodSeconds: integer("period_seconds").notNull(),
+    graceSeconds: integer("grace_seconds").notNull(),
+    /** On-call group paged instead of notifying the owner; null after the group is deleted. */
+    oncallGroupId: text("oncall_group_id").references((): AnySQLiteColumn => oncallGroup.id, {
+      onDelete: "set null",
+    }),
+    urgency: text("urgency"),
+    alertIfNeverPinged: integer("alert_if_never_pinged", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    paused: integer("paused", { mode: "boolean" }).notNull().default(false),
+    lastPingAt: integer("last_ping_at", { mode: "timestamp_ms" }),
+    /** `ok` or `fail`. */
+    lastPingStatus: text("last_ping_status"),
+    lastPingMessage: text("last_ping_message"),
+    pingCount: integer("ping_count").notNull().default(0),
+    /** Last ping plus period and grace; null until the first ping unless alerting on a missing first one. */
+    deadlineAt: integer("deadline_at", { mode: "timestamp_ms" }),
+    /** Set while an incident is open (overdue or a failure ping). */
+    downSince: integer("down_since", { mode: "timestamp_ms" }),
+    /** When the worker sends the next alert of the open incident; null once the schedule is spent. */
+    nextAlertAt: integer("next_alert_at", { mode: "timestamp_ms" }),
+    alertCount: integer("alert_count").notNull().default(0),
+    lastAlertAt: integer("last_alert_at", { mode: "timestamp_ms" }),
+    /** A ping arrived during an incident; the worker sends the recovery and clears the incident. */
+    recoveredAt: integer("recovered_at", { mode: "timestamp_ms" }),
+    /** Start of the rolling minute that `windowCount` counts pings in. */
+    windowStartedAt: integer("window_started_at", { mode: "timestamp_ms" }),
+    windowCount: integer("window_count").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("heartbeat_user_name_unique").on(table.userId, table.normalizedName),
+    index("heartbeat_deadline_idx").on(table.deadlineAt),
+    index("heartbeat_next_alert_idx").on(table.nextAlertAt),
+    index("heartbeat_recovered_idx").on(table.recoveredAt),
+  ],
+);
+
+/** A plain notification sent later, once or on a recurrence, as the token that scheduled it. */
+export const scheduledSend = sqliteTable(
+  "scheduled_send",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Token the send goes out as; revoking it fails the schedule. */
+    tokenId: text("token_id")
+      .notNull()
+      .references(() => apiToken.id, { onDelete: "cascade" }),
+    /** Optional idempotent upsert key scoped to the user's scheduled sends. */
+    key: text("key"),
+    /** The notification fields, as `agentNotificationCreateSchema` accepts them. */
+    payload: text("payload", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    sendAt: integer("send_at", { mode: "timestamp_ms" }).notNull(),
+    /** The slot the worker delivers next; null once terminal. */
+    nextRunAt: integer("next_run_at", { mode: "timestamp_ms" }),
+    recurrence: text("recurrence", { mode: "json" }).$type<Record<string, unknown>>(),
+    endsAt: integer("ends_at", { mode: "timestamp_ms" }),
+    maxRuns: integer("max_runs"),
+    runCount: integer("run_count").notNull().default(0),
+    /** `scheduled`, `completed`, `canceled`, or `failed`. */
+    status: text("status").notNull().default("scheduled"),
+    /** A worker holds the due slot until then; a crashed delivery is retried afterwards. */
+    leaseUntil: integer("lease_until", { mode: "timestamp_ms" }),
+    attempts: integer("attempts").notNull().default(0),
+    lastRunAt: integer("last_run_at", { mode: "timestamp_ms" }),
+    lastNotificationId: text("last_notification_id"),
+    lastError: text("last_error"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("scheduled_send_due_idx").on(table.status, table.nextRunAt),
+    index("scheduled_send_user_status_idx").on(table.userId, table.status),
+    index("scheduled_send_user_key_idx").on(table.userId, table.key),
+  ],
+);
