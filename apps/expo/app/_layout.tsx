@@ -20,6 +20,7 @@ import { trackAppEvent } from "../src/lib/analytics";
 import { useSession } from "../src/lib/auth";
 import { setHourCycle } from "../src/lib/dates";
 import {
+  adoptNativeAnswers,
   flushAlarmResponses,
   flushInteractionResponses,
   flushPageAcknowledgements,
@@ -132,6 +133,7 @@ export default function RootLayout() {
   useEffect(() => {
     void trackAppEvent("app_open");
     // Taps while the app is running.
+    void adoptNativeAnswers();
     void flushInteractionResponses();
     void flushPageAcknowledgements();
     void flushAlarmResponses();
@@ -141,6 +143,7 @@ export default function RootLayout() {
     });
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "active") {
+        void adoptNativeAnswers();
         void flushInteractionResponses();
         void flushPageAcknowledgements();
         void flushAlarmResponses();

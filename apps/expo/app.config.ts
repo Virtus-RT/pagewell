@@ -123,6 +123,7 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     "./plugins/with-ios-scene-delegate",
+    "./plugins/with-ios-background-answers",
     "expo-router",
     "expo-apple-authentication",
     "expo-secure-store",

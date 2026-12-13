@@ -174,10 +174,10 @@ async function submitOrQueue(response: QueuedResponse): Promise<void> {
 }
 
 /** An answer from a notification action: queued first, and the person is told if it stays queued. */
-async function submitFromNotification(response: QueuedResponse): Promise<void> {
+async function submitFromNotification(response: QueuedResponse, quiet: boolean): Promise<void> {
   await submitOrQueue(response);
   const queue = await withQueueLock(readQueue);
-  if (queue.some((item) => item.interactionId === response.interactionId)) {
+  if (!quiet && queue.some((item) => item.interactionId === response.interactionId)) {
     await noticeAnswerNotSent();
   }
 }
@@ -633,7 +633,10 @@ function openJoin(code: string): void {
 }
 
 /** Handles taps and actions on on-call pages; returns false for other pushes. */
-async function handlePageResponse(response: Notifications.NotificationResponse): Promise<boolean> {
+async function handlePageResponse(
+  response: Notifications.NotificationResponse,
+  quiet: boolean,
+): Promise<boolean> {
   // The quiet "Claimed by <name>" notice that replaces a page's alert.
   const claimed = claimedPageId(response.notification.request.content.data);
   if (claimed) {
@@ -647,7 +650,7 @@ async function handlePageResponse(response: Notifications.NotificationResponse):
     void trackAppEvent("notification_opened", { path: "/pages", properties: {} });
     await submitPageAcknowledgement(page);
     const queued = await withQueueLock(readPageAckQueue);
-    if (queued.some((item) => item.pageId === page.pageId)) await noticeAnswerNotSent();
+    if (!quiet && queued.some((item) => item.pageId === page.pageId)) await noticeAnswerNotSent();
     return true;
   }
   // Escalating changes who gets woken up, so it is confirmed on the page screen.
@@ -816,6 +819,7 @@ export async function respondToAlarm(
   alarmId: string,
   response: AlarmResponseAction,
   responseToken?: string,
+  quiet = false,
 ): Promise<void> {
   const queuedAt = Date.now();
   alarmFlushRequested = true;
@@ -828,13 +832,16 @@ export async function respondToAlarm(
   });
   await flushAlarmResponses();
   const waiting = await withQueueLock(readAlarmQueue);
-  if (waiting.some((item) => item.alarmId === alarmId && item.queuedAt === queuedAt)) {
+  if (!quiet && waiting.some((item) => item.alarmId === alarmId && item.queuedAt === queuedAt)) {
     await noticeAnswerNotSent();
   }
 }
 
 /** Handles taps and actions on alarms; returns false for other pushes. */
-async function handleAlarmResponse(response: Notifications.NotificationResponse): Promise<boolean> {
+async function handleAlarmResponse(
+  response: Notifications.NotificationResponse,
+  quiet: boolean,
+): Promise<boolean> {
   const data = response.notification.request.content.data as
     | { alarmId?: unknown; responseToken?: unknown; categoryId?: unknown }
     | undefined;
@@ -848,6 +855,7 @@ async function handleAlarmResponse(response: Notifications.NotificationResponse)
       alarmId,
       action,
       typeof data?.responseToken === "string" ? data.responseToken : undefined,
+      quiet,
     );
     return true;
   }
@@ -881,8 +889,13 @@ function openWebApp(appId: string, url: string | undefined): void {
   );
 }
 
+/**
+ * `quiet` keeps a queued answer from raising the "not sent" notice again:
+ * set for answers the native handler already told the person about.
+ */
 export async function handleNotificationResponse(
   response: Notifications.NotificationResponse,
+  { quiet = false }: { quiet?: boolean } = {},
 ): Promise<void> {
   const data = response.notification.request.content.data as
     | {
@@ -895,8 +908,8 @@ export async function handleNotificationResponse(
         format?: string;
       }
     | undefined;
-  if (await handlePageResponse(response)) return;
-  if (await handleAlarmResponse(response)) return;
+  if (await handlePageResponse(response, quiet)) return;
+  if (await handleAlarmResponse(response, quiet)) return;
   if (response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
     // An ask opens the deck on its card; asks carry no tap URL. Classic
     // prompts keep opening the app as they did.
@@ -970,10 +983,50 @@ export async function handleNotificationResponse(
     input = { action: "no", actionDigest: data.actionDigest };
   }
   if (input) {
-    await submitFromNotification({
-      interactionId: data.interactionId,
-      input,
-      ...(data.responseToken ? { responseToken: data.responseToken } : {}),
-    });
+    await submitFromNotification(
+      {
+        interactionId: data.interactionId,
+        input,
+        ...(data.responseToken ? { responseToken: data.responseToken } : {}),
+      },
+      quiet,
+    );
   }
+}
+
+const NATIVE_ANSWERS_KEY = "pagewell.native.answers.v1";
+
+/**
+ * Answers the iOS background handler could not send (`plugins/ios/
+ * PagewellBackgroundAnswers.swift`) wait in the keychain as the raw action.
+ * They go through the same handler a tap does, so they land in the same
+ * retry queues; the key is cleared only after they are queued.
+ */
+export async function adoptNativeAnswers(): Promise<void> {
+  const stored = await SecureStore.getItemAsync(NATIVE_ANSWERS_KEY).catch(() => null);
+  if (!stored) return;
+  let items: unknown;
+  try {
+    items = JSON.parse(stored);
+  } catch {
+    items = [];
+  }
+  if (Array.isArray(items)) {
+    for (const item of items) {
+      if (typeof item !== "object" || item === null) continue;
+      const { actionIdentifier, userText, data } = item as Record<string, unknown>;
+      if (typeof actionIdentifier !== "string" || typeof data !== "object" || data === null) {
+        continue;
+      }
+      await handleNotificationResponse(
+        {
+          actionIdentifier,
+          ...(typeof userText === "string" ? { userText } : {}),
+          notification: { request: { content: { data } } },
+        } as unknown as Notifications.NotificationResponse,
+        { quiet: true },
+      );
+    }
+  }
+  await SecureStore.deleteItemAsync(NATIVE_ANSWERS_KEY).catch(() => undefined);
 }

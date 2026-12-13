@@ -1,3 +1,5 @@
+// @ts-expect-error @types/node is not installed in this app; vitest runs on node.
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -140,6 +142,7 @@ import { Alert, Linking } from "react-native";
 import { ApiError } from "./api";
 import { onAskClosed } from "./asks";
 import {
+  adoptNativeAnswers,
   clearInteractionResponses,
   DEVICE_ID_KEY,
   flushAlarmResponses,
@@ -658,6 +661,26 @@ describe("answering from the Lock Screen", () => {
     expect(byId.get("PAGEWELL_ESCALATE")).toMatchObject({ opensAppToForeground: true });
   });
 
+  it("has a native handler for exactly the actions that stay in the background", async () => {
+    await registerInteractionCategories();
+    const background = [...state.categories.values()]
+      .flat()
+      .filter((action) => action.options?.opensAppToForeground === false)
+      .map((action) => action.identifier)
+      .sort();
+    const swift = readFileSync(
+      new URL("../../plugins/ios/PagewellBackgroundAnswers.swift", import.meta.url),
+      "utf8",
+    );
+    const listed = swift.slice(
+      swift.indexOf("static let actions"),
+      swift.indexOf("let action: String"),
+    );
+    expect(
+      [...listed.matchAll(/"(PAGEWELL_[A-Z0-9_]+)"/g)].map((match) => match[1]).sort(),
+    ).toEqual(background);
+  });
+
   it("tells the person when an answer could not be sent, and not when it was", async () => {
     state.store.set(DEVICE_ID_KEY, "dev_1");
     await handleNotificationResponse(credentialResponse("int_ok"));
@@ -669,6 +692,32 @@ describe("answering from the Lock Screen", () => {
     await handleNotificationResponse(credentialResponse("int_offline"));
     expect(state.notices).toHaveLength(1);
     expect(JSON.parse(state.store.get(QUEUE_KEY) ?? "[]")).toHaveLength(1);
+  });
+
+  it("queues what the native handler could not send, without a second notice", async () => {
+    state.store.set(DEVICE_ID_KEY, "dev_1");
+    state.submit = async () => {
+      throw offline();
+    };
+    state.store.set(
+      "pagewell.native.answers.v1",
+      JSON.stringify([
+        {
+          actionIdentifier: "PAGEWELL_REPLY",
+          userText: " ship it ",
+          data: { interactionId: "int_native", actionDigest: DIGEST },
+        },
+      ]),
+    );
+    await adoptNativeAnswers();
+    expect(JSON.parse(state.store.get(QUEUE_KEY) ?? "[]")).toEqual([
+      {
+        interactionId: "int_native",
+        input: { action: "reply", response: "ship it", actionDigest: DIGEST },
+      },
+    ]);
+    expect(state.store.has("pagewell.native.answers.v1")).toBe(false);
+    expect(state.notices).toHaveLength(0);
   });
 
   it("tells the person when an acknowledgement stays queued", async () => {
