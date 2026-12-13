@@ -50,7 +50,7 @@ function at(ms: number) {
   vi.setSystemTime(ms);
 }
 
-function json(method: string, path: string, body?: unknown, bearer?: string) {
+async function json(method: string, path: string, body?: unknown, bearer?: string) {
   return app.request(path, {
     method,
     headers: {
@@ -61,7 +61,7 @@ function json(method: string, path: string, body?: unknown, bearer?: string) {
   });
 }
 
-const hook = (token: string, body: unknown, idempotencyKey?: string) =>
+const hook = async (token: string, body: unknown, idempotencyKey?: string) =>
   app.request(`/hooks/${token}`, {
     method: "POST",
     headers: {

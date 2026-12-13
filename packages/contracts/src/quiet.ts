@@ -11,6 +11,19 @@ import { z } from "zod";
 export const QUIET_PUSH_OUTCOMES = ["muted", "snoozed", "digest", "quiet_hours"] as const;
 export type QuietPushOutcome = (typeof QUIET_PUSH_OUTCOMES)[number];
 
+const QUIET_HELD_STATUS_LABELS: Record<string, string> = {
+  muted: "Muted, in your inbox",
+  snoozed: "Held by snooze, in your inbox",
+  digest: "Held for a digest, in your inbox",
+};
+
+/** Label for a webhook event whose push the recipient's quiet controls held back; null for any other status. */
+export function quietHeldStatusLabel(status: string): string | null {
+  return Object.hasOwn(QUIET_HELD_STATUS_LABELS, status)
+    ? (QUIET_HELD_STATUS_LABELS[status] ?? null)
+    : null;
+}
+
 export const QUIET_MUTE_KINDS = ["service", "project"] as const;
 export const quietMuteKindSchema = z.enum(QUIET_MUTE_KINDS);
 export type QuietMuteKind = z.infer<typeof quietMuteKindSchema>;
