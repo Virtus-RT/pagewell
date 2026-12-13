@@ -471,6 +471,10 @@ export const DOC_CONTENT: DocSection[] = [
           },
           {
             kind: "p",
+            text: "When the recipient has quieted the notification the request still succeeds, and `quiet` says what happened to the push: `muted`, `snoozed` and `digest` mean no push was sent now (`delivered` is 0), `quiet_hours` means it arrived without sound or banner. The notification is stored and in their inbox either way. See [Quiet controls](#quiet).",
+          },
+          {
+            kind: "p",
             text: "Provider errors can embed a device push token, so they are recorded in the dashboard activity log rather than returned to the caller. Use that log to find devices that are no longer registered.",
           },
         ],
@@ -1911,6 +1915,73 @@ pagewell services update svc_... --oncall ocg_...`,
     ],
   },
   {
+    id: "quiet",
+    lead: "The person receiving notifications can quiet a noisy sender without losing anything: a quieted notification is still stored and appears in the inbox, and only its push is muted, held, or softened.",
+    subsections: [
+      {
+        id: "quiet-controls",
+        blocks: [
+          {
+            kind: "bullets",
+            items: [
+              "**Mute** a service or a project, forever or until a time. No push is sent; the notification is in the inbox.",
+              "**Snooze** all ordinary notifications for a duration or until a time (up to 7 days). When the snooze ends, one summary push says how many notifications arrived and from which services.",
+              "**Quiet hours** are a daily window in your time zone (daylight saving changes are followed, and the window may cross midnight). Ordinary notifications are delivered, not held, but arrive without sound or banner: on iOS with the passive interruption level, on Android on a low-importance channel.",
+              "**Digest** limits one service to at most one push every N minutes (5 to 1440). The first notification in a window is delivered at once. Later ones are held and delivered as one summary push when the window closes.",
+            ],
+          },
+          {
+            kind: "note",
+            text: "Pages, alarms, and prompts that wait for an answer (approvals, yes/no, replies, and asks) are never muted, snoozed, held, or softened, because a person or an agent is waiting on them. There is no setting that quiets them, so an agent cannot unmute them either.",
+          },
+          {
+            kind: "p",
+            text: "Precedence for an ordinary notification: a mute wins, then a snooze, then the service's digest window, then quiet hours. Muted notifications are never counted in a summary. A summary push is itself softened if quiet hours are active when it is sent. Everything is decided on the server, so mute, snooze, and digest behave the same on iPhone and Android; only the quiet hours styling differs, as described above. Summaries are sent once: they are claimed in the database before sending, so a restart cannot send one twice, and a crash mid-send can lose that one summary (the notifications stay in the inbox).",
+          },
+          {
+            kind: "p",
+            text: "The sender is never misled: the webhook and agent notification responses stay successful and carry `quiet` (`muted`, `snoozed`, `digest`, or `quiet_hours`) next to `delivered` or `accepted`. `pagewell notify` exits 0 in that case. Agent notifications have no service, so they follow project mutes, snooze, and quiet hours but not service mutes or digests.",
+          },
+        ],
+      },
+      {
+        id: "quiet-api",
+        blocks: [
+          {
+            kind: "p",
+            text: "Change them in the iPhone and Android app under Settings, Quiet controls, or with `GET` and `PATCH /api/quiet` (signed in). Agents use `/api/agent/quiet` (`quiet:read` to read, `quiet:write` to change), `pagewell quiet`, or the `quiet_get` and `quiet_update` MCP tools. One `PATCH` can carry `snooze`, `quietHours`, `mute`, `unmute`, and `digest`.",
+          },
+          {
+            kind: "code",
+            language: "bash",
+            code: `pagewell quiet
+pagewell quiet snooze 2h
+pagewell quiet snooze off
+pagewell quiet hours 22:00 07:00 --timezone Europe/London
+pagewell quiet mute service svc_... --for 1d
+pagewell quiet mute project prj_...
+pagewell quiet unmute project prj_...
+pagewell quiet digest svc_... 30`,
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{
+  "snooze": { "minutes": 120 },
+  "quietHours": { "start": "22:00", "end": "07:00", "timezone": "Europe/London" },
+  "mute": { "kind": "service", "targetId": "svc_...", "until": "2026-07-01T00:00:00Z" },
+  "digest": { "serviceId": "svc_...", "intervalMinutes": 30 }
+}`,
+          },
+          {
+            kind: "p",
+            text: "Send `snooze: null`, `quietHours: null`, or `digest: { serviceId, intervalMinutes: null }` to turn one off. Ending a snooze early or turning a digest off sends the pending summary within seconds.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: "agent-api",
     lead: "Everything you can do in the dashboard or the phone inbox is also available to a scoped agent token, except the few decisions only you should make. `pagewell` wraps every route.",
     subsections: [
@@ -1925,7 +1996,7 @@ pagewell services update svc_... --oncall ocg_...`,
             kind: "bullets",
             items: [
               "Default `pagewell` logins request every scope except `events:read` and `tokens:manage`; add those with `--scope`.",
-              "`devices:write`, `inbox:read`, `inbox:write`, `billing:read`, and `tokens:manage` were added with this API, and `teams:read`, `teams:write`, `oncall:read`, and `oncall:write` with teams; older logins must sign in again to use them.",
+              "`devices:write`, `inbox:read`, `inbox:write`, `billing:read`, and `tokens:manage` were added with this API, and `teams:read`, `teams:write`, `oncall:read`, and `oncall:write` with teams, and `quiet:read` and `quiet:write` with quiet controls; older logins must sign in again to use them.",
               "Agent reads of services never include webhook URLs. Only create and rotate return a URL, once.",
             ],
           },
@@ -2127,6 +2198,12 @@ pagewell services update svc_... --oncall ocg_...`,
               },
               {
                 method: "GET",
+                path: "/api/agent/quiet",
+                detail:
+                  "Your mutes, snooze, quiet hours, and digests for ordinary notifications; `PATCH` changes them. `quiet:read` / `quiet:write`.",
+              },
+              {
+                method: "GET",
                 path: "/api/agent/teams/:id/pages",
                 detail: "The team's pages: `status`, `cursor`, `limit`. `oncall:read`.",
               },
@@ -2320,6 +2397,7 @@ pagewell tokens list   # needs --scope tokens:manage at login`,
               "`services_*`, `devices_*`, `events_list`, `activity_feed`, `inbox_*`, `apps_*`, `billing_get`, and `tokens_*` manage the account.",
               "`teams_*`, `oncall_*`, and `pages_*` manage teams, rotations, and pages.",
               "`alarms_list`, `alarms_create`, `alarms_get`, `alarms_update`, and `alarms_cancel` schedule and manage personal Critical Alert alarms.",
+              "`quiet_get` and `quiet_update` read and change your mutes, snooze, quiet hours, and digests. Pages, alarms, and questions are never quieted.",
               "`auth_status` shows the connection's scopes; `auth_revoke` disconnects the client.",
             ],
           },

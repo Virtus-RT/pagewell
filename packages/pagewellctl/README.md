@@ -24,6 +24,7 @@ pagewell
 ├─ page         <group_id> <title>                page whoever is on call
 ├─ pages        list · get · resolve
 ├─ alarms       list · create · get · update · cancel
+├─ quiet        (show) · snooze · hours · mute · unmute · digest
 ├─ billing
 ├─ feedback     <message>                         report a Pagewell problem to the Pagewell team
 └─ tokens       list · revoke
@@ -263,6 +264,27 @@ meanwhile stay unread.
 
 `activity feed [--filter all|notification|live_activity|response] [--page <n>]` returns the
 dashboard's activity history, 20 entries per page (scope `events:read`).
+
+## quiet
+
+`quiet` shows your noise controls for ordinary notifications (scope `quiet:read`); the rest change
+them (`quiet:write`). A quieted notification is still stored and in the inbox: only its push is
+dropped, softened, or held. Pages, alarms, and prompts that wait for an answer are never quieted.
+
+- `quiet snooze <duration>` (like `30m`, `2h`, `1d`; up to 7 days), `quiet snooze --until <iso>`, or
+  `quiet snooze off`. When it ends, one summary push says how many notifications arrived and from
+  which services.
+- `quiet hours <HH:MM> <HH:MM> [--timezone <zone>]` sets a daily window that may cross midnight and
+  follows daylight saving; `quiet hours off` removes it. Notifications still arrive, without sound
+  or banner.
+- `quiet mute <service|project> <id> [--for <duration> | --until <iso>]` mutes forever unless given
+  an end; `quiet unmute <service|project> <id>` undoes it.
+- `quiet digest <service_id> <minutes>` allows at most one push per service every N minutes (5 to
+  1440): the first is delivered, later ones are held for one summary. `quiet digest <service_id> off`
+  turns it off.
+
+`notify` to a quieted recipient succeeds and exits `0`; the JSON carries `quiet` (`muted`,
+`snoozed`, `digest`, or `quiet_hours`) next to `accepted`.
 
 ## billing and tokens
 
