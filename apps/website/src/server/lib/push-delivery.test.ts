@@ -164,3 +164,92 @@ describe("push delivery retries", () => {
     expect(row?.status).toBe("failed");
   });
 });
+
+describe("push receipts", () => {
+  const tokens = {
+    ok: "ExponentPushToken[receipt-ok]",
+    gone: "ExponentPushToken[receipt-gone]",
+    late: "ExponentPushToken[receipt-late]",
+  };
+
+  beforeAll(async () => {
+    const now = new Date();
+    await db.insert(schema.user).values({
+      id: "user_receipts",
+      name: "Receipts",
+      email: "receipts@example.com",
+      emailVerified: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.insert(schema.device).values(
+      Object.values(tokens).map((token, index) => ({
+        id: `dev_receipt_${index}`,
+        userId: "user_receipts",
+        expoPushToken: token,
+        platform: "ios",
+        active: true,
+        createdAt: now,
+        lastSeenAt: now,
+      })),
+    );
+  });
+
+  it("settles accepted pushes from their receipts and deactivates unregistered phones", async () => {
+    expo.ticketFor = (sent) => ({ status: "ok", id: `t-${sent.to}` });
+    expo.receipts = {
+      [`t-${tokens.ok}`]: { status: "ok" },
+      [`t-${tokens.gone}`]: {
+        status: "error",
+        message: "The device cannot receive push notifications anymore",
+        details: { error: "DeviceNotRegistered" },
+      },
+    };
+    const sent = await delivery.sendPushMessages(Object.values(tokens).map((to) => message(to)));
+    expect(sent.accepted).toBe(3);
+
+    // Receipts are not asked for before Expo has had time to hand them to APNs.
+    expo.receiptRequests.length = 0;
+    await delivery.checkPushReceipts(new Date());
+    expect(expo.receiptRequests).toEqual([]);
+
+    await delivery.checkPushReceipts(new Date(Date.now() + 61_000));
+    expect((await rowsFor(tokens.ok))[0]?.status).toBe("delivered");
+    expect((await rowsFor(tokens.gone))[0]).toMatchObject({
+      status: "failed",
+      error: "DeviceNotRegistered",
+    });
+    expect((await rowsFor(tokens.late))[0]?.status).toBe("accepted");
+
+    const devices = await db.select().from(schema.device);
+    const active = Object.fromEntries(devices.map((row) => [row.expoPushToken, row.active]));
+    expect(active).toMatchObject({ [tokens.ok]: true, [tokens.gone]: false, [tokens.late]: true });
+
+    // A receipt that never arrives leaves the push unknown after a day.
+    await delivery.checkPushReceipts(new Date(Date.now() + 25 * 60 * 60 * 1000));
+    expect((await rowsFor(tokens.late))[0]?.status).toBe("unknown");
+  });
+
+  it("hands each final outcome to settlePushDelivery exactly once", async () => {
+    await delivery.sendPushMessages([message("ExponentPushToken[twice]", "evt_twice")]);
+    const [row] = await rowsFor("ExponentPushToken[twice]");
+    const first = await delivery.settlePushDelivery(row?.id as string, { status: "delivered" }, [
+      "accepted",
+    ]);
+    const second = await delivery.settlePushDelivery(row?.id as string, { status: "delivered" }, [
+      "accepted",
+    ]);
+    expect(first).toMatchObject({
+      status: "delivered",
+      sourceKind: "event",
+      sourceId: "evt_twice",
+    });
+    expect(second).toBeNull();
+  });
+
+  it("prunes delivery history after a week", async () => {
+    await delivery.sendPushMessages([message("ExponentPushToken[old]")]);
+    await delivery.prunePushDeliveries(new Date(Date.now() + 8 * 24 * 60 * 60 * 1000));
+    expect(await rowsFor("ExponentPushToken[old]")).toEqual([]);
+  });
+});

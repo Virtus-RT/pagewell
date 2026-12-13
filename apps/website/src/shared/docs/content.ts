@@ -184,7 +184,7 @@ export const DOC_CONTENT: DocSection[] = [
           },
           {
             kind: "p",
-            text: "`eventId` identifies the event in the dashboard activity log and, for interactive notifications, is the handle used to read or cancel the pending response. `delivered` is the number of push requests accepted by Expo.",
+            text: "`eventId` identifies the event in the dashboard activity log and, for interactive notifications, is the handle used to read or cancel the pending response. `delivered` is the number of push requests accepted by Expo, the push service. It is not a delivery receipt: Apple or Google can still reject a push, which Pagewell learns from Expo's receipts a minute or so later, and a phone that is no longer registered is then removed.",
           },
           {
             kind: "note",

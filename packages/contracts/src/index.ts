@@ -500,6 +500,11 @@ export type WebhookResponse =
   | {
       ok: true;
       eventId: string;
+      /**
+       * Push requests the push service (Expo) accepted. Not a device receipt:
+       * Apple or Google can still reject one, which Pagewell learns later from
+       * Expo's receipts.
+       */
       delivered: number;
       response?: { status: "pending"; expiresAt: string };
       idempotent?: boolean;

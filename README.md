@@ -78,7 +78,7 @@ Only `body` is required.
 | `summary` | Optional short digest used for the push banner and list previews. |
 | `bodyFormat` | Optional `text` or `markdown` metadata for the stored body. |
 
-Successful requests return an event ID and the number of push requests accepted for delivery:
+Successful requests return an event ID and the number of push requests the push service (Expo) accepted. `delivered` is not a device receipt: Apple or Google can still reject a push, which Pagewell learns from Expo's receipts shortly afterwards.
 
 ```json
 {

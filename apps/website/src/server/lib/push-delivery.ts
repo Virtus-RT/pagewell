@@ -1,5 +1,10 @@
-import { and, eq, inArray, lte } from "drizzle-orm";
-import { Expo, type ExpoPushMessage, type ExpoPushTicket } from "expo-server-sdk";
+import { and, eq, inArray, lt, lte } from "drizzle-orm";
+import {
+  Expo,
+  type ExpoPushMessage,
+  type ExpoPushReceipt,
+  type ExpoPushTicket,
+} from "expo-server-sdk";
 import { Agent } from "undici";
 import { db } from "../db";
 import { device, pushDelivery } from "../db/schema";
@@ -15,6 +20,11 @@ const SEND_LEASE_MS = 120_000;
 const RETRY_DELAYS_MS = [0, 15_000, 60_000, 300_000, 900_000] as const;
 const DEFAULT_TTL_SECONDS = 3_600;
 const RECEIPT_FIRST_CHECK_MS = 60_000;
+const RECEIPT_RECHECK_MS = 300_000;
+/** Expo keeps receipts for about a day. */
+const RECEIPT_WINDOW_MS = 24 * 60 * 60 * 1000;
+const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+const RECEIPT_BATCH = 1_000;
 const WORKER_INTERVAL_MS = 10_000;
 const WORKER_BATCH = 100;
 
@@ -305,12 +315,80 @@ export async function retryDuePushes(now = new Date()): Promise<SendResult> {
   return result;
 }
 
+/**
+ * Fetches Expo receipts for accepted pushes and settles each one through
+ * settlePushDelivery: delivered, or failed with the APNs/FCM error (an
+ * unregistered device is deactivated). A receipt not ready yet is checked
+ * again later; after a day without one the push is `unknown`.
+ */
+export async function checkPushReceipts(now = new Date()): Promise<void> {
+  const due = await db
+    .select()
+    .from(pushDelivery)
+    .where(and(eq(pushDelivery.status, "accepted"), lte(pushDelivery.nextAttemptAt, now)))
+    .limit(RECEIPT_BATCH);
+  const pending: DeliveryRow[] = [];
+  for (const row of due) {
+    if (!row.ticketId || now.getTime() - row.createdAt.getTime() > RECEIPT_WINDOW_MS) {
+      await db
+        .update(pushDelivery)
+        .set({ status: "unknown", nextAttemptAt: null, updatedAt: now })
+        .where(and(eq(pushDelivery.id, row.id), eq(pushDelivery.status, "accepted")));
+    } else {
+      pending.push(row);
+    }
+  }
+  if (pending.length === 0) return;
+  const expo = getExpo();
+  const receipts: Record<string, ExpoPushReceipt> = {};
+  for (const ids of expo.chunkPushNotificationReceiptIds([
+    ...new Set(pending.map((row) => row.ticketId as string)),
+  ])) {
+    try {
+      Object.assign(receipts, await expo.getPushNotificationReceiptsAsync(ids));
+    } catch (error) {
+      console.error("[push] Receipt request failed", error);
+    }
+  }
+  for (const row of pending) {
+    const receipt = receipts[row.ticketId as string];
+    if (!receipt) {
+      await db
+        .update(pushDelivery)
+        .set({ nextAttemptAt: new Date(now.getTime() + RECEIPT_RECHECK_MS), updatedAt: now })
+        .where(and(eq(pushDelivery.id, row.id), eq(pushDelivery.status, "accepted")));
+      continue;
+    }
+    await settlePushDelivery(
+      row.id,
+      receipt.status === "ok"
+        ? { status: "delivered" }
+        : {
+            status: "failed",
+            error: receipt.details?.error ?? receipt.message,
+            deviceNotRegistered: receipt.details?.error === "DeviceNotRegistered",
+          },
+      ["accepted"],
+      now,
+    );
+  }
+}
+
+/** Every row is settled within a day, so a week of history is plenty. */
+export async function prunePushDeliveries(now = new Date()): Promise<void> {
+  await db
+    .delete(pushDelivery)
+    .where(lt(pushDelivery.createdAt, new Date(now.getTime() - RETENTION_MS)));
+}
+
 let inFlight: Promise<void> | null = null;
 
 function runWorkerTick(): Promise<void> {
   if (inFlight) return inFlight;
   inFlight = (async () => {
     await retryDuePushes();
+    await checkPushReceipts();
+    await prunePushDeliveries();
   })()
     .catch((error: unknown) => {
       console.error("[push] Delivery worker tick failed", error);
