@@ -1,4 +1,7 @@
 import { z } from "zod";
+import type { OncallPageFallbackDto } from "./fallback";
+
+export * from "./fallback";
 
 /** Version of the push `data` payload schema understood by the iOS extension. */
 export const PUSH_SCHEMA_VERSION = 1 as const;
@@ -2766,7 +2769,7 @@ export interface OncallPageDto {
   createdAt: string;
 }
 
-export const ONCALL_PAGE_EVENT_KINDS = ["paged", "acknowledged", "resolved"] as const;
+export const ONCALL_PAGE_EVENT_KINDS = ["paged", "acknowledged", "resolved", "fallback"] as const;
 
 export interface OncallPageEventDto {
   at: string;
@@ -2779,6 +2782,8 @@ export interface OncallPageEventDto {
   people: OncallPersonDto[];
   /** Set when a person escalated by hand. */
   escalatedBy: OncallPersonDto | null;
+  /** Present on `fallback` entries: the channel tried after the push went unanswered. */
+  fallback?: OncallPageFallbackDto;
 }
 
 export interface OncallRingingDto {

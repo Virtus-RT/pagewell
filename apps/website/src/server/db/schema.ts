@@ -656,6 +656,101 @@ export const oncallPreference = sqliteTable("oncall_preference", {
 });
 
 /**
+ * When each fallback channel fires for a person, in minutes without an
+ * acknowledgement. Null turns a channel off. No row means the defaults.
+ */
+export const oncallFallbackRule = sqliteTable("oncall_fallback_rule", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  emailAfterMinutes: integer("email_after_minutes"),
+  smsAfterMinutes: integer("sms_after_minutes"),
+  voiceAfterMinutes: integer("voice_after_minutes"),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+/**
+ * A person's phone for SMS and voice fallback. `e164` is set only after the
+ * person entered the one-time code sent to it; the pending columns hold a
+ * number still being verified.
+ */
+export const contactPhone = sqliteTable(
+  "contact_phone",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    e164: text("e164"),
+    verifiedAt: integer("verified_at", { mode: "timestamp_ms" }),
+    pendingE164: text("pending_e164"),
+    /** HMAC of the code, never the code. */
+    codeHash: text("code_hash"),
+    codeExpiresAt: integer("code_expires_at", { mode: "timestamp_ms" }),
+    codeAttempts: integer("code_attempts").notNull().default(0),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    // A number belongs to one account, so one person cannot receive another's pages.
+    uniqueIndex("contact_phone_e164_unique").on(table.e164).where(sql`${table.e164} is not null`),
+  ],
+);
+
+/** Each verification code sent, so Pagewell cannot be used to text arbitrary numbers. */
+export const contactCodeSend = sqliteTable(
+  "contact_code_send",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** SHA-256 of the number: counts sends per number without keeping it. */
+    numberHash: text("number_hash").notNull(),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("contact_code_send_user_idx").on(table.userId, table.sentAt),
+    index("contact_code_send_number_idx").on(table.numberHash, table.sentAt),
+  ],
+);
+
+/**
+ * One fallback message to one person on one channel for one page. The unique
+ * key is the guarantee that it is sent at most once. `pending` rows wait for
+ * `dueAt`; the worker claims one by moving it to `sending`.
+ */
+export const oncallPageFallback = sqliteTable(
+  "oncall_page_fallback",
+  {
+    id: text("id").primaryKey(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => oncallPage.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Page's team, kept for the per-team daily cap. */
+    teamId: text("team_id").notNull(),
+    /** `email`, `sms` or `voice`. */
+    channel: text("channel").notNull(),
+    /** `pending`, `sending`, `sent`, `failed`, `skipped` or `canceled`. */
+    status: text("status").notNull(),
+    dueAt: integer("due_at", { mode: "timestamp_ms" }).notNull(),
+    claimedAt: integer("claimed_at", { mode: "timestamp_ms" }),
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
+    /** Short code for `failed` and `skipped`, such as `daily_cap`. */
+    reason: text("reason"),
+    providerMessageId: text("provider_message_id"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("oncall_page_fallback_unique").on(table.pageId, table.userId, table.channel),
+    index("oncall_page_fallback_due_idx").on(table.status, table.dueAt),
+    index("oncall_page_fallback_user_cap_idx").on(table.userId, table.channel, table.claimedAt),
+    index("oncall_page_fallback_team_cap_idx").on(table.teamId, table.channel, table.claimedAt),
+  ],
+);
+
+/**
  * One request received on a paging service's webhook URL and what it did.
  * Notifications are logged as `event` rows instead.
  */
