@@ -162,14 +162,16 @@ App ID (EAS capability sync does this on the next build).
 
 A critical alert plays at full volume through the silent switch and every Focus. It needs the
 `com.apple.developer.usernotifications.critical-alerts` entitlement, which Apple grants on request.
-Apple assigned it to the team, and the `xyz.pagewell.app` App ID has the capability enabled
-(December 2026).
+Apple grants it for each App ID. The App Store profile Apple issues for `xyz.pagewell.app` does
+not carry it (checked 2026-12-13), so store builds leave it out until Apple grants it and the
+capability is enabled on the App ID.
 
 It sits behind a build flag:
 
 - **`PAGEWELL_CRITICAL_ALERTS=1`** (build-time env, read in `apps/expo/app.config.ts`) adds the
-  entitlement and sets `extra.criticalAlerts`. Every build profile in `apps/expo/eas.json` sets
-  it. A build made without it leaves the entitlement out.
+  entitlement and sets `extra.criticalAlerts`. The development profiles in `apps/expo/eas.json`
+  set it. The `production` profile sets `0`, because a store build that asks for the entitlement
+  fails to sign. A build made without it leaves the entitlement out.
 - With the flag on, the app's On call screen shows a Critical Alerts row that opens an
   explanation screen (`app/critical-alerts.tsx`). That screen asks iOS for `allowCriticalAlerts`.
   With the flag off, the app never asks and reports `unavailable`.
