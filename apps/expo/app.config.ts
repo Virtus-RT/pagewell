@@ -1,11 +1,12 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 /**
- * Critical Alerts need an entitlement Apple grants on request. Apple assigned
- * it to the team and the `xyz.pagewell.app` App ID has the capability (December
- * 2026), so every EAS build profile sets `PAGEWELL_CRITICAL_ALERTS=1` (`env` in
- * eas.json). A build made without the flag leaves the entitlement out and the
- * app never offers the prompt.
+ * Critical Alerts need an entitlement Apple grants on request, for each App
+ * ID. The App Store profile Apple issues for `xyz.pagewell.app` does not carry
+ * it (checked 2026-12-13), and a store build that asks for it fails to sign, so
+ * the `production` profile in eas.json sets `PAGEWELL_CRITICAL_ALERTS=0`. A
+ * build made without the flag leaves the entitlement out and the app never
+ * offers the prompt.
  */
 const criticalAlerts = process.env.PAGEWELL_CRITICAL_ALERTS === "1";
 
