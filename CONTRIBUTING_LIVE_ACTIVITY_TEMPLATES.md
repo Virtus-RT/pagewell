@@ -4,8 +4,8 @@ This guide is written so it can be handed directly to a coding agent. A template
 a genuinely new Pagewell Live Activity layout that users select through the public `style` field. It is
 not a color preset or an alias for one of the existing layouts. Classify it before editing:
 
-- A **task-progress style** is used by `pagewellctl activity start/update` and inherits from `standard`.
-- An **interactive approval style** is used by `pagewellctl notify ask --live-activity` and inherits its
+- A **task-progress style** is used by `pagewell activity start/update` and inherits from `standard`.
+- An **interactive approval style** is used by `pagewell notify ask --live-activity` and inherits its
   non-banner surfaces and interaction routing from `approval`.
 
 You can implement and semantically test a template without Xcode, an Apple account, an iOS

@@ -225,8 +225,8 @@ To turn them on, after `cdk deploy` and the list above:
    | `ATTACHMENTS_SECRET_ACCESS_KEY` | from step 1 |
 
 3. Run **Production Update**, and check the log for `[env]` errors.
-4. First real upload (`pagewellctl ask upload` of a 10–50 MB file): it should succeed
-   and play on the phone. If pagewellctl gets 411 `length_required`, the edge dropped
+4. First real upload (`pagewell ask upload` of a 10–50 MB file): it should succeed
+   and play on the phone. If pagewell gets 411 `length_required`, the edge dropped
    `Content-Length` on the way in: set `ATTACHMENTS_ALLOW_CHUNKED=1` (bytes are still
    streamed and capped at the declared size) and update again. Also check that a
    deploy still pulls from ECR and Litestream still replicates (both now go
