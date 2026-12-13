@@ -320,6 +320,7 @@ export const hooksRoute = new Hono()
           eventId: paged.body.page.id,
           pageId: paged.body.page.id,
           delivered: paged.body.accepted,
+          ...(paged.body.message ? { message: paged.body.message } : {}),
           ...(paged.body.deduplicated ? { deduplicated: true } : {}),
           format: "pagewell",
           action: "trigger",

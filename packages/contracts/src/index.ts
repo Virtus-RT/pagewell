@@ -2746,6 +2746,12 @@ export interface OncallPageDto {
   /** People notified so far, in order. */
   notified: OncallPersonDto[];
   /**
+   * People this page reached: those whose phones accepted at least one of its
+   * alerts. `0` means no phone accepted it, so nobody was reached. Absent on
+   * older servers.
+   */
+  reached?: number;
+  /**
    * People whose phones are still being re-alerted, with the repeats sent so
    * far and when the next one goes out. Empty once acknowledged or resolved;
    * absent on older servers.
@@ -2798,6 +2804,8 @@ export interface OncallPageCreateResponse {
   deduplicated: boolean;
   /** Push requests accepted for the first notified person. */
   accepted: number;
+  /** Set when no phone accepted the page: nobody was reached, and what happens next. */
+  message?: string;
 }
 
 export const oncallPageResolveSchema = z.strictObject({

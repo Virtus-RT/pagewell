@@ -625,7 +625,9 @@ pagewellctl teams services team_XXXX
   acknowledges. Acknowledging and escalating are human-only (phone or website); agents can raise,
   read, and resolve pages. Use a stable `--dedup-key` for repeating alerts so they merge into the
   open page instead of paging again. `notify "<body>" --oncall ocg_XXXX` pages too, using
-  `--idempotency-key` as the dedup key. Page bodies are at most 2,000 characters.
+  `--idempotency-key` as the dedup key. Page bodies are at most 2,000 characters. `accepted: 0`
+  (exit code 7) means no phone took the page: `page.reached` is 0, `message` says what happens next,
+  and a `high` page escalates to the next level at once. Tell the user nobody was reached.
 - `--urgency low` (or `"urgency": "low"`) sends one ordinary alert to whoever is on call, with no
   repeats and no escalation; a person escalating it makes it high. `high` (the default) rings until
   acknowledged and escalates. Use `low` for things that can wait until morning.

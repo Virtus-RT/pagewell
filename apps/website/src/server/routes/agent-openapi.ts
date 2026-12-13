@@ -654,6 +654,11 @@ const schemas: Record<string, JsonSchema> = {
     dedupKey: nullableStr,
     repeatCount: int,
     notified: arrayOf(ref("OncallPerson")),
+    reached: {
+      ...int,
+      description:
+        "People whose phones accepted at least one alert for this page; `0` means nobody was reached.",
+    },
     ringing: {
       ...arrayOf(object({ person: ref("OncallPerson"), ringCount: int, nextRingAt: dateTime })),
       description: "People still being re-alerted; empty once acknowledged or resolved.",
@@ -711,11 +716,19 @@ const schemas: Record<string, JsonSchema> = {
       }),
     ),
   }),
-  OncallPageCreated: object({
-    page: ref("OncallPage"),
-    deduplicated: bool,
-    accepted: int,
-  }),
+  OncallPageCreated: object(
+    {
+      page: ref("OncallPage"),
+      deduplicated: bool,
+      accepted: int,
+      message: {
+        ...str,
+        description:
+          "Set when no phone accepted the page: nobody was reached, and what happens next.",
+      },
+    },
+    ["message"],
+  ),
   Billing: object({
     configured: bool,
     plan: { enum: ["free", "pro"] },

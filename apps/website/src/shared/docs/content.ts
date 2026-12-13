@@ -1604,7 +1604,7 @@ pagewell page ocg_... "Cert expires in 20 days" --urgency low`,
           },
           {
             kind: "p",
-            text: "Every page uses Pagewell's alarm sound and one notification per page: a repeat replaces the alert on the phone instead of stacking, and still plays the sound. Repeats do not count against your notification rate limit. A page's `ringing` list shows who is still being re-alerted, with `ringCount` and `nextRingAt`.",
+            text: "Every page uses Pagewell's alarm sound and one notification per page: a repeat replaces the alert on the phone instead of stacking, and still plays the sound. Repeats do not count against your notification rate limit. A page's `ringing` list shows who is still being re-alerted, with `ringCount` and `nextRingAt`. `reached` counts the people whose phones accepted at least one alert. When no phone accepts a `high` page, it escalates to the next level at once instead of after the level's delay, and the response says in `message` that nobody was reached.",
           },
           {
             kind: "p",
@@ -1736,7 +1736,7 @@ pagewell services update svc_... --oncall ocg_...`,
           },
           {
             kind: "p",
-            text: "`urgency` is optional (`high` or `low`, default `high`). `urgency`, `action`, and `dedupKey` are only valid on a request that pages. The response carries `pageId` and `delivered`. Page bodies are limited to 2,000 characters. Agents page with `pagewell page` or `pagewell notify --oncall`.",
+            text: "`urgency` is optional (`high` or `low`, default `high`). `urgency`, `action`, and `dedupKey` are only valid on a request that pages. The response carries `pageId` and `delivered`, plus a `message` when no phone accepted the page. Page bodies are limited to 2,000 characters. Agents page with `pagewell page` or `pagewell notify --oncall`.",
           },
         ],
       },
