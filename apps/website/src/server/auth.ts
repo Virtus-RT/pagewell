@@ -36,6 +36,74 @@ import { publicOrigins } from "./lib/origins";
 import { releaseTeamsOf } from "./lib/teams";
 
 /**
+ * Bridges `@better-auth/expo` with `@better-auth/sso` (SAML 2.0):
+ * 1. `@better-auth/expo`'s `/expo-authorization-proxy` only checks `?state=` (OAuth),
+ *    throwing `400 Unexpected error` for SAML URLs that carry `?RelayState=`.
+ * 2. `@better-auth/expo`'s after-hook only appends `?cookie=` on `/callback` and
+ *    `/oauth2/callback`, missing `/sso/saml2/callback/*` and `/sso/callback/*`.
+ */
+const expoSsoBridge = {
+  id: "pagewell-expo-sso-bridge",
+  hooks: {
+    before: [
+      {
+        matcher: (ctx) => ctx.path === "/expo-authorization-proxy",
+        handler: createAuthMiddleware(async (ctx) => {
+          const authorizationURL =
+            typeof ctx.query?.authorizationURL === "string" ? ctx.query.authorizationURL : "";
+          if (!authorizationURL || authorizationURL.includes("#")) return;
+          let url: URL;
+          try {
+            url = new URL(authorizationURL);
+          } catch {
+            return;
+          }
+          if (url.searchParams.get("state") || ctx.query?.oauthState) return;
+          const relayState = url.searchParams.get("RelayState");
+          if (!relayState) return;
+          if (url.protocol !== "https:" || url.origin === new URL(ctx.context.baseURL).origin) {
+            throw new APIError("BAD_REQUEST", { message: "Invalid authorizationURL" });
+          }
+          const relayCookie = ctx.context.createAuthCookie("relay_state", { maxAge: 300 });
+          await ctx.setSignedCookie(
+            relayCookie.name,
+            relayState,
+            ctx.context.secret,
+            relayCookie.attributes,
+          );
+          throw ctx.redirect(authorizationURL);
+        }),
+      },
+    ],
+    after: [
+      {
+        matcher: (ctx) =>
+          Boolean(
+            ctx.path?.startsWith("/sso/saml2/callback") || ctx.path?.startsWith("/sso/callback"),
+          ),
+        handler: createAuthMiddleware(async (ctx) => {
+          const headers = ctx.context.responseHeaders;
+          const location = headers?.get("location");
+          if (!location) return;
+          let redirectURL: URL;
+          try {
+            redirectURL = new URL(location);
+          } catch {
+            return;
+          }
+          if (redirectURL.protocol === "http:" || redirectURL.protocol === "https:") return;
+          if (!ctx.context.isTrustedOrigin(location)) return;
+          const cookie = headers?.get("set-cookie");
+          if (!cookie) return;
+          redirectURL.searchParams.set("cookie", cookie);
+          ctx.setHeader("location", redirectURL.toString());
+        }),
+      },
+    ],
+  },
+} satisfies BetterAuthPlugin;
+
+/**
  * A client that asks for no scope gets every scope except `tokens:manage`
  * (narrowed to what it registered for) instead of everything it may request.
  */
@@ -308,6 +376,7 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    expoSsoBridge,
     expo(),
     sso({
       providersLimit: 0,
@@ -356,10 +425,11 @@ export const auth = betterAuth({
     },
     ...(env.APP_URL.startsWith("https://")
       ? {
-          // Apple returns OAuth callbacks with a cross-site form POST. Better Auth
-          // 1.6.25 still requires its signed state cookie on that request.
+          // Apple and SAML IdPs return callbacks with cross-site form POSTs, so
+          // both OAuth `state` and SAML `relay_state` cookies need SameSite=None.
           cookies: {
             state: { attributes: { sameSite: "none" as const, secure: true } },
+            relay_state: { attributes: { sameSite: "none" as const, secure: true } },
           },
         }
       : {}),
