@@ -45,6 +45,7 @@ const KOTLIN_FILES = [
   "PagewellConversations.kt",
   "PagewellFirebaseMessagingService.kt",
   "PagewellNotificationsService.kt",
+  "PagewellPictures.kt",
 ];
 
 /** Replaces any entries with the given `android:name`s, then appends the new ones. */

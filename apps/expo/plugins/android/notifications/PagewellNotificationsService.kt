@@ -35,7 +35,9 @@ class PagewellNotificationsService : NotificationsService() {
  *   closest Android analog of a Critical Alert;
  * - messages, asks and interactions that name a conversation and sender
  *   become `MessagingStyle` conversation notifications (PagewellConversations),
- *   iOS's `INSendMessageIntent` communication notifications.
+ *   iOS's `INSendMessageIntent` communication notifications;
+ * - a notification with a sender picture (`pictureUrl`) shows it as a big
+ *   picture instead (PagewellPictures), like the iOS attachment.
  *
  * Any failure keeps expo's notification unchanged.
  */
@@ -78,7 +80,12 @@ class PagewellPresentationDelegate(context: Context) : ExpoPresentationDelegate(
     return when {
       fullScreen -> PagewellAlerts.withFullScreenIntent(context, request.identifier, data, built)
       PagewellChannels.isPage(channel) || PagewellChannels.isAlarm(channel) -> built
-      else -> PagewellConversations.decorate(context, data, built)
+      // A notification has one style: with a sender picture it is shown as a big
+      // picture (and not as a conversation); without one, or if it can't be
+      // fetched, it stays a conversation notification.
+      else ->
+        PagewellPictures.withBigPicture(context, data, built)
+          ?: PagewellConversations.decorate(context, data, built)
     }
   }
 

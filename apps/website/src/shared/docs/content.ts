@@ -297,6 +297,12 @@ export const DOC_CONTENT: DocSection[] = [
                   "`now`, `soon` (the default), or `later`: how loudly the push arrives. See [Priority, updates and pictures](#notification-options). Not combinable with `response` or `oncall`.",
               },
               {
+                name: "pictureUrl",
+                type: "string",
+                detail:
+                  "Public HTTPS picture shown inside the notification, up to 2,048 characters (`imageUrl` stays the sender avatar). Your phone downloads it, Pagewell never does. Not combinable with `response` or `oncall`. See [Priority, updates and pictures](#notification-options).",
+              },
+              {
                 name: "key",
                 type: "string",
                 detail:
@@ -365,6 +371,20 @@ export const DOC_CONTENT: DocSection[] = [
               "In the inbox: the newest notification for a key is the one listed, at the position of its arrival and unread again. Earlier ones with that key are hidden from the inbox but stay in your activity history and can still be fetched by ID. An update that no phone accepts changes nothing, so the earlier notification stays listed.",
               "Scope: a key is scoped to one webhook service, or to one API token for the agent API, so two services can reuse the same key without touching each other. Withdraw the ID returned by the latest send.",
               "Each update is a new request: it counts against the rate limits and gets its own `eventId`.",
+            ],
+          },
+          {
+            kind: "p",
+            text: "`pictureUrl` puts a picture inside the notification, such as a chart or screenshot. `imageUrl` is unchanged: it is still the small sender avatar.",
+          },
+          {
+            kind: "bullets",
+            items: [
+              "iPhone: the notification extension downloads the picture and attaches it. JPEG, PNG and GIF up to 5 MB are attached, over HTTPS only, without following redirects, with a 10 second timeout. Long-press or pull down the notification to see it large.",
+              "Android: the picture shows as a big picture when the notification is expanded. The same size cap, HTTPS-only rule, and no-redirect rule apply, with a 4 second timeout. A notification with a picture is shown as a big picture instead of a conversation.",
+              "If the picture is too large, is another format, is slow, or the person is offline, the notification still arrives, without the picture.",
+              "In the app, the notification detail shows the picture above the body. The body itself stays plain text, so a picture is the only remote image a notification can carry.",
+              "Pagewell stores only the URL and never downloads the image, so it cannot be used to make Pagewell request an address on your behalf. The sender's server will see the person's phone fetch the image, so use a URL you are happy to serve to them.",
             ],
           },
           {
@@ -1153,6 +1173,12 @@ pagewell permissions doctor`,
                 type: "now | soon | later",
                 detail:
                   "How loudly the push arrives; `soon` is the default. Not for `--oncall` pages or `notify ask`.",
+              },
+              {
+                name: "--picture",
+                type: "url",
+                detail:
+                  "Public HTTPS picture shown inside the notification (`--image` stays the avatar). The phone downloads it; JPEG, PNG or GIF up to 5 MB.",
               },
               {
                 name: "--key",

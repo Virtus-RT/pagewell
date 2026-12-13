@@ -154,7 +154,7 @@ describe("notification priority", () => {
     const prompt = await hook({ body: "ok?", priority: "now", response: { type: "yes_no" } });
     expect(prompt.status).toBe(400);
     expect(await prompt.json()).toMatchObject({
-      error: "priority and key apply to plain notifications, not pages or prompts",
+      error: "priority, key and pictureUrl apply to plain notifications, not pages or prompts",
     });
     expect(sent).toHaveLength(0);
   });
@@ -283,5 +283,114 @@ describe("notification update key", () => {
     expect(prompt.status).toBe(400);
     expect((await notify({ body: "x", key: "k", oncall: "ocg_abcdefgh" })).status).toBe(400);
     expect((await hook({ body: "x", key: "" })).status).toBe(400);
+  });
+});
+
+describe("notification picture", () => {
+  const PICTURE = "https://cdn.example.com/charts/latency.png";
+  const dataOf = (message: Record<string, unknown> | undefined) =>
+    (message?.data ?? {}) as Record<string, unknown>;
+
+  it("keeps imageUrl as the avatar and sends the picture separately", async () => {
+    const response = await hook({
+      body: "p99 latency doubled",
+      imageUrl: "https://example.com/avatar.png",
+      pictureUrl: PICTURE,
+    });
+    expect(response.status).toBe(200);
+    expect(dataOf(sent[0])).toMatchObject({
+      avatarUrl: "https://example.com/avatar.png",
+      pictureUrl: PICTURE,
+    });
+    expect(sent[0]).toMatchObject({ richContent: { image: "https://example.com/avatar.png" } });
+  });
+
+  it("adds nothing to the push without a picture", async () => {
+    await hook({ body: "plain", imageUrl: "https://example.com/avatar.png" });
+    expect(dataOf(sent[0])).not.toHaveProperty("pictureUrl");
+  });
+
+  it("requires a public HTTPS URL", async () => {
+    for (const pictureUrl of [
+      "http://cdn.example.com/a.png",
+      "https://localhost/a.png",
+      "https://192.168.1.4/a.png",
+      "file:///etc/passwd",
+      "not a url",
+    ]) {
+      expect((await hook({ body: "x", pictureUrl })).status).toBe(400);
+      expect((await notify({ body: "x", pictureUrl })).status).toBe(400);
+    }
+    expect(sent).toHaveLength(0);
+  });
+
+  it("never fetches the picture from the server", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      await hook({ body: "with picture", pictureUrl: PICTURE });
+      await notify({ body: "with picture", pictureUrl: PICTURE });
+      const fetched = fetchSpy.mock.calls.map(([input]) => String(input));
+      expect(fetched.filter((url) => url.includes("cdn.example.com"))).toEqual([]);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("rejects it on pages and prompts", async () => {
+    const prompt = await hook({ body: "ok?", pictureUrl: PICTURE, response: { type: "yes_no" } });
+    expect(prompt.status).toBe(400);
+    expect((await notify({ body: "x", pictureUrl: PICTURE, oncall: "ocg_abcdefgh" })).status).toBe(
+      400,
+    );
+  });
+
+  it("is stored, echoed, and returned by the inbox detail", async () => {
+    const created = (await (
+      await notify({ body: "Chart", title: "Metrics", pictureUrl: PICTURE })
+    ).json()) as {
+      notification: { id: string; pictureUrl?: string };
+    };
+    expect(created.notification.pictureUrl).toBe(PICTURE);
+    const detail = await app.request(
+      `/api/agent/inbox/notifications/notification:${created.notification.id}`,
+      { headers: { authorization: `Bearer ${AGENT_SECRET}` } },
+    );
+    expect(
+      ((await detail.json()) as { notification: { pictureUrl?: string } }).notification.pictureUrl,
+    ).toBe(PICTURE);
+    const hooked = (await (await hook({ body: "Chart", pictureUrl: PICTURE })).json()) as {
+      eventId: string;
+    };
+    const eventDetail = await app.request(
+      `/api/agent/inbox/notifications/event:${hooked.eventId}`,
+      {
+        headers: { authorization: `Bearer ${AGENT_SECRET}` },
+      },
+    );
+    expect(
+      ((await eventDetail.json()) as { notification: { pictureUrl?: string } }).notification
+        .pictureUrl,
+    ).toBe(PICTURE);
+  });
+
+  it("is the first optional field a byte-tight push gives up, before the avatar", async () => {
+    const { fitPushMessage } = await import("../lib/push-preview");
+    const message = fitPushMessage(
+      {
+        to: "ExponentPushToken[opt]",
+        title: "T",
+        body: "x".repeat(6_000),
+        richContent: { image: "https://example.com/a.png" },
+        data: {
+          avatarUrl: "https://example.com/a.png",
+          pictureUrl: `https://cdn.example.com/${"p".repeat(1_900)}`,
+          sourceName: "S",
+        },
+      },
+      1_700,
+    );
+    const data = message.data as Record<string, unknown>;
+    expect(data.pictureUrl).toBeUndefined();
+    expect(data.sourceName).toBe("S");
   });
 });

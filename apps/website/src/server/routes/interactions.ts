@@ -163,6 +163,7 @@ function toNotificationDto(row: NotificationRow): AgentNotificationDto {
     ...(row.bodyFormat === "markdown" ? { bodyFormat: "markdown" as const } : {}),
     ...(row.appId ? { appId: row.appId } : {}),
     ...(row.updateKey ? { key: row.updateKey } : {}),
+    ...(row.pictureUrl ? { pictureUrl: row.pictureUrl } : {}),
   };
 }
 
@@ -386,8 +387,11 @@ export const agentRoute = new Hono<AgentEnv>()
     if (parsed.data.urgency && !parsed.data.oncall) {
       return c.json({ error: "urgency needs oncall" }, 400);
     }
-    if ((parsed.data.priority || parsed.data.key) && parsed.data.oncall) {
-      return c.json({ error: "priority and key apply to plain notifications, not pages" }, 400);
+    if ((parsed.data.priority || parsed.data.key || parsed.data.pictureUrl) && parsed.data.oncall) {
+      return c.json(
+        { error: "priority, key and pictureUrl apply to plain notifications, not pages" },
+        400,
+      );
     }
     if (parsed.data.oncall) {
       // Paging reaches other people, so it needs the on-call scope as well.
@@ -523,6 +527,7 @@ export const agentRoute = new Hono<AgentEnv>()
       summary: parsed.data.summary ?? null,
       appId: parsed.data.appId ?? null,
       updateKey: parsed.data.key ?? null,
+      pictureUrl: parsed.data.pictureUrl ?? null,
       createdAt,
     };
 
@@ -593,6 +598,7 @@ export const agentRoute = new Hono<AgentEnv>()
         url: parsed.data.url,
         ...(parsed.data.summary !== undefined ? { summary: parsed.data.summary } : {}),
         ...(parsed.data.priority !== undefined ? { priority: parsed.data.priority } : {}),
+        ...(parsed.data.pictureUrl !== undefined ? { pictureUrl: parsed.data.pictureUrl } : {}),
       },
     });
     const result = await sendPushMessages(messages);

@@ -490,6 +490,11 @@ export const webhookRequestSchema = z
     priority: notificationPrioritySchema.optional(),
     /** Replaces the earlier notification with this key from this service. Not for pages or prompts. */
     key: notificationKeySchema.optional(),
+    /**
+     * A picture shown inside the notification itself (`imageUrl` stays the
+     * sender avatar). The phone downloads it, never the server. Not for pages or prompts.
+     */
+    pictureUrl: publicHttpsUrlSchema.optional(),
     /** Opens this Pagewell web app on tap; `url`, when present, must share its origin. */
     appId: appIdSchema.optional(),
     /**
@@ -2178,6 +2183,11 @@ export const agentNotificationCreateSchema = z.object({
   priority: notificationPrioritySchema.optional(),
   /** Replaces the earlier notification with this key from this API token. Not for pages. */
   key: notificationKeySchema.optional(),
+  /**
+   * A picture shown inside the notification itself (`imageUrl` stays the
+   * sender avatar). The phone downloads it, never the server. Not for pages.
+   */
+  pictureUrl: publicHttpsUrlSchema.optional(),
   /** Opens this Pagewell web app on tap; `url`, when present, must share its origin. */
   appId: appIdSchema.optional(),
   /**
@@ -2205,6 +2215,8 @@ export interface AgentNotificationDto {
   appId?: string | null;
   /** The sender `key` this notification updates in place, when it carried one. */
   key?: string | null;
+  /** The picture shown inside the notification, when it carried one. */
+  pictureUrl?: string | null;
 }
 
 export interface AgentNotificationCreateResponse {
@@ -2942,6 +2954,8 @@ export interface InboxNotificationPageDto {
 export interface InboxNotificationDetailDto extends InboxNotificationSummaryDto {
   body: string;
   summary: string | null;
+  /** Picture the sender attached (HTTPS); older servers omit it. */
+  pictureUrl?: string | null;
   /** Delivery status for webhook events; `null` for agent notifications. */
   status: string | null;
 }
@@ -3042,6 +3056,8 @@ export const webhookPushDataSchema = z.object({
    * earlier notification.
    */
   updateId: z.string().optional(),
+  /** Picture the iOS extension attaches and Android shows as a big picture. */
+  pictureUrl: z.url().optional(),
 });
 export const interactionPushDataSchema = z.object({
   v: z.literal(PUSH_SCHEMA_VERSION),

@@ -238,8 +238,10 @@ const schemas: Record<string, JsonSchema> = {
       summary: nullableStr,
       bodyFormat: { enum: ["text", "markdown"] },
       appId: str,
+      key: str,
+      pictureUrl: str,
     },
-    ["projectId", "summary", "bodyFormat", "appId"],
+    ["projectId", "summary", "bodyFormat", "appId", "key", "pictureUrl"],
   ),
   AgentNotificationCreated: object(
     {
@@ -498,7 +500,9 @@ const schemas: Record<string, JsonSchema> = {
   InboxNotificationDetail: {
     allOf: [
       ref("InboxNotificationSummary"),
-      object({ body: str, summary: nullableStr, status: nullableStr }),
+      object({ body: str, summary: nullableStr, status: nullableStr, pictureUrl: str }, [
+        "pictureUrl",
+      ]),
     ],
   },
   ReadMark: object({ ok: { const: true }, readAt: nullableDateTime, idempotent: bool }, [

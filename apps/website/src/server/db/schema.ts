@@ -253,6 +253,8 @@ export const event = sqliteTable(
     updateKey: text("update_key"),
     /** The later event that replaced this one in the inbox; null while it is current. */
     supersededById: text("superseded_by_id"),
+    /** Sender-attached picture shown inside the notification; fetched by the phone only. */
+    pictureUrl: text("picture_url"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
@@ -333,6 +335,8 @@ export const agentNotification = sqliteTable(
     updateKey: text("update_key"),
     /** The later notification that replaced this one in the inbox; null while it is current. */
     supersededById: text("superseded_by_id"),
+    /** Sender-attached picture shown inside the notification; fetched by the phone only. */
+    pictureUrl: text("picture_url"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [

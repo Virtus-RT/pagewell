@@ -63,10 +63,12 @@ export function truncatePushText(text: string, maxJsonBytes: number): string {
  *   1. `richContent` — the rich-attachment duplicate of the image URL. The
  *      communication-notification avatar still renders from `data.avatarUrl`,
  *      so dropping the duplication loses no information.
- *   2. `data.avatarUrl` — the push degrades to a plain notification without
+ *   2. `data.pictureUrl` — the notification arrives without its picture; the
+ *      body, sender and avatar are unaffected.
+ *   3. `data.avatarUrl` — the push degrades to a plain notification without
  *      an avatar; the sender name, conversation grouping, and every
  *      compatibility key stay intact.
- *   3. `data.url` — the tap destination is removed only as the very last
+ *   4. `data.url` — the tap destination is removed only as the very last
  *      resort, when the message would otherwise exceed the budget with an
  *      empty body and no images (an undeliverable push would lose the whole
  *      notification, including the destination). Ordinary schema-valid
@@ -78,7 +80,7 @@ export function truncatePushText(text: string, maxJsonBytes: number): string {
  * `conversationId`, `projectId`, `appId`, `interactionId`, `interactionKind`,
  * `categoryId`, `actionDigest`, `responseToken`, `updateId`, and withdrawal `command`s.
  */
-export const PUSH_FIELD_DROP_ORDER = ["richContent", "avatarUrl", "url"] as const;
+export const PUSH_FIELD_DROP_ORDER = ["richContent", "pictureUrl", "avatarUrl", "url"] as const;
 type OptionalPushField = (typeof PUSH_FIELD_DROP_ORDER)[number];
 
 /** Copy of `message` without the dropped optional fields, key order preserved. */
@@ -90,11 +92,12 @@ function dropOptionalFields<T extends ExpoPushMessage>(
   const next = { ...message };
   if (dropped.has("richContent")) delete (next as { richContent?: unknown }).richContent;
   if (
-    (dropped.has("avatarUrl") || dropped.has("url")) &&
+    (dropped.has("pictureUrl") || dropped.has("avatarUrl") || dropped.has("url")) &&
     typeof message.data === "object" &&
     message.data !== null
   ) {
     const data = { ...(message.data as Record<string, unknown>) };
+    if (dropped.has("pictureUrl")) delete data.pictureUrl;
     if (dropped.has("avatarUrl")) delete data.avatarUrl;
     if (dropped.has("url")) delete data.url;
     next.data = data;

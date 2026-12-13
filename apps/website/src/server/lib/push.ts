@@ -45,6 +45,8 @@ export interface ResolvedNotification {
   summary?: string;
   /** Sender-chosen loudness; absent delivers exactly as before. */
   priority?: NotificationPriority;
+  /** Picture shown inside the notification; the phone downloads it, the server never does. */
+  pictureUrl?: string;
 }
 
 /** Webhook overrides win; otherwise fall back to the service defaults. */
@@ -59,6 +61,7 @@ export function resolveNotification(
     url: request.url ?? service.url ?? undefined,
     ...(request.summary !== undefined ? { summary: request.summary } : {}),
     ...(request.priority !== undefined ? { priority: request.priority } : {}),
+    ...(request.pictureUrl !== undefined ? { pictureUrl: request.pictureUrl } : {}),
   };
 }
 
@@ -153,6 +156,7 @@ export function buildPushMessages(input: BuildPushInput): ExpoPushMessage[] {
     ...(projectId ? { projectId } : {}),
     ...(appId ? { appId } : {}),
     ...(updateId ? { updateId } : {}),
+    ...(resolved.pictureUrl ? { pictureUrl: resolved.pictureUrl } : {}),
   };
 
   // The full body never enters the push payload: the summary wins when the

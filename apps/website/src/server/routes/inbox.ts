@@ -532,6 +532,7 @@ async function getInboxNotification(
       app: await appSummaryFor(userId, row.event.appId),
       body: row.event.body,
       summary: row.event.summary,
+      ...(row.event.pictureUrl ? { pictureUrl: row.event.pictureUrl } : {}),
       status: row.event.status,
     };
     return detail;
@@ -565,6 +566,7 @@ async function getInboxNotification(
     app: await appSummaryFor(userId, row.appId),
     body: row.body,
     summary: row.summary,
+    ...(row.pictureUrl ? { pictureUrl: row.pictureUrl } : {}),
     status: null,
   };
   return detail;

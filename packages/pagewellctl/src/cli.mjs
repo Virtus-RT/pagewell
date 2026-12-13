@@ -227,6 +227,7 @@ export function parseArgs(argv) {
     "context",
     "urgency",
     "priority",
+    "picture",
   ]);
   const booleanFlags = new Set([
     "approval",
@@ -621,6 +622,7 @@ const STDIN_KEYS = {
     "url",
     "priority",
     "key",
+    "pictureUrl",
   ],
   "notify ask": ["prompt", "title", "expiresIn", "presentation", "imageUrl", "url"],
   "services create": ["title", "imageUrl", "url"],
@@ -776,7 +778,7 @@ function help() {
   pagewell auth status
   pagewell notify <body> [--title <name>] [--image <url>] [--url <url>] [--device <id>]
                  [--project <name>] [--summary <text>] [--markdown | --body-format <text|markdown>]
-                 [--priority <now|soon|later>] [--key <text>]
+                 [--priority <now|soon|later>] [--key <text>] [--picture <url>]
                  [--app <app_id>] [--oncall <group_id> [--urgency <high|low>]]
                  [--idempotency-key <key>]
                  [--stdin [--allow-custom-scheme]]
@@ -949,6 +951,10 @@ level: Critical Alerts are only for on-call pages and alarms.
 login or token) replaces the earlier one on your phones and in the inbox, so "Deploy running"
 becomes "Deploy finished" instead of stacking. It is not --idempotency-key, which only
 stops a retry of one request from sending twice.
+--picture shows a public HTTPS image inside the notification (--image stays the sender
+avatar). Your phone downloads it, never Pagewell: iPhone attaches JPEG, PNG or GIF up to
+5 MB, Android shows it as a big picture when expanded, and a picture that fails to load
+is skipped. The notification detail in the app shows it too.
 
 notify withdraw removes an agent notification from your phones (a silent command) and marks
 it read; "pagewell notify -- withdraw" sends the literal body "withdraw". interaction list
@@ -2120,8 +2126,8 @@ export async function execute(argv, env = process.env, overrides = {}) {
           "--project, --summary, --markdown, --body-format, and --app apply to notify, not notify ask",
         );
       }
-      if (options.priority !== undefined || options.key) {
-        throw new UsageError("--priority and --key apply to notify, not notify ask");
+      if (options.priority !== undefined || options.key || options.picture) {
+        throw new UsageError("--priority, --key and --picture apply to notify, not notify ask");
       }
       const stdin = await readStdinFor(options, "notify ask");
       const prompt = positionals.slice(2).join(" ") || stdin.prompt;
@@ -2194,6 +2200,7 @@ export async function execute(argv, env = process.env, overrides = {}) {
       ...(options.app ? { appId: options.app } : {}),
       ...(priorityOption(options) ? { priority: priorityOption(options) } : {}),
       ...(options.key ? { key: options.key } : {}),
+      ...(options.picture ? { pictureUrl: options.picture } : {}),
       ...(options.oncall ? { oncall: options.oncall } : {}),
       ...(urgencyOption(options) ? { urgency: urgencyOption(options) } : {}),
     };
@@ -2203,8 +2210,10 @@ export async function execute(argv, env = process.env, overrides = {}) {
     if (options.urgency && !options.oncall) {
       throw new UsageError("--urgency needs --oncall");
     }
-    if ((options.priority !== undefined || options.key) && options.oncall) {
-      throw new UsageError("--priority and --key apply to plain notifications, not --oncall pages");
+    if ((options.priority !== undefined || options.key || options.picture) && options.oncall) {
+      throw new UsageError(
+        "--priority, --key and --picture apply to plain notifications, not --oncall pages",
+      );
     }
     const body = await request(config, "/api/agent/notifications", {
       method: "POST",

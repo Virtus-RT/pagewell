@@ -79,6 +79,7 @@ Only `body` is required.
 | `bodyFormat` | Optional `text` or `markdown` metadata for the stored body. |
 | `priority` | Optional `now`, `soon` (default), or `later`: time-sensitive with a sound, an ordinary alert, or a quiet delivery. Android maps `now` and `later` to an urgent and a quiet notification channel. Critical is not available; it stays reserved for pages and alarms. |
 | `key` | Optional update key (up to 200 characters). A later notification with the same key from the same service replaces the earlier one on the device and in the inbox. Unlike `Idempotency-Key`, which only dedupes retries of one request. |
+| `pictureUrl` | Optional public HTTPS picture shown inside the notification (`imageUrl` stays the sender avatar). The phone downloads it, never Pagewell. iPhone attaches JPEG, PNG or GIF up to 5 MB; Android shows it as a big picture; the app detail screen shows it too. |
 
 Successful requests return an event ID and the number of push requests accepted for delivery:
 

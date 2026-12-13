@@ -501,6 +501,41 @@ test("notify sends project, summary, and body format metadata", async () => {
   }
 });
 
+test("notify --picture sends pictureUrl beside the avatar and stays off pages and asks", async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return Response.json({ accepted: 1, notification: { id: "anot_pic" } }, { status: 201 });
+  };
+  try {
+    const env = { PAGEWELL_TOKEN: "pagewell_test", PAGEWELL_API_URL: "https://example.test" };
+    await execute(
+      [
+        "notify",
+        "Latency doubled",
+        "--image",
+        "https://example.com/avatar.png",
+        "--picture",
+        "https://example.com/chart.png",
+      ],
+      env,
+    );
+    assert.equal(bodies[0].imageUrl, "https://example.com/avatar.png");
+    assert.equal(bodies[0].pictureUrl, "https://example.com/chart.png");
+    await assert.rejects(
+      execute(["notify", "x", "--picture", "https://example.com/c.png", "--oncall", "ocg_1"], env),
+      /not --oncall pages/,
+    );
+    await assert.rejects(
+      execute(["notify", "ask", "ok?", "--yes-no", "--picture", "https://example.com/c.png"], env),
+      /not notify ask/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("notify --key sends the update key and stays off pages and asks", async () => {
   const originalFetch = globalThis.fetch;
   const bodies = [];

@@ -236,9 +236,15 @@ export const hooksRoute = new Hono()
     if ((parsed.data.action || parsed.data.dedupKey) && !groupId) {
       return c.json<WebhookResponse>({ ok: false, error: "action and dedupKey need oncall" }, 400);
     }
-    if ((parsed.data.priority || parsed.data.key) && (groupId || parsed.data.response)) {
+    if (
+      (parsed.data.priority || parsed.data.key || parsed.data.pictureUrl) &&
+      (groupId || parsed.data.response)
+    ) {
       return c.json<WebhookResponse>(
-        { ok: false, error: "priority and key apply to plain notifications, not pages or prompts" },
+        {
+          ok: false,
+          error: "priority, key and pictureUrl apply to plain notifications, not pages or prompts",
+        },
         400,
       );
     }
@@ -426,6 +432,7 @@ export const hooksRoute = new Hono()
       appId: parsed.data.appId ?? null,
       format: format === "pagewell" ? null : format,
       updateKey: parsed.data.key ?? null,
+      pictureUrl: parsed.data.pictureUrl ?? null,
       createdAt,
     };
 
