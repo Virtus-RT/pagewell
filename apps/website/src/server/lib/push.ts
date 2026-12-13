@@ -10,6 +10,7 @@ import {
   type InteractionPushData,
   type LiveActivityProps,
   type LiveActivityPushData,
+  type NotificationPriority,
   type NotificationWithdrawalPushData,
   type OncallPagePushData,
   PAGEWELL_ALARM_CATEGORY_ID,
@@ -25,6 +26,8 @@ import {
 } from "@pagewell/contracts";
 import { Expo, type ExpoPushMessage, type ExpoPushTicket } from "expo-server-sdk";
 import { env } from "../env";
+import { priorityDelivery } from "./notification-options";
+import { updateCollapseId } from "./notification-updates";
 import { fitPushMessage } from "./push-preview";
 
 export interface ServiceDefaults {
@@ -40,6 +43,10 @@ export interface ResolvedNotification {
   url?: string;
   /** Sender-supplied digest; when present it replaces the body in push text. */
   summary?: string;
+  /** Sender-chosen loudness; absent delivers exactly as before. */
+  priority?: NotificationPriority;
+  /** Picture shown inside the notification; the phone downloads it, the server never does. */
+  pictureUrl?: string;
 }
 
 /** Webhook overrides win; otherwise fall back to the service defaults. */
@@ -53,6 +60,8 @@ export function resolveNotification(
     imageUrl: request.imageUrl ?? service.imageUrl ?? undefined,
     url: request.url ?? service.url ?? undefined,
     ...(request.summary !== undefined ? { summary: request.summary } : {}),
+    ...(request.priority !== undefined ? { priority: request.priority } : {}),
+    ...(request.pictureUrl !== undefined ? { pictureUrl: request.pictureUrl } : {}),
   };
 }
 
@@ -66,6 +75,8 @@ export interface BuildPushInput {
   projectId?: string;
   /** Web app opened on tap; never dropped when the payload is byte-fit. */
   appId?: string;
+  /** Sender key: replaces the earlier notification with this key from `serviceId`. */
+  updateKey?: string;
   resolved: ResolvedNotification;
 }
 
@@ -131,7 +142,8 @@ export function buildWelcomePushMessages(to: string): ExpoPushMessage[] {
 }
 
 export function buildPushMessages(input: BuildPushInput): ExpoPushMessage[] {
-  const { to, eventId, serviceId, conversationKey, projectId, appId, resolved } = input;
+  const { to, eventId, serviceId, conversationKey, projectId, appId, updateKey, resolved } = input;
+  const updateId = updateKey ? updateCollapseId(serviceId, updateKey) : undefined;
   const data: PushData = {
     v: PUSH_SCHEMA_VERSION,
     eventId,
@@ -143,6 +155,8 @@ export function buildPushMessages(input: BuildPushInput): ExpoPushMessage[] {
     conversationId: `pagewell-${conversationKey ?? serviceId}`,
     ...(projectId ? { projectId } : {}),
     ...(appId ? { appId } : {}),
+    ...(updateId ? { updateId } : {}),
+    ...(resolved.pictureUrl ? { pictureUrl: resolved.pictureUrl } : {}),
   };
 
   // The full body never enters the push payload: the summary wins when the
@@ -158,6 +172,8 @@ export function buildPushMessages(input: BuildPushInput): ExpoPushMessage[] {
       ttl: PUSH_TTL_SECONDS,
       mutableContent: true,
       ...(resolved.imageUrl ? { richContent: { image: resolved.imageUrl } } : {}),
+      ...priorityDelivery(resolved.priority),
+      ...(updateId ? { collapseId: updateId } : {}),
       data,
     }),
   );

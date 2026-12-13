@@ -501,6 +501,97 @@ test("notify sends project, summary, and body format metadata", async () => {
   }
 });
 
+test("notify --picture sends pictureUrl beside the avatar and stays off pages and asks", async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return Response.json({ accepted: 1, notification: { id: "anot_pic" } }, { status: 201 });
+  };
+  try {
+    const env = { PAGEWELL_TOKEN: "pagewell_test", PAGEWELL_API_URL: "https://example.test" };
+    await execute(
+      [
+        "notify",
+        "Latency doubled",
+        "--image",
+        "https://example.com/avatar.png",
+        "--picture",
+        "https://example.com/chart.png",
+      ],
+      env,
+    );
+    assert.equal(bodies[0].imageUrl, "https://example.com/avatar.png");
+    assert.equal(bodies[0].pictureUrl, "https://example.com/chart.png");
+    await assert.rejects(
+      execute(["notify", "x", "--picture", "https://example.com/c.png", "--oncall", "ocg_1"], env),
+      /not --oncall pages/,
+    );
+    await assert.rejects(
+      execute(["notify", "ask", "ok?", "--yes-no", "--picture", "https://example.com/c.png"], env),
+      /not notify ask/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("notify --key sends the update key and stays off pages and asks", async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return Response.json({ accepted: 1, notification: { id: "anot_key" } }, { status: 201 });
+  };
+  try {
+    const env = { PAGEWELL_TOKEN: "pagewell_test", PAGEWELL_API_URL: "https://example.test" };
+    await execute(["notify", "Deploy running", "--key", "deploy-42"], env);
+    assert.equal(bodies[0].key, "deploy-42");
+    await assert.rejects(
+      execute(["notify", "x", "--key", "k", "--oncall", "ocg_1"], env),
+      /not --oncall pages/,
+    );
+    await assert.rejects(
+      execute(["notify", "ask", "ok?", "--yes-no", "--key", "k"], env),
+      /not notify ask/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("notify --priority sends now, soon, or later and rejects anything else", async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return Response.json({ accepted: 1, notification: { id: "anot_pri" } }, { status: 201 });
+  };
+  try {
+    const env = { PAGEWELL_TOKEN: "pagewell_test", PAGEWELL_API_URL: "https://example.test" };
+    await execute(["notify", "Deploy done", "--priority", "now"], env);
+    await execute(["notify", "Quiet one", "--priority=later"], env);
+    assert.deepEqual(
+      bodies.map((body) => body.priority),
+      ["now", "later"],
+    );
+    await assert.rejects(
+      execute(["notify", "x", "--priority", "critical"], env),
+      /--priority must be now, soon, or later/,
+    );
+    await assert.rejects(
+      execute(["notify", "x", "--priority", "now", "--oncall", "ocg_1"], env),
+      /not --oncall pages/,
+    );
+    await assert.rejects(
+      execute(["notify", "ask", "ok?", "--yes-no", "--priority", "now"], env),
+      /not notify ask/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("notify --body-format validates values and conflicts with --markdown text", async () => {
   await assert.rejects(
     execute(["notify", "Hi", "--body-format", "html"], { PAGEWELL_TOKEN: "pagewell_test" }),

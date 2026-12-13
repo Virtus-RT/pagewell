@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ebc0cdd6-bf7c-4b46-b2fc-431bea750e20",
+  "id": "fccaaacb-5d0e-43c2-89a5-00b6594f3e67",
   "prevId": "a8a50b1a-413b-40e0-a37c-b83467343c33",
   "tables": {
     "account": {
@@ -251,6 +251,27 @@
           "notNull": false,
           "autoincrement": false
         },
+        "update_key": {
+          "name": "update_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "superseded_by_id": {
+          "name": "superseded_by_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "picture_url": {
+          "name": "picture_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -260,6 +281,15 @@
         }
       },
       "indexes": {
+        "agent_notification_token_update_key_idx": {
+          "name": "agent_notification_token_update_key_idx",
+          "columns": [
+            "requester_token_id",
+            "update_key"
+          ],
+          "isUnique": false,
+          "where": "\"update_key\" is not null"
+        },
         "agent_notification_token_idempotency_unique": {
           "name": "agent_notification_token_idempotency_unique",
           "columns": [
@@ -2305,6 +2335,27 @@
           "notNull": false,
           "autoincrement": false
         },
+        "update_key": {
+          "name": "update_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "superseded_by_id": {
+          "name": "superseded_by_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "picture_url": {
+          "name": "picture_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -2321,6 +2372,15 @@
             "idempotency_key"
           ],
           "isUnique": true
+        },
+        "event_service_update_key_idx": {
+          "name": "event_service_update_key_idx",
+          "columns": [
+            "service_id",
+            "update_key"
+          ],
+          "isUnique": false,
+          "where": "\"update_key\" is not null"
         },
         "event_service_created_at_idx": {
           "name": "event_service_created_at_idx",

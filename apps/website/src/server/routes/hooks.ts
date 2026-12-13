@@ -26,6 +26,7 @@ import { resolveNotificationApp } from "../lib/apps";
 import { getBilling } from "../lib/billing";
 import { newId } from "../lib/id";
 import { looksNative, recognizeGeneric, recognizeVendor, toInboundRequest } from "../lib/inbound";
+import { supersedeEarlierEvents } from "../lib/notification-updates";
 import { idempotentPageConflict, memberGroup } from "../lib/oncall";
 import { resolveProjectForDelivery } from "../lib/projects";
 import {
@@ -235,6 +236,18 @@ export const hooksRoute = new Hono()
     if ((parsed.data.action || parsed.data.dedupKey) && !groupId) {
       return c.json<WebhookResponse>({ ok: false, error: "action and dedupKey need oncall" }, 400);
     }
+    if (
+      (parsed.data.priority || parsed.data.key || parsed.data.pictureUrl) &&
+      (groupId || parsed.data.response)
+    ) {
+      return c.json<WebhookResponse>(
+        {
+          ok: false,
+          error: "priority, key and pictureUrl apply to plain notifications, not pages or prompts",
+        },
+        400,
+      );
+    }
     if (groupId) {
       if (parsed.data.deviceIds || parsed.data.response) {
         return c.json<WebhookResponse>(
@@ -400,6 +413,7 @@ export const hooksRoute = new Hono()
       else delete resolved.url;
     }
     const eventId = newId("evt");
+    const createdAt = new Date();
     const eventValues: typeof event.$inferInsert = {
       id: eventId,
       serviceId: svc.id,
@@ -417,7 +431,9 @@ export const hooksRoute = new Hono()
       summary: parsed.data.summary ?? null,
       appId: parsed.data.appId ?? null,
       format: format === "pagewell" ? null : format,
-      createdAt: new Date(),
+      updateKey: parsed.data.key ?? null,
+      pictureUrl: parsed.data.pictureUrl ?? null,
+      createdAt,
     };
 
     let limited: "service" | "account" | null;
@@ -536,6 +552,9 @@ export const hooksRoute = new Hono()
 
     if (devices.length === 0) {
       await db.update(event).set({ status: "no_devices" }).where(eq(event.id, eventId));
+      if (parsed.data.key) {
+        await supersedeEarlierEvents(svc.id, parsed.data.key, { id: eventId, createdAt });
+      }
       track({
         name: "webhook_delivered",
         userId: svc.userId,
@@ -590,6 +609,7 @@ export const hooksRoute = new Hono()
           serviceId: svc.id,
           ...(projectResolution.projectId ? { projectId: projectResolution.projectId } : {}),
           ...(parsed.data.appId ? { appId: parsed.data.appId } : {}),
+          ...(parsed.data.key ? { updateKey: parsed.data.key } : {}),
           resolved,
         });
     const result = await sendPushMessages(messages);
@@ -635,6 +655,12 @@ export const hooksRoute = new Hono()
       // Provider errors can embed the recipient push token, so they stay in the
       // owner-only event log rather than the webhook caller's response.
       return c.json<WebhookResponse>({ ok: false, error: "Push delivery failed" }, 502);
+    }
+
+    // A failed send leaves the earlier notification on the devices, so the
+    // inbox keeps showing it until an update actually goes out.
+    if (parsed.data.key) {
+      await supersedeEarlierEvents(svc.id, parsed.data.key, { id: eventId, createdAt });
     }
 
     track({

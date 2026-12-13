@@ -192,7 +192,8 @@ function visibleAppSql(userId: string) {
 
 // The bounded projection both list endpoints read. Raw SQL keeps the union
 // in one round trip and guarantees only a preview-sized slice of the body is
-// ever selected for lists.
+// ever selected for lists. Rows replaced by a later notification with the same
+// sender `key` are left out; they stay readable by ID.
 function notificationUnionSql(userId: string) {
   return sql`
     select
@@ -215,7 +216,7 @@ function notificationUnionSql(userId: string) {
     from event e
     inner join service s on s.id = e.service_id
     left join app a on a.id = e.app_id and ${visibleAppSql(userId)}
-    where s.user_id = ${userId}
+    where s.user_id = ${userId} and e.superseded_by_id is null
 
     union all
 
@@ -239,7 +240,7 @@ function notificationUnionSql(userId: string) {
     from agent_notification n
     left join api_token t on t.id = n.requester_token_id
     left join app a on a.id = n.app_id and ${visibleAppSql(userId)}
-    where n.user_id = ${userId}
+    where n.user_id = ${userId} and n.superseded_by_id is null
   `;
 }
 
@@ -531,6 +532,7 @@ async function getInboxNotification(
       app: await appSummaryFor(userId, row.event.appId),
       body: row.event.body,
       summary: row.event.summary,
+      ...(row.event.pictureUrl ? { pictureUrl: row.event.pictureUrl } : {}),
       status: row.event.status,
     };
     return detail;
@@ -564,6 +566,7 @@ async function getInboxNotification(
     app: await appSummaryFor(userId, row.appId),
     body: row.body,
     summary: row.summary,
+    ...(row.pictureUrl ? { pictureUrl: row.pictureUrl } : {}),
     status: null,
   };
   return detail;

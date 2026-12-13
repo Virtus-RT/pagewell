@@ -163,7 +163,7 @@ export const MCP_TOOLS: McpToolSpec[] = [
     openWorld: true,
     idempotency: true,
     guidance:
-      "Use `project` to file it in an inbox project and `summary` for a short banner when `body` is long. Returns the notification ID for `notification_withdraw`. " +
+      "Use `project` to file it in an inbox project and `summary` for a short banner when `body` is long. `priority` is now (time-sensitive, with a sound), soon (the default) or later (quiet); use now only when the user must see it immediately. `key` makes it updatable: a later notify with the same key replaces the earlier notification on the phone and in the inbox (not the Idempotency-Key, which only dedupes retries). `pictureUrl` shows a public HTTPS picture inside the notification (`imageUrl` stays the avatar); the phone downloads it, so a failed load just drops the picture. Returns the notification ID for `notification_withdraw`. " +
       URL_GUIDANCE,
   },
   {

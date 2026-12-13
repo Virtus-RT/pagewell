@@ -148,6 +148,22 @@ names are case-insensitive per account and created on first use. `--markdown` re
 Markdown metadata; the app currently renders plain text with tappable links. These three flags
 apply to `notify`, not `notify ask`.
 
+`--priority now|soon|later` sets how loudly the push arrives: `now` is time-sensitive with a sound
+on iPhone and a heads-up channel on Android, `soon` (the default) is an ordinary alert, and `later`
+is quiet. Use `now` only for something the user must see immediately. There is no critical level;
+only pages and alarms ring through Silent mode.
+
+`--key <text>` makes a notification updatable: a later `notify` with the same key replaces the
+earlier one on the phone and in the inbox (for example "Deploy running" then "Deploy finished").
+Reuse one key per thing whose state changes, and withdraw the ID of the latest send. It is not
+`--idempotency-key`, which only stops a retry of the same request from sending twice; you can pass both.
+
+`--picture <url>` shows a public HTTPS image (a chart or screenshot) inside the notification; `--image`
+stays the small sender avatar. The phone downloads it (JPEG, PNG or GIF up to 5 MB on iPhone; Android
+shows it as a big picture), and a picture that fails to load is skipped, so never rely on it for
+meaning that the body does not also carry. Only pass an image URL the user supplied or that you
+created for this purpose.
+
 `--url` also accepts an app deep link or Apple Shortcuts URL. Quote URLs containing `&`, and
 percent-encode the shortcut name and input:
 

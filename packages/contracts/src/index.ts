@@ -272,6 +272,26 @@ export const teamIdSchema = z
   .regex(/^team_[A-Za-z0-9_-]{8,64}$/, "Must be a Pagewell team ID (team_…)");
 
 /**
+ * How loudly a plain notification arrives, in the words asks already use:
+ * `now` is time-sensitive with a sound, `soon` (the default) is an ordinary
+ * alert, `later` is delivered quietly. There is deliberately no critical
+ * level: Critical Alerts stay reserved for on-call pages and alarms.
+ */
+export const NOTIFICATION_PRIORITIES = ["now", "soon", "later"] as const;
+export type NotificationPriority = (typeof NOTIFICATION_PRIORITIES)[number];
+/**
+ * Sender key for updating a notification in place: a later notification with
+ * the same key from the same service (or API token) replaces the earlier one
+ * on every device and in the inbox. Unrelated to the `Idempotency-Key` header,
+ * which only deduplicates retries of one request.
+ */
+const notificationKeySchema = z.string().trim().min(1).max(200);
+const notificationPrioritySchema = z.enum(NOTIFICATION_PRIORITIES, {
+  error:
+    "priority must be now, soon, or later (critical alerts are only for on-call pages and alarms)",
+});
+
+/**
  * `high`: rings until acknowledged and follows the escalation policy.
  * `low`: one quiet alert to whoever is on call; no repeats, no escalation
  * until a person escalates it (which makes it high).
@@ -466,6 +486,15 @@ export const webhookRequestSchema = z
     project: projectNameSchema.optional(),
     summary: notificationSummarySchema.optional(),
     bodyFormat: notificationBodyFormatSchema.optional(),
+    /** How loudly the push arrives; absent behaves as `soon`. Not for pages or prompts. */
+    priority: notificationPrioritySchema.optional(),
+    /** Replaces the earlier notification with this key from this service. Not for pages or prompts. */
+    key: notificationKeySchema.optional(),
+    /**
+     * A picture shown inside the notification itself (`imageUrl` stays the
+     * sender avatar). The phone downloads it, never the server. Not for pages or prompts.
+     */
+    pictureUrl: publicHttpsUrlSchema.optional(),
     /** Opens this Pagewell web app on tap; `url`, when present, must share its origin. */
     appId: appIdSchema.optional(),
     /**
@@ -2150,6 +2179,15 @@ export const agentNotificationCreateSchema = z.object({
   project: projectNameSchema.optional(),
   summary: notificationSummarySchema.optional(),
   bodyFormat: notificationBodyFormatSchema.optional(),
+  /** How loudly the push arrives; absent behaves as `soon`. Not for pages. */
+  priority: notificationPrioritySchema.optional(),
+  /** Replaces the earlier notification with this key from this API token. Not for pages. */
+  key: notificationKeySchema.optional(),
+  /**
+   * A picture shown inside the notification itself (`imageUrl` stays the
+   * sender avatar). The phone downloads it, never the server. Not for pages.
+   */
+  pictureUrl: publicHttpsUrlSchema.optional(),
   /** Opens this Pagewell web app on tap; `url`, when present, must share its origin. */
   appId: appIdSchema.optional(),
   /**
@@ -2175,6 +2213,10 @@ export interface AgentNotificationDto {
   summary?: string | null;
   bodyFormat?: NotificationBodyFormat;
   appId?: string | null;
+  /** The sender `key` this notification updates in place, when it carried one. */
+  key?: string | null;
+  /** The picture shown inside the notification, when it carried one. */
+  pictureUrl?: string | null;
 }
 
 export interface AgentNotificationCreateResponse {
@@ -2912,6 +2954,8 @@ export interface InboxNotificationPageDto {
 export interface InboxNotificationDetailDto extends InboxNotificationSummaryDto {
   body: string;
   summary: string | null;
+  /** Picture the sender attached (HTTPS); older servers omit it. */
+  pictureUrl?: string | null;
   /** Delivery status for webhook events; `null` for agent notifications. */
   status: string | null;
 }
@@ -3006,6 +3050,14 @@ export const webhookPushDataSchema = z.object({
   projectId: z.string().optional(),
   /** Web app opened in Pagewell on tap, at `url` when present; ignored by older builds. */
   appId: z.string().optional(),
+  /**
+   * Stable per-key identifier of an updatable notification. iOS gets it as the
+   * APNs collapse ID; Android uses it as the tray tag so a repeat replaces the
+   * earlier notification.
+   */
+  updateId: z.string().optional(),
+  /** Picture the iOS extension attaches and Android shows as a big picture. */
+  pictureUrl: z.url().optional(),
 });
 export const interactionPushDataSchema = z.object({
   v: z.literal(PUSH_SCHEMA_VERSION),
