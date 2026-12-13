@@ -16,7 +16,8 @@ permissions:
 jobs:
   check:
     name: Typecheck, lint, test, build
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    # CI_RUNNER may name a Jog label; unset, jobs stay on GitHub-hosted Linux.
+    runs-on: ${{ contains(fromJSON('["jog-16vcpu","jog-8vcpu","jog-max-8vcpu"]'), vars.CI_RUNNER) && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     # A new push to a pull request cancels its older run; every other run
     # (pushes to main, release gates) gets a group of its own.
