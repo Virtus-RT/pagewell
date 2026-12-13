@@ -39,7 +39,7 @@ Prefer MCP? The same operations are available as tools from Pagewell's remote MC
 Start a browser authorization flow and approve the requested scopes with your signed-in Pagewell account:
 
 ```sh
-npm install -g pagewell@0.10.0
+npm install -g pagewell@0.11.0
 pagewell auth login
 pagewell auth status
 pagewell notify "Deploy finished ✅" --title "Deploy bot" --image https://example.com/bot.png \

@@ -1148,7 +1148,7 @@ curl -X POST ${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/cancel`,
         blocks: [
           {
             kind: "p",
-            text: "Install it globally with `npm install -g pagewell` (pin a version, e.g. `pagewell@0.10.0`, in scripts and CI). Signing in uses a browser device-authorization flow — no tokens on the command line, ever.",
+            text: "Install it globally with `npm install -g pagewell` (pin a version, e.g. `pagewell@0.11.0`, in scripts and CI). Signing in uses a browser device-authorization flow — no tokens on the command line, ever.",
           },
           {
             kind: "code",
@@ -2777,7 +2777,7 @@ pagewell notify "Deploy done" --team team_... --user user_...
 pagewell services rotate svc_...
 pagewell apps update app_... --name "Ops board"
 pagewell billing
-pagewell feedback "notify returns 500 for a 7,000-character body" --context "pagewell 0.10.0, notify --stdin"
+pagewell feedback "notify returns 500 for a 7,000-character body" --context "pagewell 0.11.0, notify --stdin"
 pagewell tokens list   # needs --scope tokens:manage at login`,
           },
         ],

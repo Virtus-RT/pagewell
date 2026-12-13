@@ -1,6 +1,6 @@
 {
   "name": "pagewell",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "CLI for Pagewell agent approvals and replies",
   "repository": {
     "type": "git",
