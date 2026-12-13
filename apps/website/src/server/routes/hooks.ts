@@ -28,8 +28,8 @@ import { resolveNotificationApp } from "../lib/apps";
 import { getBilling } from "../lib/billing";
 import { newId } from "../lib/id";
 import { looksNative, recognizeGeneric, recognizeVendor, toInboundRequest } from "../lib/inbound";
-import { supersedeEarlierEvents } from "../lib/notification-updates";
 import { notificationDelivery, registerFeedbackTarget } from "../lib/notification-feedback";
+import { supersedeEarlierEvents } from "../lib/notification-updates";
 import { idempotentPageConflict, memberGroup } from "../lib/oncall";
 import { resolveProjectForDelivery } from "../lib/projects";
 import {
