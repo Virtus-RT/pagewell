@@ -1462,8 +1462,7 @@ async function oncallCommand(config, args, options) {
     case "fallback":
       return scopedRequest(config, "/api/agent/oncall/fallback");
     case "fallback-coverage":
-      if (!options.team)
-        throw new UsageError("oncall fallback-coverage requires --team <team_id>");
+      if (!options.team) throw new UsageError("oncall fallback-coverage requires --team <team_id>");
       return scopedRequest(
         config,
         `/api/agent/teams/${encodeURIComponent(options.team)}/oncall-fallback`,

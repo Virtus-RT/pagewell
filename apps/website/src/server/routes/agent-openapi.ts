@@ -742,12 +742,16 @@ const schemas: Record<string, JsonSchema> = {
     email: object({ address: str }),
     phone: object({
       status: { enum: ["none", "pending", "verified"] },
-      masked: { ...nullableStr, description: "Always null for agents: the number is the person's own." },
+      masked: {
+        ...nullableStr,
+        description: "Always null for agents: the number is the person's own.",
+      },
       codeExpiresAt: nullableDateTime,
     }),
     active: {
       ...arrayOf({ enum: [...FALLBACK_CHANNELS] }),
-      description: "Channels that will fire: on in the rule, sendable here, and with a verified contact.",
+      description:
+        "Channels that will fire: on in the rule, sendable here, and with a verified contact.",
     },
   }),
   OncallFallbackCoverage: object({

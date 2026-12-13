@@ -1616,6 +1616,14 @@ pagewell page ocg_... "Cert expires in 20 days" --urgency low`,
 pagewell oncall settings set --ring-until-ack on --ring-interval group`,
           },
           {
+            kind: "p",
+            text: "If a high urgency page's push goes unanswered, Pagewell can also reach each person another way: an email to the account address (after 2 minutes by default), a text to a verified phone (5), and a call that reads the page and says to open Pagewell (10). Each person sets the minutes per channel, or turns a channel off, in the app (On call, Fallback) or the dashboard (`GET` and `PATCH /api/oncall/fallback`). A phone is used only after its owner enters the 6 digit code texted to it (`PUT /api/oncall/fallback/phone`, then `POST /api/oncall/fallback/phone/verify`), and each message is sent once and never after the page is acknowledged or resolved. Low urgency pages never use fallback. Each attempt shows on the page timeline as a `fallback` entry with the channel and whether it was sent. SMS and calls are capped per person and per team each day, and only run on servers that have a sending number set up.",
+          },
+          {
+            kind: "p",
+            text: "Verifying a phone, editing contacts and changing the rule are signed-in actions only. Agents can read them: `GET /api/agent/oncall/fallback` (`oncall:read`), `pagewell oncall fallback`, or the `oncall_fallback_get` tool report the rule and whether a phone is verified, never the number. Team owners and admins see which members have a verified fallback with `GET /api/agent/teams/{id}/oncall-fallback`, `pagewell oncall fallback-coverage --team <id>`, or `oncall_fallback_coverage`.",
+          },
+          {
             kind: "table",
             variant: "field",
             caption: "Critical Alerts status (per iPhone)",
@@ -2124,6 +2132,18 @@ pagewell services update svc_... --oncall ocg_...`,
                 path: "/api/agent/oncall/settings",
                 detail:
                   "Your paging preferences and each iPhone's Critical Alerts status; `PATCH` changes them. `oncall:read` / `oncall:write`.",
+              },
+              {
+                method: "GET",
+                path: "/api/agent/oncall/fallback",
+                detail:
+                  "Your fallback rule (email, SMS, call minutes) and whether your phone is verified, never the number. Read only. `oncall:read`.",
+              },
+              {
+                method: "GET",
+                path: "/api/agent/teams/:id/oncall-fallback",
+                detail:
+                  "Which members can be reached by email, SMS or call when a push goes unanswered (admin or owner). `oncall:read`.",
               },
               {
                 method: "GET",
