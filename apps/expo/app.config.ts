@@ -18,6 +18,13 @@ const criticalAlerts = process.env.PAGEWELL_CRITICAL_ALERTS === "1";
  * hands them over too); this flag only adds the entitlement.
  */
 const associatedDomains = process.env.PAGEWELL_ASSOCIATED_DOMAINS === "1";
+/**
+ * The Apple Watch app and its complication (`targets/watch-*`) are built unless
+ * `PAGEWELL_WATCH=0`. They add two bundle IDs (`<app>.watch` and
+ * `<app>.watch.complication`) that EAS registers on the first build; the flag
+ * is the way to ship without them if that registration or the watch build fails.
+ */
+const watchApp = process.env.PAGEWELL_WATCH !== "0";
 const bundleIdentifier = process.env.PAGEWELL_IOS_BUNDLE_ID?.trim() || "xyz.pagewell.app";
 const androidPackage = process.env.PAGEWELL_ANDROID_PACKAGE?.trim() || "xyz.pagewell.app";
 /**
@@ -246,12 +253,31 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
         groupIdentifier: `group.${bundleIdentifier}`,
         enablePushNotifications: true,
         frequentUpdates: true,
+        // Home Screen and Lock Screen counts (`src/widgets/status`). Same
+        // extension and app group as the Live Activity; the name must match
+        // `STATUS_WIDGET_NAME` in `src/widgets/status/summary.ts`.
+        widgets: [
+          {
+            name: "PagewellStatus",
+            displayName: "Pagewell",
+            description:
+              "Unread notifications, prompts waiting for you, and whether you are on call.",
+            supportedFamilies: [
+              "systemSmall",
+              "systemMedium",
+              "accessoryCircular",
+              "accessoryRectangular",
+            ],
+            contentMarginsDisabled: false,
+          },
+        ],
       },
     ],
     [
       "@bacons/apple-targets",
       {
         appleTeamId: process.env.APPLE_TEAM_ID || "YG8TW2523B",
+        ...(watchApp ? {} : { match: "!(watch-*)" }),
       },
     ],
     "./plugins/with-ios-aps-environment",

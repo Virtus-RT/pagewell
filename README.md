@@ -43,6 +43,7 @@ everything at [pagewell.xyz/agents.md](https://pagewell.xyz/agents.md), and the 
 - Supports approvals and text replies for agent workflows.
 - Shows stateful task progress with Live Activities on the Lock Screen and Dynamic Island, and
   as Live Updates on Android.
+- Shows unread notifications, prompts waiting for you, and on-call status in Home Screen and Lock Screen widgets (counts only, never notification text).
 - Shares web apps and on-call paging with your team.
 - Watches your jobs with heartbeats: a secret ping URL that alerts you when pings stop.
 - Schedules notifications for later, once or on a recurrence that follows your time zone.
@@ -179,6 +180,39 @@ High-priority updates control delivery speed, not sound or haptics.
 To contribute a genuinely new Live Activity layout, including no-simulator testing and every public
 API, widget, CLI, and docs touchpoint, see
 [Contributing a Live Activity template](./CONTRIBUTING_LIVE_ACTIVITY_TEMPLATES.md).
+
+## iPhone Widgets
+
+The app ships one widget, **Pagewell**, in the same widget extension and app group as the Live Activity
+(`expo-widgets`, registered in `apps/expo/app.config.ts`). Each size shows the same three facts:
+unread notifications, prompts waiting for your answer, and whether you are on call now.
+
+| Size | Where | Shows |
+| --- | --- | --- |
+| Small | Home Screen | Unread and waiting counts, on-call status. Tap opens the Inbox, or the on-call screen when you are on call with nothing waiting. |
+| Medium | Home Screen | The three facts as three tap targets: Unread and Waiting open the Inbox, On call opens the on-call screen. |
+| Circular | Lock Screen | Unread count with the waiting count underneath; the top icon changes while you are on call. |
+| Rectangular | Lock Screen | Three lines: unread, waiting, on call. |
+
+Widgets carry counts only, never notification text, so a locked screen reveals nothing private. The app
+writes the counts whenever it loads its directory (launch, foreground, a push while open, reading or
+answering something); the on-call answer comes from your shift schedule, so it flips at the start and
+end of a shift without the app. Counts older than six hours show a dash and "Open to refresh", because
+the app is the only thing that updates them. The data shaping is in `apps/expo/src/widgets/status/`.
+
+### Apple Watch
+
+Notifications already mirror to a paired Apple Watch with their action buttons. The app also includes a
+small watch app (`apps/expo/targets/watch-app`) and a watch face complication
+(`apps/expo/targets/watch-complication`) that show the same three facts as the widgets: unread
+notifications, prompts waiting, and on-call status. The complication comes in circular, rectangular,
+corner and inline shapes.
+
+The iPhone sends the widget's timeline to the watch over WatchConnectivity
+(`apps/expo/modules/pagewell-watch-sync`), so the watch shows what the iPhone last knew and flips the
+on-call answer at shift boundaries. Open Pagewell on the iPhone to refresh it. Set `PAGEWELL_WATCH=0` at
+build time to leave the watch app out. The store build profile leaves it out until the watch app has
+been tried on a watch and its two bundle IDs are registered.
 
 ## Web Apps
 

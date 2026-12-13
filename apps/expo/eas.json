@@ -46,6 +46,7 @@
         "EXPO_PUBLIC_APNS_ENVIRONMENT": "production",
         "PAGEWELL_CRITICAL_ALERTS": "1",
         "EXPO_PUBLIC_BACKGROUND_ANSWERS": "0",
+        "PAGEWELL_WATCH": "0",
         "PAGEWELL_ASSOCIATED_DOMAINS": "1"
       }
     }
