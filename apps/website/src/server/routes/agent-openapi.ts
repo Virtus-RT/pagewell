@@ -169,6 +169,11 @@ const schemas: Record<string, JsonSchema> = {
       anyOf: [ref("ServiceReceived"), { type: "null" }],
       description: "The latest request received on the webhook URL; null when none.",
     },
+    feedbackCallbackUrl: {
+      ...nullableStr,
+      description:
+        "Where the delivered and opened signals of this service's plain notifications are POSTed by default; the callback token is never returned.",
+    },
   }),
   ServiceOncallGroup: object({ id: str, name: str, teamId: str, teamName: str }),
   ServiceReceived: object({
@@ -250,6 +255,34 @@ const schemas: Record<string, JsonSchema> = {
     },
     ["idempotent", "message"],
   ),
+  TeamNotificationCreated: object(
+    {
+      id: str,
+      team: object({ id: str, name: str }),
+      reached: { ...int, description: "Members whose inbox received it." },
+      accepted: { ...int, description: "Pushes Expo accepted for their devices." },
+      idempotent: bool,
+      message: str,
+    },
+    ["idempotent", "message"],
+  ),
+  NotificationDelivery: object({
+    delivery: object({
+      id: str,
+      state: {
+        enum: ["not_accepted", "accepted", "delivered", "opened"],
+        description:
+          "How far it got: Expo accepted the push, a device reported receiving it, or its recipient opened it in the app.",
+      },
+      acceptedAt: dateTime,
+      acceptedCount: int,
+      deliveredCount: int,
+      firstDeliveredAt: nullableDateTime,
+      lastDeliveredAt: nullableDateTime,
+      openedAt: nullableDateTime,
+      callback: { ...bool, description: "Whether a callback was configured for it." },
+    }),
+  }),
   AgentNotificationWithdrawn: object({
     ok: { const: true },
     notificationId: str,
@@ -907,9 +940,25 @@ export const agentOperations: Record<string, Partial<Record<AgentMethod, AgentOp
       params: [idempotencyHeader],
       request: agentNotificationCreateSchema,
       status: 201,
-      response: { oneOf: [ref("AgentNotificationCreated"), ref("OncallPageCreated")] },
+      response: {
+        oneOf: [
+          ref("AgentNotificationCreated"),
+          ref("OncallPageCreated"),
+          ref("TeamNotificationCreated"),
+        ],
+      },
       description:
-        "With `oncall` (which also needs `oncall:write`), the push pages that on-call group instead (the token owner must be on its team) and returns the page; the Idempotency-Key becomes the page's dedup key. `deviceIds` targets specific iPhones; omit it to reach every active iPhone.",
+        "With `oncall` (which also needs `oncall:write`), the push pages that on-call group instead (the token owner must be on its team) and returns the page; the Idempotency-Key becomes the page's dedup key. With `recipient` (which also needs `teams:write`), it goes to one member of a team, or every other member, as a plain notification in their own inbox named for you and the team; you and the member must both be current members, and it takes no prompt, page, callback, device, app or project. `callback` (HTTPS) receives `notification.delivered` and `notification.opened` POSTs with your token as the bearer; poll `GET /notifications/{id}/delivery` instead or as well. `deviceIds` targets specific iPhones; omit it to reach every active iPhone.",
+    },
+  },
+  "/notifications/{id}/delivery": {
+    get: {
+      summary: "How far a notification got: accepted, delivered or opened",
+      scopes: ["events:read"],
+      params: [idParam()],
+      response: ref("NotificationDelivery"),
+      description:
+        "For a notification you sent to your own devices: an `evt_…` from a webhook or an `anot_…` from `POST /notifications`. `delivered` needs a device receipt and `opened` needs the recipient to open it in the Pagewell app; tapping a notification that opens a link does not count. 404 for anything you did not send, including copies sent to teammates.",
     },
   },
   "/notifications/{id}/withdraw": {

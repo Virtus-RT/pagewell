@@ -163,8 +163,17 @@ export const MCP_TOOLS: McpToolSpec[] = [
     openWorld: true,
     idempotency: true,
     guidance:
-      "Use `project` to file it in an inbox project and `summary` for a short banner when `body` is long. Returns the notification ID for `notification_withdraw`. " +
+      "Use `project` to file it in an inbox project and `summary` for a short banner when `body` is long. Returns the notification ID for `notification_withdraw` and `notification_delivery`. `callback` ({ url, token }, HTTPS) makes Pagewell POST `notification.delivered` and `notification.opened` to you. `recipient` ({ teamId, userId? }, needs teams:write) sends it to one teammate or the whole team as a plain notification named for you and the team; it takes no prompt, page, callback, device, app or project, and the result says how many members were reached. " +
       URL_GUIDANCE,
+  },
+  {
+    name: "notification_delivery",
+    title: "Check how far a notification got",
+    operation: "GET /notifications/{id}/delivery",
+    kind: "read",
+    path: { id: id("Notification ID (anot_… from notify, or evt_… from a webhook).") },
+    guidance:
+      "Reports accepted (Expo took it), delivered (a device received it) and opened (read in the Pagewell app), with times. A notification you sent to teammates is not tracked.",
   },
   {
     name: "notification_withdraw",
