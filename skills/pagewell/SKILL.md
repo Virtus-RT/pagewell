@@ -97,7 +97,9 @@ scopes and take the API's JSON field names (`iconUrl`, `teamId`), not CLI flags:
 
 To connect it, the user adds that URL to their MCP client (for OpenCode: `opencode mcp add pagewell
 --global --url https://pagewell.xyz/mcp`) and approves it in the browser; never ask for a token.
-A `403` names a missing scope; the user reconnects to grant it. The same security boundaries
+By default the consent screen grants sending and reading only; `services:write`, `devices:write`,
+`apps:write`, `teams:write`, and `oncall:write` (delete, rotate, reconfigure, or silence) start
+unticked. A `403` names a missing scope; the user reconnects and ticks it. The same security boundaries
 apply: no tool answers prompts, approves app sign-in, accepts invites, or acknowledges pages, and
 webhook URLs and join links in tool results are secrets.
 

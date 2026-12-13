@@ -1,43 +1,42 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { env } from "../env";
+import { type RootKey, readableRootKeys, rootKeyRing } from "./root-keys";
 
-const ENCRYPTION_VERSION = "v1";
+/** `v1.<iv>.<tag>.<ciphertext>`: no key id, written before rotation existed. */
+const UNKEYED_VERSION = "v1";
+/** `v2.<keyId>.<iv>.<tag>.<ciphertext>`. */
+const KEYED_VERSION = "v2";
 
-type EncryptionPurpose =
+export type EncryptionPurpose =
   | "webhook-token"
   | "live-activity-token"
   | "callback-token"
   | "apple-refresh-token"
-  | "app-signing-key";
+  | "app-signing-key"
+  | "server-secret";
 
-function encryptionKey(purpose: EncryptionPurpose): Buffer {
+function encryptionKey(purpose: EncryptionPurpose, secret: string): Buffer {
   return createHash("sha256")
     .update(`pagewell:${purpose}:v1\0`, "utf8")
-    .update(env.BETTER_AUTH_SECRET, "utf8")
+    .update(secret, "utf8")
     .digest();
 }
 
-function encryptToken(token: string, purpose: EncryptionPurpose): string {
+function seal(token: string, purpose: EncryptionPurpose, key: RootKey): string[] {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", encryptionKey(purpose), iv);
+  const cipher = createCipheriv("aes-256-gcm", encryptionKey(purpose, key.secret), iv);
   const ciphertext = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
-  const tag = cipher.getAuthTag();
   return [
-    ENCRYPTION_VERSION,
     iv.toString("base64url"),
-    tag.toString("base64url"),
+    cipher.getAuthTag().toString("base64url"),
     ciphertext.toString("base64url"),
-  ].join(".");
+  ];
 }
 
-function decryptToken(value: string, purpose: EncryptionPurpose): string {
-  const [version, iv, tag, ciphertext, extra] = value.split(".");
-  if (version !== ENCRYPTION_VERSION || !iv || !tag || !ciphertext || extra) {
-    throw new Error("Invalid encrypted token");
-  }
+function open(parts: string[], purpose: EncryptionPurpose, key: RootKey): string {
+  const [iv = "", tag = "", ciphertext = ""] = parts;
   const decipher = createDecipheriv(
     "aes-256-gcm",
-    encryptionKey(purpose),
+    encryptionKey(purpose, key.secret),
     Buffer.from(iv, "base64url"),
   );
   decipher.setAuthTag(Buffer.from(tag, "base64url"));
@@ -45,6 +44,45 @@ function decryptToken(value: string, purpose: EncryptionPurpose): string {
     decipher.update(Buffer.from(ciphertext, "base64url")),
     decipher.final(),
   ]).toString("utf8");
+}
+
+function encryptToken(token: string, purpose: EncryptionPurpose): string {
+  const ring = rootKeyRing();
+  // With a single secret, keep the unkeyed format so an image from before key
+  // ids can still read what this one writes after a rollback.
+  if (ring.fallbacks.length === 0) {
+    return [UNKEYED_VERSION, ...seal(token, purpose, ring.current)].join(".");
+  }
+  return [KEYED_VERSION, ring.current.id, ...seal(token, purpose, ring.current)].join(".");
+}
+
+function decryptToken(value: string, purpose: EncryptionPurpose): string {
+  const parts = value.split(".");
+  if (parts[0] === KEYED_VERSION && parts.length === 5 && parts.every(Boolean)) {
+    const key = readableRootKeys().find((candidate) => candidate.id === parts[1]);
+    if (key) return open(parts.slice(2), purpose, key);
+  } else if (parts[0] === UNKEYED_VERSION && parts.length === 4 && parts.every(Boolean)) {
+    for (const key of readableRootKeys()) {
+      try {
+        return open(parts.slice(1), purpose, key);
+      } catch {
+        // Not this secret; GCM authentication rejects every other one.
+      }
+    }
+  }
+  throw new Error("Invalid encrypted token");
+}
+
+/**
+ * The value re-encrypted under the current root secret, or null when it
+ * already is (or no fallback is configured, so there is nothing to move off).
+ * Throws when no readable secret opens it.
+ */
+export function reencryptToken(value: string, purpose: EncryptionPurpose): string | null {
+  const ring = rootKeyRing();
+  if (ring.fallbacks.length === 0) return null;
+  if (value.startsWith(`${KEYED_VERSION}.${ring.current.id}.`)) return null;
+  return encryptToken(decryptToken(value, purpose), purpose);
 }
 
 /**
@@ -147,6 +185,15 @@ export function encryptAppSigningKey(privateJwk: string): string {
 
 export function decryptAppSigningKey(value: string): string {
   return decryptToken(value, "app-signing-key");
+}
+
+/** Encrypts a `server_secret` row: a key that must outlive any root secret. */
+export function encryptServerSecret(key: string): string {
+  return encryptToken(key, "server-secret");
+}
+
+export function decryptServerSecret(value: string): string {
+  return decryptToken(value, "server-secret");
 }
 
 export function hashAppleAuthorizationCode(code: string): string {

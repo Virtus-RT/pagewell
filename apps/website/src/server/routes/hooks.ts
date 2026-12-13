@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import {
   DEVICE_PLATFORMS,
   INBOUND_FORMATS,
@@ -40,6 +40,7 @@ import {
   sendPushMessages,
 } from "../lib/push";
 import { applyQuiet } from "../lib/quiet";
+import { matchesAnyRootSignature } from "../lib/root-keys";
 import { sendTeamNotification, teamRecipientConflict } from "../lib/team-notifications";
 import { encryptCallbackToken, hashWebhookToken } from "../lib/token";
 import { ingestRecognized, recordServiceAlert, resolveFromService } from "./hooks-inbound";
@@ -52,8 +53,8 @@ type EventRow = typeof event.$inferSelect;
  * so a response is attributed to the device whose push carried the token
  * rather than to whichever device id the caller names.
  */
-export function interactionDeviceResponseToken(interactionId: string, deviceId: string): string {
-  return createHmac("sha256", env.BETTER_AUTH_SECRET)
+function deviceResponseToken(secret: string, interactionId: string, deviceId: string): string {
+  return createHmac("sha256", secret)
     .update("pagewell:interaction-device-response:v1\0", "utf8")
     .update(interactionId, "utf8")
     .update("\0", "utf8")
@@ -61,14 +62,18 @@ export function interactionDeviceResponseToken(interactionId: string, deviceId: 
     .digest("base64url");
 }
 
+export function interactionDeviceResponseToken(interactionId: string, deviceId: string): string {
+  return deviceResponseToken(env.BETTER_AUTH_SECRET, interactionId, deviceId);
+}
+
 export function verifyInteractionDeviceResponseToken(
   supplied: string,
   interactionId: string,
   deviceId: string,
 ): boolean {
-  const expected = Buffer.from(interactionDeviceResponseToken(interactionId, deviceId), "utf8");
-  const suppliedBytes = Buffer.from(supplied, "utf8");
-  return suppliedBytes.length === expected.length && timingSafeEqual(suppliedBytes, expected);
+  return matchesAnyRootSignature(supplied, (secret) =>
+    deviceResponseToken(secret, interactionId, deviceId),
+  );
 }
 
 function hashRequest(payload: unknown): string {

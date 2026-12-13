@@ -17,6 +17,7 @@ import {
   signInForOAuth,
   submitOAuthConsent,
 } from "../lib/oauth-api";
+import { type ConsentRequest, parseConsentRequest } from "../lib/oauth-consent-request";
 
 /** Actions an MCP client can never take, whatever it is granted. */
 const HUMAN_ONLY = [
@@ -27,38 +28,9 @@ const HUMAN_ONLY = [
   "create API tokens",
 ];
 
-interface ConsentRequest {
-  oauthQuery: string;
-  clientId: string;
-  apiScopes: ApiTokenScope[];
-  offlineAccess: boolean;
-  redirectHost: string | null;
-  expired: boolean;
-}
-
 function readRequest(): ConsentRequest | null {
   const oauthQuery = signedOAuthQuery();
-  if (!oauthQuery) return null;
-  const params = new URLSearchParams(oauthQuery);
-  const clientId = params.get("client_id");
-  if (!clientId) return null;
-  const requested = new Set((params.get("scope") ?? "").split(" ").filter(Boolean));
-  let redirectHost: string | null = null;
-  try {
-    const redirect = new URL(params.get("redirect_uri") ?? "");
-    redirectHost = redirect.host || redirect.protocol.replace(/:$/, "");
-  } catch {
-    redirectHost = null;
-  }
-  const exp = Number(params.get("exp"));
-  return {
-    oauthQuery,
-    clientId,
-    apiScopes: API_TOKEN_SCOPES.filter((scope) => requested.has(scope)),
-    offlineAccess: requested.has(OAUTH_OFFLINE_ACCESS_SCOPE),
-    redirectHost,
-    expired: Number.isFinite(exp) && exp > 0 && exp * 1000 < Date.now(),
-  };
+  return oauthQuery ? parseConsentRequest(oauthQuery) : null;
 }
 
 /**
@@ -71,7 +43,7 @@ export function OAuthConsent() {
   const { data: session, isPending } = oauthAuthClient.useSession();
   const [client, setClient] = useState<OAuthClientInfo | null>(null);
   const [selected, setSelected] = useState<Set<ApiTokenScope>>(
-    () => new Set(request?.apiScopes ?? []),
+    () => new Set(request?.ticked ?? []),
   );
   const [offlineAccess, setOfflineAccess] = useState(request?.offlineAccess ?? false);
   const [busy, setBusy] = useState<"approve" | "deny" | null>(null);
@@ -199,6 +171,13 @@ export function OAuthConsent() {
                       ) : null}
                     </ul>
                   </fieldset>
+
+                  {request.ticked.length < request.apiScopes.length ? (
+                    <p className="mt-4 text-[13px] leading-5 text-ink-faint">
+                      Permissions that delete, rotate, reconfigure, or silence start unticked. Tick
+                      one only if you want this client to do that.
+                    </p>
+                  ) : null}
 
                   <p className="mt-4 text-[13px] leading-5 text-ink-faint">
                     It can never {HUMAN_ONLY.join(", ")}: those stay with you. Disconnect it any

@@ -33,6 +33,7 @@ import { startFeedbackCallbackWorker } from "./lib/notification-feedback";
 import { startOncallEscalationWorker } from "./lib/oncall";
 import { startQuietWorker } from "./lib/quiet";
 import { ensureReviewAccount } from "./lib/review-account";
+import { runRootKeyMaintenance } from "./lib/root-key-rotation";
 import { monitorWorker, startDbHeartbeat } from "./lib/worker-health";
 
 const CLOSED_INVITE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -84,6 +85,9 @@ function sweepExpiredRows(): void {
 
 assertRuntimeEnv();
 runMigrations();
+void runRootKeyMaintenance().catch((error) => {
+  console.error("[keys] Root key maintenance failed", error);
+});
 if (env.REVIEW_ACCOUNT_EMAIL && env.REVIEW_ACCOUNT_PASSWORD) {
   void ensureReviewAccount(env.REVIEW_ACCOUNT_EMAIL, env.REVIEW_ACCOUNT_PASSWORD).catch((error) => {
     console.error("[auth] Failed to provision review account", error);

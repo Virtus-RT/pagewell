@@ -60,7 +60,7 @@ Required, or the deploy fails:
 | Name | Value |
 | --- | --- |
 | `APP_URL` | `https://pagewell.xyz` |
-| `BETTER_AUTH_SECRET` | the existing production secret (sessions break if it changes) |
+| `BETTER_AUTH_SECRET` | the current root secret; change it only with [Rotate the root secret](#rotate-the-root-secret) |
 | `CLOUDFLARE_TUNNEL_TOKEN` | the tunnel's connector token |
 
 Required for correct production behaviour:
@@ -75,7 +75,8 @@ Optional, as in the root `compose.yaml`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECR
 `APPLE_SIGN_IN_SERVICE_ID`, `APPLE_SIGN_IN_BUNDLE_ID`, `APPLE_SIGN_IN_KEY_ID`,
 `APPLE_SIGN_IN_PRIVATE_KEY`, `EXPO_ACCESS_TOKEN`, `APNS_KEY_ID`, `APPLE_TEAM_ID`,
 `APNS_PRIVATE_KEY`, `APNS_BUNDLE_ID`, `SERVICE_RATE_LIMIT_PER_MINUTE`,
-`ACCOUNT_RATE_LIMIT_PER_MINUTE`. Unset
+`ACCOUNT_RATE_LIMIT_PER_MINUTE`, `BETTER_AUTH_SECRET_FALLBACKS` and
+`APP_PASS_KEY_ROTATE_BEFORE` (both below). Unset
 ones take the app defaults. `NODE_ENV`, `PORT` and `DATABASE_URL` are set by
 `host/compose.yaml`; `put-env.sh` skips them.
 
@@ -370,6 +371,71 @@ it. To move CI to Jog later: allow public repositories in the org runner group
   in `host/bootstrap.sh`, and the image tag and its linux/arm64 digest in
   `host/compose.yaml` (`docker buildx imagetools inspect <image:tag>`); then
   `cdk deploy`, `PagewellUpdateHost`, deploy.
+
+## Rotate the root secret
+
+`BETTER_AUTH_SECRET` signs sessions and Lock Screen, Live Activity and unsubscribe
+tokens, derives every key Pagewell encrypts stored secrets with (webhook tokens,
+Live Activity and callback tokens, Apple refresh tokens, the pass signing key),
+and is the key Better Auth encrypts Google and Apple account tokens and
+confidential OAuth client secrets with. `BETTER_AUTH_SECRET_FALLBACKS` lists
+earlier secrets (comma separated) that still decrypt and verify but never write.
+Both live with the other app parameters under `/pagewell/prod` (see
+[Configuration](#configuration)).
+
+What a rotation does:
+
+- **Everyone is signed out.** Better Auth signs session cookies with the current
+  secret only and has no fallback, so every web dashboard, iOS and Android
+  session ends and people sign in again. Sign-ins and OAuth consent pages open at
+  that moment (signed for up to 10 minutes) must be restarted.
+- **Agents keep working.** API tokens, MCP OAuth access and refresh tokens and
+  webhook URLs are stored as hashes that no secret touches.
+- **Nothing stored is lost.** Values written under a fallback still decrypt, and
+  tokens signed with one still verify. On every start with a fallback set, the
+  app rewrites each stored ciphertext under the current secret, row by row and
+  only if the row still holds what it read, so an interrupted run just continues
+  on the next start. Until that run reaches them, Better Auth cannot
+  read the account tokens and client secrets it encrypted, so a confidential
+  OAuth client may fail to authenticate once.
+- **Web apps see no change.** The pass subject key is recorded on the first start
+  of a version with rotation support and re-encrypted like the rest, so every
+  pairwise `sub` stays the same; the pass signing key is re-encrypted, not replaced.
+
+Steps:
+
+1. Check that the running version has started once with no fallback set. Its log
+   has `[keys] Recorded the Pagewell pass subject key` from that start. Without
+   it, passes fail closed after the rotation instead of changing every `sub`.
+2. In a shell with `umask 077`, write an env file whose `BETTER_AUTH_SECRET` is a
+   new value from `openssl rand -base64 32` and whose
+   `BETTER_AUTH_SECRET_FALLBACKS` is the current secret (plus any fallback still
+   needed). Never print either value.
+3. Upload it with `infra/scripts/put-env.sh <file>` and delete the file.
+4. Run the **Production Update** workflow.
+5. Read the app log for
+   `[keys] Re-encrypted <n> values under the current root secret; 0 unreadable`.
+   An unreadable entry names a value no configured secret wrote; it stays as it
+   is and fails closed.
+6. Keep the fallback for at least 30 days, so one-click unsubscribe links in
+   emails already sent keep working.
+7. Remove it with `aws ssm delete-parameter --name /pagewell/prod/BETTER_AUTH_SECRET_FALLBACKS`
+   and run the **Production Update** workflow. Anything signed or encrypted only
+   under the old secret now fails closed.
+
+To undo before step 7, swap the two values and deploy again; nothing is lost in
+either direction.
+
+### Rotate the Pagewell pass signing key
+
+1. Upload `APP_PASS_KEY_ROTATE_BEFORE` set to the current time as an ISO timestamp
+   with an offset (for example `2026-12-13T10:00:00Z`) with `put-env.sh`.
+2. Run the **Production Update** workflow. On start, a signing key created
+   before that time is retired (`retired_at`) and a new one becomes current; the
+   log says `[keys] Rotated the Pagewell pass signing key`.
+3. The retired key stays in the JWKS for the pass lifetime (two minutes), so
+   passes it signed verify until they expire. The parameter can stay: later
+   starts find a newer key and do nothing.
 
 ## Checks
 

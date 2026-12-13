@@ -1,5 +1,6 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { env } from "../env";
+import { matchesAnyRootSignature } from "./root-keys";
 
 interface CredentialInput {
   interactionId: string;
@@ -9,8 +10,8 @@ interface CredentialInput {
   expiresAt: Date;
 }
 
-function interactionCredential(input: CredentialInput): string {
-  return createHmac("sha256", env.BETTER_AUTH_SECRET)
+function interactionCredential(secret: string, input: CredentialInput): string {
+  return createHmac("sha256", secret)
     .update("pagewell:live-activity-interaction:v1\0", "utf8")
     .update(input.interactionId, "utf8")
     .update("\0", "utf8")
@@ -25,17 +26,12 @@ function interactionCredential(input: CredentialInput): string {
 }
 
 export function createLiveActivityInteractionCredential(input: CredentialInput): string {
-  return interactionCredential(input);
+  return interactionCredential(env.BETTER_AUTH_SECRET, input);
 }
 
 export function verifyLiveActivityInteractionCredential(
   supplied: string,
   input: CredentialInput,
 ): boolean {
-  const expected = interactionCredential(input);
-  const suppliedBytes = Buffer.from(supplied, "utf8");
-  const expectedBytes = Buffer.from(expected, "utf8");
-  return (
-    suppliedBytes.length === expectedBytes.length && timingSafeEqual(suppliedBytes, expectedBytes)
-  );
+  return matchesAnyRootSignature(supplied, (secret) => interactionCredential(secret, input));
 }

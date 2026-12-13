@@ -336,8 +336,28 @@ OAuth scopes are the [agent API](#agent-api) scopes one to one (`notifications:s
 `interactions:create`, `interactions:read`, `activities:read`/`write`, `services:read`/`write`,
 `devices:read`/`write`, `events:read`, `apps:read`/`write`, `inbox:read`/`write`,
 `billing:read`, `tokens:manage`, `teams:read`/`write`, `oncall:read`/`write`,
-`quiet:read`/`write`) plus
-`offline_access`. A client that requests no scope gets everything except `tokens:manage`.
+`quiet:read`/`write`) plus `offline_access`.
+
+A client that requests no scope, or the scope `/mcp` advertises, is offered every scope except
+`tokens:manage`. The consent screen starts sending and reading ticked and the permissions that
+delete, rotate, reconfigure, or silence unticked. A client that names its scopes sees them all
+ticked. Consents and tokens granted before this default keep their scopes, and a reconnect keeps
+any opt-in permission the person already granted that client ticked.
+
+| Scope | On the consent screen | Why |
+| --- | --- | --- |
+| `notifications:send`, `interactions:create`, `activities:write` | Ticked | Sending: notifications, prompts, asks, alarms, Live Activities |
+| `interactions:read`, `activities:read`, `services:read`, `devices:read`, `events:read`, `apps:read`, `inbox:read`, `billing:read`, `teams:read`, `oncall:read`, `quiet:read` | Ticked | Reading |
+| `inbox:write` | Ticked | Marks items read or unread; deletes nothing |
+| `services:write` | Unticked | Edits, rotates, and deletes webhook services |
+| `devices:write` | Unticked | Removes devices, which stops their pushes |
+| `apps:write` | Unticked | Edits, shares, and removes web apps; revokes their sign-in |
+| `teams:write` | Unticked | Notifies teammates, removes members, changes roles, deletes teams |
+| `oncall:write` | Unticked | Edits schedules and overrides, resolves pages, changes on-call settings |
+| `quiet:write` | Unticked | Mutes, snoozes, and batches the person's own notifications |
+| `tokens:manage` | Not offered | Only when the client requests it by name |
+
+An `Insufficient scope` error names the missing permission. Reconnect and tick it.
 
 There is one tool per agent API operation, from `notify` and `activities_*` to services, the
 inbox, web apps, teams, on-call, and pages, plus `ask`, which sends a prompt and waits up to ten

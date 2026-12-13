@@ -78,6 +78,12 @@ CREATE TABLE `quiet_preference` (
 	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
+CREATE TABLE `server_secret` (
+	`name` text PRIMARY KEY NOT NULL,
+	`ciphertext` text NOT NULL,
+	`created_at` integer NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE `team_notification` (
 	`id` text PRIMARY KEY NOT NULL,
 	`team_id` text NOT NULL,

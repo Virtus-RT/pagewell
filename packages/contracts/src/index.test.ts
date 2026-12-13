@@ -21,6 +21,8 @@ import {
   NOTIFICATION_BODY_MAX_CHARS,
   normalizeProjectName,
   OAUTH_DEFAULT_SCOPES,
+  OAUTH_OFFERED_SCOPES,
+  OAUTH_OPT_IN_SCOPES,
   OAUTH_SCOPES,
   pushDataSchema,
   sanitizeDisplayText,
@@ -1138,10 +1140,33 @@ describe("OAuth scopes", () => {
     expect(Object.keys(API_TOKEN_SCOPE_DESCRIPTIONS).sort()).toEqual([...API_TOKEN_SCOPES].sort());
   });
 
-  it("default to everything except tokens:manage", () => {
-    expect(OAUTH_DEFAULT_SCOPES).not.toContain("tokens:manage");
-    expect(OAUTH_DEFAULT_SCOPES).toContain("offline_access");
-    expect(OAUTH_DEFAULT_SCOPES).toHaveLength(OAUTH_SCOPES.length - 1);
+  it("default to sending and reading, with destructive scopes opt-in", () => {
+    expect([...OAUTH_DEFAULT_SCOPES].sort()).toEqual(
+      [
+        "notifications:send",
+        "interactions:create",
+        "interactions:read",
+        "activities:read",
+        "activities:write",
+        "services:read",
+        "devices:read",
+        "events:read",
+        "apps:read",
+        "inbox:read",
+        "inbox:write",
+        "billing:read",
+        "teams:read",
+        "oncall:read",
+        "offline_access",
+      ].sort(),
+    );
+  });
+
+  it("offer every scope except tokens:manage on a default request", () => {
+    expect([...OAUTH_OFFERED_SCOPES].sort()).toEqual(
+      OAUTH_SCOPES.filter((scope) => scope !== "tokens:manage").sort(),
+    );
+    expect(OAUTH_OPT_IN_SCOPES.every((scope) => OAUTH_OFFERED_SCOPES.includes(scope))).toBe(true);
   });
 });
 

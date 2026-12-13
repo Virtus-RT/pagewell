@@ -804,6 +804,13 @@ export const appSigningKey = sqliteTable("app_signing_key", {
   retiredAt: integer("retired_at", { mode: "timestamp_ms" }),
 });
 
+/** Server keys that must outlive a root secret rotation, encrypted under the root key ring. */
+export const serverSecret = sqliteTable("server_secret", {
+  name: text("name").primaryKey(),
+  ciphertext: text("ciphertext").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});
+
 export const deviceAuthorizationRequest = sqliteTable(
   "device_authorization_request",
   {

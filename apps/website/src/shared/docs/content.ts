@@ -2596,7 +2596,69 @@ pagewell tokens list   # needs --scope tokens:manage at login`,
           },
           {
             kind: "p",
-            text: "OAuth scopes are the agent API scopes one to one, plus `offline_access` for Stay connected. A client that asks for no scope requests everything except `tokens:manage`. PKCE (S256) is required, and tokens are only valid for the `/mcp` resource.",
+            text: "OAuth scopes are the agent API scopes one to one, plus `offline_access` for Stay connected. A client that asks for no scope, or for the scope `/mcp` advertises, is offered everything except `tokens:manage`: sending and reading start ticked, and permissions that delete, rotate, reconfigure, or silence start unticked. A client that names its scopes sees them all ticked. Consents and tokens granted earlier keep their scopes. PKCE (S256) is required, and tokens are only valid for the `/mcp` resource.",
+          },
+          {
+            kind: "table",
+            variant: "field",
+            caption: "Consent screen defaults",
+            rows: [
+              {
+                name: "`notifications:send`, `interactions:create`, `activities:write`",
+                type: "Ticked",
+                detail: "Send notifications, prompts, asks, alarms, and Live Activities.",
+              },
+              {
+                name: "`interactions:read`, `activities:read`, `services:read`, `devices:read`, `events:read`, `apps:read`, `inbox:read`, `billing:read`, `teams:read`, `oncall:read`, `quiet:read`",
+                type: "Ticked",
+                detail:
+                  "Read answers, services, devices, history, apps, inbox, limits, teams, on-call, and quiet settings.",
+              },
+              {
+                name: "`inbox:write`",
+                type: "Ticked",
+                detail: "Mark inbox items read or unread. Nothing is deleted.",
+              },
+              {
+                name: "`services:write`",
+                type: "Unticked",
+                detail: "Edit, rotate, and delete webhook services.",
+              },
+              {
+                name: "`devices:write`",
+                type: "Unticked",
+                detail: "Remove devices, which stops their pushes.",
+              },
+              {
+                name: "`apps:write`",
+                type: "Unticked",
+                detail: "Edit, share, and remove web apps, and revoke their sign-in.",
+              },
+              {
+                name: "`teams:write`",
+                type: "Unticked",
+                detail: "Notify teammates, remove members, change roles, and delete teams.",
+              },
+              {
+                name: "`oncall:write`",
+                type: "Unticked",
+                detail: "Edit schedules and overrides, resolve pages, and change on-call settings.",
+              },
+              {
+                name: "`quiet:write`",
+                type: "Unticked",
+                detail: "Mute, snooze, and batch the person's own notifications.",
+              },
+              {
+                name: "`tokens:manage`",
+                type: "Not offered",
+                detail: "Only when the client asks for it by name.",
+              },
+            ],
+          },
+          {
+            kind: "note",
+            text: "An `Insufficient scope` error names the missing permission. Reconnect Pagewell's MCP server and tick it on the consent screen.",
           },
           {
             kind: "p",
