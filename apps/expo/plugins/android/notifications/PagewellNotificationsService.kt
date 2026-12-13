@@ -8,6 +8,7 @@ import expo.modules.notifications.notifications.model.Notification
 import expo.modules.notifications.notifications.model.NotificationBehaviorRecord
 import expo.modules.notifications.service.NotificationsService
 import expo.modules.notifications.service.delegates.ExpoPresentationDelegate
+import expo.modules.notifications.service.interfaces.HandlingDelegate
 import expo.modules.notifications.service.interfaces.PresentationDelegate
 import org.json.JSONObject
 import xyz.pagewell.liveupdates.PagewellLiveUpdates
@@ -18,11 +19,15 @@ import xyz.pagewell.liveupdates.PagewellLiveUpdates
  * Expo finds its receiver by intent action, so the manifest swaps the stock
  * `NotificationsService` for this subclass (see with-android-notifications)
  * and every presented notification, remote or local, goes through
- * PagewellPresentationDelegate. Everything else is inherited.
+ * PagewellPresentationDelegate, and every action response through
+ * PagewellHandlingDelegate. Everything else is inherited.
  */
 class PagewellNotificationsService : NotificationsService() {
   override fun getPresentationDelegate(context: Context): PresentationDelegate =
     PagewellPresentationDelegate(context)
+
+  override fun getHandlingDelegate(context: Context): HandlingDelegate =
+    PagewellHandlingDelegate(context)
 }
 
 /**

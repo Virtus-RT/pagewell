@@ -483,6 +483,10 @@ export const DOC_CONTENT: DocSection[] = [
             text: "Any notification can carry a fixed response type. Supported types are `approval` (Approve or Deny), `yes_no` (Yes or No), and `text` (a short free-form reply).",
           },
           {
+            kind: "note",
+            text: "Answering from the Lock Screen needs Face ID or your passcode and opens the app to send the answer. If it can't be sent (no connection, for example), Pagewell keeps it, retries when the app is next open, and tells you with a notification. A prompt sent with a body, files, or links has no Lock Screen buttons and opens in the app.",
+          },
+          {
             kind: "code",
             language: "json",
             code: `{
@@ -1748,6 +1752,10 @@ pagewell services update svc_... --oncall ocg_...`,
           },
           {
             kind: "note",
+            text: "Acknowledge from the Lock Screen needs Face ID or your passcode. Escalate always opens the app, where you confirm it, because it changes who gets woken up.",
+          },
+          {
+            kind: "note",
             text: "Acknowledging and escalating are human-only. An acknowledgement tells the team a person is on it, so agents can raise, read, and resolve pages but have no route to acknowledge or escalate them.",
           },
           {
@@ -1905,6 +1913,10 @@ pagewell services update svc_... --oncall ocg_...`,
           {
             kind: "note",
             text: "Agents can only edit or cancel future `scheduled` or `snoozed` alarms. Once an alarm is `ringing`, `DELETE /api/agent/alarms/:id` returns `409`: only you can dismiss or snooze a ringing alarm from the Lock Screen, iPhone app, or dashboard.",
+          },
+          {
+            kind: "note",
+            text: "Dismiss and Snooze on the Lock Screen need Face ID or your passcode. If one can't be sent, Pagewell keeps it for up to 30 minutes, retries when the app is open, and tells you with a notification. On Android the full-screen alarm also has Snooze 5 and 15 minute buttons.",
           },
         ],
       },
