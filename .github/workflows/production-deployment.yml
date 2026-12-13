@@ -80,9 +80,13 @@ jobs:
           EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: "1"
         run: npx expo-doctor@1.20.1
 
+      # EAS tries to switch Push Notifications off on the widgets App ID and Apple
+      # rejects the request. The App IDs already carry the capabilities the app uses.
       - name: Build and submit to App Store Connect
         if: inputs.platform == 'all' || inputs.platform == 'ios' || inputs.platform == ''
         working-directory: apps/expo
+        env:
+          EXPO_NO_CAPABILITY_SYNC: "1"
         run: >-
           eas build
           --platform ios
