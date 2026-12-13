@@ -254,9 +254,12 @@ describe("decideQuiet: never quiets what a person or agent is waiting on", () =>
     digests: [{ serviceId: "svc_1", intervalMinutes: 60, windowEndsAt: NOW + HOUR }],
   });
 
-  it.each(["page", "alarm", "prompt"] as QuietKind[])("delivers a %s under every control", (kind) => {
-    expect(decideQuiet(everything, { ...ordinary, kind }, NOW)).toEqual({ action: "deliver" });
-  });
+  it.each(["page", "alarm", "prompt"] as QuietKind[])(
+    "delivers a %s under every control",
+    (kind) => {
+      expect(decideQuiet(everything, { ...ordinary, kind }, NOW)).toEqual({ action: "deliver" });
+    },
+  );
 
   it("never holds a summary, and does not let a mute or snooze affect it", () => {
     expect(decideQuiet(everything, { ...ordinary, kind: "summary" }, NOW)).toEqual({
