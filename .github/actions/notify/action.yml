@@ -15,7 +15,7 @@ inputs:
     required: false
     default: "https://pagewell.xyz"
   webhook-url:
-    description: Pagewell service webhook URL (required for mode=notify unless agent-token is set)
+    description: Pagewell service webhook URL (required for mode=notify)
     required: false
     default: ""
   agent-token:
@@ -27,7 +27,7 @@ inputs:
     required: false
     default: ""
   body:
-    description: Notification body, activity subtitle/status, or ask context
+    description: Notification body, activity detail, or ask prompt
     required: false
     default: ""
   summary:
@@ -47,15 +47,51 @@ inputs:
     required: false
     default: "markdown"
   activity-id:
-    description: Activity ID (required for activity-update and activity-end)
+    description: Activity ID or key (for activity-update and activity-end)
     required: false
     default: ""
+  key:
+    description: Stable Live Activity key (e.g. release-train) for idempotent updates/replace
+    required: false
+    default: ""
+  replace:
+    description: Replace any existing active Live Activity with the same key (default true)
+    required: false
+    default: "true"
+  style:
+    description: "Live Activity style: standard | ring | hero | terminal | steps | approval | shell | verdict | signal"
+    required: false
+    default: "steps"
+  symbol:
+    description: "Live Activity symbol: terminal | code | build | success | warning"
+    required: false
+    default: ""
+  accent-color:
+    description: Hex accent color for Live Activity (default #EB5E42)
+    required: false
+    default: "#EB5E42"
   progress:
     description: Optional progress fraction 0..1 for Live Activities
     required: false
     default: ""
   status:
-    description: Optional short status label for Live Activities (e.g. building, migrating, live, failed)
+    description: Short status label for Live Activities (e.g. Building, Staging, Complete)
+    required: false
+    default: ""
+  oncall:
+    description: Optional on-call group ID (ocg_...) to page on mode=notify
+    required: false
+    default: ""
+  urgency:
+    description: "Optional page urgency when oncall is set: high | low"
+    required: false
+    default: ""
+  dedup-key:
+    description: Optional dedup key for on-call paging
+    required: false
+    default: ""
+  idempotency-key:
+    description: Optional Idempotency-Key header for safe retries
     required: false
     default: ""
   options:
@@ -99,8 +135,17 @@ runs:
         PW_URL: ${{ inputs.url }}
         PW_BODY_FORMAT: ${{ inputs.body-format }}
         PW_ACTIVITY_ID: ${{ inputs.activity-id }}
+        PW_KEY: ${{ inputs.key }}
+        PW_REPLACE: ${{ inputs.replace }}
+        PW_STYLE: ${{ inputs.style }}
+        PW_SYMBOL: ${{ inputs.symbol }}
+        PW_ACCENT_COLOR: ${{ inputs.accent-color }}
         PW_PROGRESS: ${{ inputs.progress }}
         PW_STATUS: ${{ inputs.status }}
+        PW_ONCALL: ${{ inputs.oncall }}
+        PW_URGENCY: ${{ inputs.urgency }}
+        PW_DEDUP_KEY: ${{ inputs.dedup-key }}
+        PW_IDEMPOTENCY_KEY: ${{ inputs.idempotency-key }}
         PW_OPTIONS: ${{ inputs.options }}
         PW_TIMEOUT_SECONDS: ${{ inputs.timeout-seconds }}
       run: node "${{ github.action_path }}/notify.mjs"

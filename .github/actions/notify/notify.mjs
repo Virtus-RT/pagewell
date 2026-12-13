@@ -24,6 +24,7 @@ const summary = (process.env.PW_SUMMARY || "").trim();
 const project = (process.env.PW_PROJECT || repoName || "github").trim();
 const url = (process.env.PW_URL || defaultRunUrl).trim();
 const bodyFormat = (process.env.PW_BODY_FORMAT || "markdown").trim();
+const idempotencyKey = (process.env.PW_IDEMPOTENCY_KEY || "").trim();
 
 function writeOutput(key, value) {
   const outFile = process.env.GITHUB_OUTPUT;
@@ -32,16 +33,23 @@ function writeOutput(key, value) {
   appendFileSync(outFile, `${key}=${str}\n`, "utf8");
 }
 
-async function apiRequest(method, path, payload) {
+async function apiRequest(method, path, payload, extraHeaders = {}) {
   if (!agentToken) {
     throw new Error(`mode=${mode} requires agent-token (PAGEWELL_AGENT_TOKEN).`);
   }
+  const headers = {
+    Authorization: `Bearer ${agentToken}`,
+    ...extraHeaders,
+  };
+  if (payload !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+  if (idempotencyKey && method === "POST") {
+    headers["Idempotency-Key"] = idempotencyKey;
+  }
   const res = await fetch(`${apiUrl}${path}`, {
     method,
-    headers: {
-      Authorization: `Bearer ${agentToken}`,
-      "Content-Type": "application/json",
-    },
+    headers,
     body: payload !== undefined ? JSON.stringify(payload) : undefined,
   });
   const text = await res.text();
@@ -64,6 +72,9 @@ async function runNotify() {
     console.log("[pagewell] No webhook-url configured; skipping notification.");
     return;
   }
+  const oncall = (process.env.PW_ONCALL || "").trim();
+  const urgency = (process.env.PW_URGENCY || "").trim();
+  const dedupKey = (process.env.PW_DEDUP_KEY || "").trim();
   const payload = {
     title,
     body: body || `${process.env.GITHUB_WORKFLOW || "Workflow"} finished on ${repo || "repo"}.`,
@@ -71,10 +82,15 @@ async function runNotify() {
     bodyFormat,
     ...(summary ? { summary } : {}),
     ...(url ? { url } : {}),
+    ...(oncall ? { oncall } : {}),
+    ...(urgency ? { urgency } : {}),
+    ...(dedupKey ? { dedupKey } : {}),
   };
+  const headers = { "Content-Type": "application/json" };
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   const res = await fetch(webhookUrl, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({}));
@@ -94,14 +110,27 @@ function parseProgress() {
 }
 
 async function runActivityStart() {
+  if (!agentToken) {
+    console.log("[pagewell] No agent-token configured; skipping activity-start.");
+    return;
+  }
   const progress = parseProgress();
-  const status = (process.env.PW_STATUS || "running").trim();
+  const status = (process.env.PW_STATUS || "Running").trim().slice(0, 60);
+  const style = (process.env.PW_STYLE || "steps").trim();
+  const symbol = (process.env.PW_SYMBOL || "build").trim();
+  const accentColor = (process.env.PW_ACCENT_COLOR || "#EB5E42").trim();
+  const key = (process.env.PW_KEY || "").trim();
+  const replace = (process.env.PW_REPLACE || "true").trim().toLowerCase() !== "false";
+
   const data = await apiRequest("POST", "/api/agent/activities", {
-    title,
-    subtitle: body || `${repoName || "CI"} · ${status}`,
-    state: status,
+    title: title.slice(0, 80),
+    status,
+    ...(body ? { detail: body.slice(0, 240) } : {}),
     ...(progress !== undefined ? { progress } : {}),
-    ...(url ? { url } : {}),
+    ...(style ? { style } : {}),
+    ...(symbol ? { symbol } : {}),
+    ...(accentColor ? { accentColor } : {}),
+    ...(key ? { key: key.slice(0, 100), replace } : {}),
   });
   const id = data.id ?? data.activity?.id ?? "";
   writeOutput("activity-id", id);
@@ -109,30 +138,44 @@ async function runActivityStart() {
 }
 
 async function runActivityUpdate() {
-  const id = (process.env.PW_ACTIVITY_ID || "").trim();
-  if (!id) throw new Error("activity-update requires activity-id.");
+  if (!agentToken) {
+    console.log("[pagewell] No agent-token configured; skipping activity-update.");
+    return;
+  }
+  const id = (process.env.PW_ACTIVITY_ID || process.env.PW_KEY || "").trim();
+  if (!id) throw new Error("activity-update requires activity-id or key.");
   const progress = parseProgress();
-  const status = (process.env.PW_STATUS || "running").trim();
+  const status = (process.env.PW_STATUS || "Running").trim().slice(0, 60);
+  const symbol = (process.env.PW_SYMBOL || "").trim();
   await apiRequest("PATCH", `/api/agent/activities/${encodeURIComponent(id)}`, {
-    title,
-    subtitle: body || status,
-    state: status,
+    status,
+    ...(body ? { detail: body.slice(0, 240) } : {}),
     ...(progress !== undefined ? { progress } : {}),
+    ...(symbol ? { symbol } : {}),
   });
   writeOutput("activity-id", id);
-  console.log(`[pagewell] Updated Live Activity (id=${id}, state=${status}).`);
+  console.log(`[pagewell] Updated Live Activity (id=${id}, status=${status}).`);
 }
 
 async function runActivityEnd() {
-  const id = (process.env.PW_ACTIVITY_ID || "").trim();
-  if (!id) throw new Error("activity-end requires activity-id.");
-  const status = (process.env.PW_STATUS || "done").trim();
-  await apiRequest("DELETE", `/api/agent/activities/${encodeURIComponent(id)}`, {
-    subtitle: body || status,
-    state: status,
+  if (!agentToken) {
+    console.log("[pagewell] No agent-token configured; skipping activity-end.");
+    return;
+  }
+  const id = (process.env.PW_ACTIVITY_ID || process.env.PW_KEY || "").trim();
+  if (!id) throw new Error("activity-end requires activity-id or key.");
+  const status = (process.env.PW_STATUS || "Complete").trim().slice(0, 60);
+  const progress = parseProgress();
+  const symbol = (process.env.PW_SYMBOL || "success").trim();
+  await apiRequest("POST", `/api/agent/activities/${encodeURIComponent(id)}/end`, {
+    status,
+    ...(body ? { detail: body.slice(0, 240) } : {}),
+    ...(progress !== undefined ? { progress } : {}),
+    ...(symbol ? { symbol } : {}),
+    dismissAfterSeconds: 300,
   });
   writeOutput("activity-id", id);
-  console.log(`[pagewell] Ended Live Activity (id=${id}, state=${status}).`);
+  console.log(`[pagewell] Ended Live Activity (id=${id}, status=${status}).`);
 }
 
 async function runAsk() {
@@ -141,12 +184,19 @@ async function runAsk() {
     .map((s) => s.trim())
     .filter(Boolean);
   const timeoutSec = Math.max(30, Number(process.env.PW_TIMEOUT_SECONDS || "600") || 600);
+  const prompt = (body || `Approval requested by ${process.env.GITHUB_WORKFLOW || "GitHub Actions"}.`).slice(
+    0,
+    500,
+  );
   const created = await apiRequest("POST", "/api/agent/asks", {
-    question: title,
-    context: body || undefined,
+    title: title.slice(0, 80),
+    prompt,
+    kind: options.length === 2 ? "choice" : "choice",
     project,
-    options: options.map((label) => ({ label })),
-    ...(url ? { url } : {}),
+    priority: "now",
+    options: options.map((label, i) => ({ label: label.slice(0, 80), ...(i === 0 ? { recommended: true } : {}) })),
+    ...(url ? { links: [{ title: "GitHub Actions Run", url }] } : {}),
+    expiresInSeconds: Math.min(604800, Math.max(120, timeoutSec + 60)),
   });
   const askId = created.id ?? created.ask?.id;
   if (!askId) throw new Error(`Unexpected ask response: ${JSON.stringify(created)}`);
@@ -154,27 +204,36 @@ async function runAsk() {
 
   const deadline = Date.now() + timeoutSec * 1000;
   while (Date.now() < deadline) {
-    const current = await apiRequest("GET", `/api/agent/asks/${encodeURIComponent(askId)}`);
-    const ask = current.ask ?? current;
+    const remainingSec = Math.max(1, Math.min(300, Math.ceil((deadline - Date.now()) / 1000)));
+    const waited = await apiRequest(
+      "GET",
+      `/api/agent/asks/${encodeURIComponent(askId)}/wait?timeoutSeconds=${remainingSec}`,
+    );
+    const ask = waited.ask ?? waited;
     if (ask.status === "answered" || ask.answer) {
-      const answer = ask.answer?.label ?? ask.answer?.text ?? String(ask.answer ?? "");
+      const answer =
+        ask.answer?.options?.[0] ??
+        ask.answer?.label ??
+        ask.answer?.choice ??
+        ask.answer?.text ??
+        String(ask.answer ?? "");
       const approved =
+        answer.toLowerCase() === (options[0] || "approve").toLowerCase() ||
         answer.toLowerCase() === "approve" ||
-        (options[0] !== undefined && answer.toLowerCase() === options[0].toLowerCase());
+        answer.toLowerCase() === "yes";
       writeOutput("answer", answer);
       writeOutput("approved", approved ? "true" : "false");
       console.log(`[pagewell] Ask answered: "${answer}" (approved=${approved}).`);
       if (!approved) {
-        process.exitCode = 1;
+        process.exit(1);
       }
       return;
     }
-    if (ask.status === "expired" || ask.status === "cancelled") {
-      throw new Error(`Pagewell ask ${askId} ended with status: ${ask.status}`);
+    if (ask.status === "expired" || ask.status === "canceled" || ask.status === "dismissed") {
+      throw new Error(`Ask ${askId} closed with status=${ask.status}`);
     }
-    await new Promise((r) => setTimeout(r, 3000));
   }
-  throw new Error(`Timed out waiting for Pagewell ask ${askId} after ${timeoutSec}s.`);
+  throw new Error(`Timed out after ${timeoutSec}s waiting for ask ${askId}`);
 }
 
 try {
@@ -183,8 +242,8 @@ try {
   else if (mode === "activity-update") await runActivityUpdate();
   else if (mode === "activity-end") await runActivityEnd();
   else if (mode === "ask") await runAsk();
-  else throw new Error(`Unknown Pagewell mode: ${mode}`);
-} catch (error) {
-  console.error(`[pagewell] ${error instanceof Error ? error.message : String(error)}`);
+  else throw new Error(`Unknown mode "${mode}".`);
+} catch (err) {
+  console.error(`[pagewell] ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
 }

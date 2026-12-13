@@ -1,4 +1,4 @@
-import { desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { auth } from "../auth";
 import { db } from "../db";
@@ -73,7 +73,7 @@ export const opsMiniAppRoute = new Hono().get("/", async (c) => {
       updatedAt: liveActivity.updatedAt,
     })
     .from(liveActivity)
-    .where(isNull(liveActivity.endedAt))
+    .where(and(eq(liveActivity.userId, session.user.id), isNull(liveActivity.endedAt)))
     .orderBy(desc(liveActivity.updatedAt))
     .limit(10);
 
@@ -84,7 +84,9 @@ export const opsMiniAppRoute = new Hono().get("/", async (c) => {
           .map((a) => {
             const title =
               typeof a.props?.title === "string" ? a.props.title : `Activity ${a.id.slice(0, 8)}`;
-            const subtitle = typeof a.props?.subtitle === "string" ? a.props.subtitle : a.status;
+            const statusText = typeof a.props?.status === "string" ? a.props.status : a.status;
+            const detailText = typeof a.props?.detail === "string" ? a.props.detail : "";
+            const subtitle = detailText ? `${statusText} — ${detailText}` : statusText;
             return `<div class="row">
               <div>
                 <div class="row-title">${escapeHtml(title)}</div>
@@ -128,6 +130,7 @@ export const opsMiniAppRoute = new Hono().get("/", async (c) => {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1B1A18" />
   <title>Ops — Pagewell</title>
   <style>
     :root {
