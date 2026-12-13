@@ -47,6 +47,7 @@ import { getBilling } from "../lib/billing";
 import { newId } from "../lib/id";
 import { deliverInteractionCallbacks } from "../lib/interaction-callbacks";
 import { verifyLiveActivityInteractionCredential } from "../lib/live-activity-interaction";
+import { supersedeEarlierAgentNotifications } from "../lib/notification-updates";
 import { revokeOAuthGrant } from "../lib/oauth";
 import { idempotentPageConflict } from "../lib/oncall";
 import { resolveProjectForDelivery } from "../lib/projects";
@@ -161,6 +162,7 @@ function toNotificationDto(row: NotificationRow): AgentNotificationDto {
     summary: row.summary,
     ...(row.bodyFormat === "markdown" ? { bodyFormat: "markdown" as const } : {}),
     ...(row.appId ? { appId: row.appId } : {}),
+    ...(row.updateKey ? { key: row.updateKey } : {}),
   };
 }
 
@@ -384,8 +386,8 @@ export const agentRoute = new Hono<AgentEnv>()
     if (parsed.data.urgency && !parsed.data.oncall) {
       return c.json({ error: "urgency needs oncall" }, 400);
     }
-    if (parsed.data.priority && parsed.data.oncall) {
-      return c.json({ error: "priority applies to plain notifications, not pages" }, 400);
+    if ((parsed.data.priority || parsed.data.key) && parsed.data.oncall) {
+      return c.json({ error: "priority and key apply to plain notifications, not pages" }, 400);
     }
     if (parsed.data.oncall) {
       // Paging reaches other people, so it needs the on-call scope as well.
@@ -504,6 +506,7 @@ export const agentRoute = new Hono<AgentEnv>()
       : { projectId: null };
 
     const notificationId = newId("anot");
+    const createdAt = new Date();
     const values: typeof agentNotification.$inferInsert = {
       id: notificationId,
       userId: token.userId,
@@ -519,7 +522,8 @@ export const agentRoute = new Hono<AgentEnv>()
       bodyFormat: parsed.data.bodyFormat ?? null,
       summary: parsed.data.summary ?? null,
       appId: parsed.data.appId ?? null,
-      createdAt: new Date(),
+      updateKey: parsed.data.key ?? null,
+      createdAt,
     };
 
     // Insert before sending so a raced duplicate replays the stored row
@@ -541,6 +545,12 @@ export const agentRoute = new Hono<AgentEnv>()
     }
 
     if (selectedDevices.length === 0) {
+      if (parsed.data.key) {
+        await supersedeEarlierAgentNotifications(token.id, parsed.data.key, {
+          id: notificationId,
+          createdAt,
+        });
+      }
       track({
         name: "agent_notification_created",
         userId: token.userId,
@@ -575,6 +585,7 @@ export const agentRoute = new Hono<AgentEnv>()
         .slice(0, 10)}`,
       ...(projectResolution.projectId ? { projectId: projectResolution.projectId } : {}),
       ...(parsed.data.appId ? { appId: parsed.data.appId } : {}),
+      ...(parsed.data.key ? { updateKey: parsed.data.key } : {}),
       resolved: {
         title: parsed.data.title,
         body: parsed.data.body,
@@ -619,6 +630,14 @@ export const agentRoute = new Hono<AgentEnv>()
       .update(agentNotification)
       .set({ acceptedCount: result.accepted })
       .where(eq(agentNotification.id, notificationId));
+    // A failed send leaves the earlier notification on the devices, so the
+    // inbox keeps showing it until an update actually goes out.
+    if (parsed.data.key && result.accepted > 0) {
+      await supersedeEarlierAgentNotifications(token.id, parsed.data.key, {
+        id: notificationId,
+        createdAt,
+      });
+    }
     const messageParts = [
       // Provider errors can embed push tokens, so the reason is deliberately coarse.
       ...(result.accepted === 0 ? ["No notifications were accepted by Expo."] : []),

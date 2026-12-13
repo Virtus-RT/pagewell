@@ -78,6 +78,7 @@ Only `body` is required.
 | `summary` | Optional short digest used for the push banner and list previews. |
 | `bodyFormat` | Optional `text` or `markdown` metadata for the stored body. |
 | `priority` | Optional `now`, `soon` (default), or `later`: time-sensitive with a sound, an ordinary alert, or a quiet delivery. Android maps `now` and `later` to an urgent and a quiet notification channel. Critical is not available; it stays reserved for pages and alarms. |
+| `key` | Optional update key (up to 200 characters). A later notification with the same key from the same service replaces the earlier one on the device and in the inbox. Unlike `Idempotency-Key`, which only dedupes retries of one request. |
 
 Successful requests return an event ID and the number of push requests accepted for delivery:
 

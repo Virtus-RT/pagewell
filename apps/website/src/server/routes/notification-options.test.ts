@@ -4,6 +4,7 @@ process.env.NODE_ENV = "test";
 process.env.DATABASE_URL = ":memory:";
 
 const sent = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+const pushState = vi.hoisted(() => ({ accept: true }));
 
 vi.mock("expo-server-sdk", () => {
   class Expo {
@@ -12,7 +13,9 @@ vi.mock("expo-server-sdk", () => {
     }
     async sendPushNotificationsAsync(messages: Array<Record<string, unknown>>) {
       sent.push(...messages);
-      return messages.map(() => ({ status: "ok", id: "ticket" }));
+      return messages.map(() =>
+        pushState.accept ? { status: "ok", id: "ticket" } : { status: "error", message: "no" },
+      );
     }
   }
   return { Expo, default: Expo };
@@ -66,13 +69,14 @@ beforeAll(async () => {
     name: "Agent",
     tokenHash: hashApiToken(AGENT_SECRET),
     prefix: AGENT_SECRET.slice(0, 13),
-    scopes: ["notifications:send"],
+    scopes: ["notifications:send", "inbox:read"],
     createdAt: now,
   });
 });
 
 beforeEach(() => {
   sent.length = 0;
+  pushState.accept = true;
 });
 
 function hook(body: Record<string, unknown>) {
@@ -150,7 +154,7 @@ describe("notification priority", () => {
     const prompt = await hook({ body: "ok?", priority: "now", response: { type: "yes_no" } });
     expect(prompt.status).toBe(400);
     expect(await prompt.json()).toMatchObject({
-      error: "priority applies to plain notifications, not pages or prompts",
+      error: "priority and key apply to plain notifications, not pages or prompts",
     });
     expect(sent).toHaveLength(0);
   });
@@ -170,5 +174,114 @@ describe("notification priority", () => {
     });
     expect((await notify({ body: "x", priority: "critical" })).status).toBe(400);
     expect((await notify({ body: "x", priority: "now", oncall: "ocg_abcdefgh" })).status).toBe(400);
+  });
+});
+
+async function inboxIds(): Promise<string[]> {
+  const response = await app.request("/api/agent/inbox/notifications?limit=50", {
+    headers: { authorization: `Bearer ${AGENT_SECRET}` },
+  });
+  const page = (await response.json()) as { items: Array<{ id: string; title: string }> };
+  return page.items.map((item) => item.id);
+}
+
+describe("notification update key", () => {
+  const collapseOf = (message: Record<string, unknown> | undefined) => message?.collapseId;
+  const updateIdOf = (message: Record<string, unknown> | undefined) =>
+    (message?.data as Record<string, unknown> | undefined)?.updateId;
+
+  it("sends nothing extra without a key", async () => {
+    await hook({ body: "plain" });
+    expect(sent[0]).not.toHaveProperty("collapseId");
+    expect(updateIdOf(sent[0])).toBeUndefined();
+  });
+
+  it("gives a repeated key the same collapse id and a different key another", async () => {
+    await hook({ body: "Deploy running", title: "Deploys", key: "deploy-42" });
+    await hook({ body: "Deploy finished", title: "Deploys", key: "deploy-42" });
+    await hook({ body: "Other", title: "Deploys", key: "deploy-43" });
+    expect(collapseOf(sent[0])).toMatch(/^pagewell-update-[0-9a-f]{32}$/);
+    expect(String(collapseOf(sent[0])).length).toBeLessThanOrEqual(64);
+    expect(collapseOf(sent[1])).toBe(collapseOf(sent[0]));
+    expect(updateIdOf(sent[1])).toBe(collapseOf(sent[1]));
+    expect(collapseOf(sent[2])).not.toBe(collapseOf(sent[0]));
+    expect(JSON.stringify(sent[0])).not.toContain("deploy-42");
+  });
+
+  it("keeps the same key from a webhook and an agent token apart", async () => {
+    await hook({ body: "from hook", key: "shared" });
+    await notify({ body: "from agent", key: "shared" });
+    expect(collapseOf(sent[0])).not.toBe(collapseOf(sent[1]));
+  });
+
+  it("shows only the latest of a key in the inbox and keeps the earlier row readable", async () => {
+    const first = (await (
+      await notify({ body: "Build running", title: "CI", key: "build-9" })
+    ).json()) as {
+      notification: { id: string; key: string };
+    };
+    expect(first.notification.key).toBe("build-9");
+    expect(await inboxIds()).toContain(`notification:${first.notification.id}`);
+    const second = (await (
+      await notify({ body: "Build passed", title: "CI", key: "build-9" })
+    ).json()) as {
+      notification: { id: string };
+    };
+    const ids = await inboxIds();
+    expect(ids).toContain(`notification:${second.notification.id}`);
+    expect(ids).not.toContain(`notification:${first.notification.id}`);
+    const detail = await app.request(
+      `/api/agent/inbox/notifications/notification:${first.notification.id}`,
+      { headers: { authorization: `Bearer ${AGENT_SECRET}` } },
+    );
+    expect(detail.status).toBe(200);
+  });
+
+  it("does the same for webhook events", async () => {
+    const first = (await (await hook({ body: "Deploy running", key: "deploy-w1" })).json()) as {
+      eventId: string;
+    };
+    const second = (await (await hook({ body: "Deploy finished", key: "deploy-w1" })).json()) as {
+      eventId: string;
+    };
+    const ids = await inboxIds();
+    expect(ids).toContain(`event:${second.eventId}`);
+    expect(ids).not.toContain(`event:${first.eventId}`);
+  });
+
+  it("does not hide the earlier notification when the update was not delivered", async () => {
+    const first = (await (await hook({ body: "Job running", key: "job-1" })).json()) as {
+      eventId: string;
+    };
+    pushState.accept = false;
+    expect((await hook({ body: "Job done", key: "job-1" })).status).toBe(502);
+    expect(await inboxIds()).toContain(`event:${first.eventId}`);
+  });
+
+  it("is not the Idempotency-Key: a retry replays, an update supersedes", async () => {
+    const send = (body: string, idempotencyKey: string) =>
+      app.request(`/hooks/${HOOK_TOKEN}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "Idempotency-Key": idempotencyKey },
+        body: JSON.stringify({ body, key: "idem-demo" }),
+      });
+    const one = (await (await send("State one", "retry-a")).json()) as { eventId: string };
+    const replay = (await (await send("State one", "retry-a")).json()) as {
+      eventId: string;
+      idempotent?: boolean;
+    };
+    expect(replay).toMatchObject({ eventId: one.eventId, idempotent: true });
+    const two = (await (await send("State two", "retry-b")).json()) as { eventId: string };
+    expect(two.eventId).not.toBe(one.eventId);
+    const ids = await inboxIds();
+    expect(ids).toContain(`event:${two.eventId}`);
+    expect(ids).not.toContain(`event:${one.eventId}`);
+  });
+
+  it("rejects a key on pages and prompts", async () => {
+    const prompt = await hook({ body: "ok?", key: "k", response: { type: "yes_no" } });
+    expect(prompt.status).toBe(400);
+    expect((await notify({ body: "x", key: "k", oncall: "ocg_abcdefgh" })).status).toBe(400);
+    expect((await hook({ body: "x", key: "" })).status).toBe(400);
   });
 });

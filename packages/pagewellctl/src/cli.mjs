@@ -611,7 +611,17 @@ async function readStdinJson() {
  * from external content cannot redirect where a request goes.
  */
 const STDIN_KEYS = {
-  notify: ["body", "title", "summary", "project", "bodyFormat", "imageUrl", "url", "priority"],
+  notify: [
+    "body",
+    "title",
+    "summary",
+    "project",
+    "bodyFormat",
+    "imageUrl",
+    "url",
+    "priority",
+    "key",
+  ],
   "notify ask": ["prompt", "title", "expiresIn", "presentation", "imageUrl", "url"],
   "services create": ["title", "imageUrl", "url"],
   "services update": ["title", "imageUrl", "url"],
@@ -766,7 +776,7 @@ function help() {
   pagewell auth status
   pagewell notify <body> [--title <name>] [--image <url>] [--url <url>] [--device <id>]
                  [--project <name>] [--summary <text>] [--markdown | --body-format <text|markdown>]
-                 [--priority <now|soon|later>]
+                 [--priority <now|soon|later>] [--key <text>]
                  [--app <app_id>] [--oncall <group_id> [--urgency <high|low>]]
                  [--idempotency-key <key>]
                  [--stdin [--allow-custom-scheme]]
@@ -935,6 +945,10 @@ how the body should eventually render. Project names are case-insensitive per ac
 breaks through Focus on iPhone; Android uses a heads-up channel), soon (the default) is an
 ordinary alert, later is quiet (delivered silently to the tray). There is no critical
 level: Critical Alerts are only for on-call pages and alarms.
+--key makes the notification updatable: a later notify with the same --key (from the same
+login or token) replaces the earlier one on your phones and in the inbox, so "Deploy running"
+becomes "Deploy finished" instead of stacking. It is not --idempotency-key, which only
+stops a retry of one request from sending twice.
 
 notify withdraw removes an agent notification from your phones (a silent command) and marks
 it read; "pagewell notify -- withdraw" sends the literal body "withdraw". interaction list
@@ -2106,8 +2120,8 @@ export async function execute(argv, env = process.env, overrides = {}) {
           "--project, --summary, --markdown, --body-format, and --app apply to notify, not notify ask",
         );
       }
-      if (options.priority !== undefined) {
-        throw new UsageError("--priority applies to notify, not notify ask");
+      if (options.priority !== undefined || options.key) {
+        throw new UsageError("--priority and --key apply to notify, not notify ask");
       }
       const stdin = await readStdinFor(options, "notify ask");
       const prompt = positionals.slice(2).join(" ") || stdin.prompt;
@@ -2179,6 +2193,7 @@ export async function execute(argv, env = process.env, overrides = {}) {
       ...(bodyFormat ? { bodyFormat } : {}),
       ...(options.app ? { appId: options.app } : {}),
       ...(priorityOption(options) ? { priority: priorityOption(options) } : {}),
+      ...(options.key ? { key: options.key } : {}),
       ...(options.oncall ? { oncall: options.oncall } : {}),
       ...(urgencyOption(options) ? { urgency: urgencyOption(options) } : {}),
     };
@@ -2188,8 +2203,8 @@ export async function execute(argv, env = process.env, overrides = {}) {
     if (options.urgency && !options.oncall) {
       throw new UsageError("--urgency needs --oncall");
     }
-    if (options.priority !== undefined && options.oncall) {
-      throw new UsageError("--priority applies to plain notifications, not --oncall pages");
+    if ((options.priority !== undefined || options.key) && options.oncall) {
+      throw new UsageError("--priority and --key apply to plain notifications, not --oncall pages");
     }
     const body = await request(config, "/api/agent/notifications", {
       method: "POST",

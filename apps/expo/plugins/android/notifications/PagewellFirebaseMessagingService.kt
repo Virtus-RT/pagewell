@@ -24,7 +24,8 @@ import xyz.pagewell.liveupdates.PagewellLiveUpdates
  *
  * - page and alarm alerts get a stable identifier (`pagewell-page-<id>` /
  *   `pagewell-alarm-<id>`), so a repeat replaces the previous tray entry the
- *   way iOS's collapse ID does;
+ *   way iOS's collapse ID does; a notification with a sender `key` does the
+ *   same under the server's `updateId`;
  * - every notification gets the channel that matches its category (see
  *   PagewellChannels), which is where importance, the alarm sound and DND
  *   bypass live;
@@ -83,10 +84,12 @@ class PagewellFirebaseMessagingService : ExpoFirebaseMessagingService() {
         val data = notificationTrigger.remoteMessage.data
         // Expo's identifier is the message ID (unique per push), so repeat
         // rings of one page or alarm stacked in the tray. A stable ID makes
-        // the new alert replace the old one, like iOS's collapse ID.
+        // the new alert replace the old one, like iOS's collapse ID. A sender
+        // `key` works the same way: the server sends one `updateId` per key.
         val stableIdentifier =
           PagewellChannels.payloadValue(data, "pageId")?.let { "pagewell-page-$it" }
             ?: PagewellChannels.payloadValue(data, "alarmId")?.let { "pagewell-alarm-$it" }
+            ?: PagewellChannels.payloadValue(data, "updateId")
             ?: identifier
         val channel = PagewellChannels.channelFor(context, data)
         return NotificationRequest(

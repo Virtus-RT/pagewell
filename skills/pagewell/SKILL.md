@@ -153,6 +153,11 @@ on iPhone and a heads-up channel on Android, `soon` (the default) is an ordinary
 is quiet. Use `now` only for something the user must see immediately. There is no critical level;
 only pages and alarms ring through Silent mode.
 
+`--key <text>` makes a notification updatable: a later `notify` with the same key replaces the
+earlier one on the phone and in the inbox (for example "Deploy running" then "Deploy finished").
+Reuse one key per thing whose state changes, and withdraw the ID of the latest send. It is not
+`--idempotency-key`, which only stops a retry of the same request from sending twice; you can pass both.
+
 `--url` also accepts an app deep link or Apple Shortcuts URL. Quote URLs containing `&`, and
 percent-encode the shortcut name and input:
 

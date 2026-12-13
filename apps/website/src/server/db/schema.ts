@@ -249,10 +249,17 @@ export const event = sqliteTable(
     appId: text("app_id").references((): AnySQLiteColumn => app.id, { onDelete: "set null" }),
     /** Recognised sender format when the request was not Pagewell's own JSON; null means `pagewell`. */
     format: text("format"),
+    /** Sender key: a later event with the same key from this service supersedes this one. */
+    updateKey: text("update_key"),
+    /** The later event that replaced this one in the inbox; null while it is current. */
+    supersededById: text("superseded_by_id"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
     uniqueIndex("event_service_idempotency_key_unique").on(table.serviceId, table.idempotencyKey),
+    index("event_service_update_key_idx")
+      .on(table.serviceId, table.updateKey)
+      .where(sql`"update_key" is not null`),
     index("event_service_created_at_idx").on(table.serviceId, table.createdAt),
     index("event_project_created_at_idx").on(table.projectId, table.createdAt),
     index("event_unread_idx").on(table.serviceId, table.createdAt).where(sql`"read_at" is null`),
@@ -322,9 +329,16 @@ export const agentNotification = sqliteTable(
     summary: text("summary"),
     /** Optional web app opened on tap; delivery survives app deletion. */
     appId: text("app_id").references((): AnySQLiteColumn => app.id, { onDelete: "set null" }),
+    /** Sender key: a later notification with the same key from this token supersedes this one. */
+    updateKey: text("update_key"),
+    /** The later notification that replaced this one in the inbox; null while it is current. */
+    supersededById: text("superseded_by_id"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
+    index("agent_notification_token_update_key_idx")
+      .on(table.requesterTokenId, table.updateKey)
+      .where(sql`"update_key" is not null`),
     uniqueIndex("agent_notification_token_idempotency_unique").on(
       table.requesterTokenId,
       table.idempotencyKey,

@@ -501,6 +501,30 @@ test("notify sends project, summary, and body format metadata", async () => {
   }
 });
 
+test("notify --key sends the update key and stays off pages and asks", async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return Response.json({ accepted: 1, notification: { id: "anot_key" } }, { status: 201 });
+  };
+  try {
+    const env = { PAGEWELL_TOKEN: "pagewell_test", PAGEWELL_API_URL: "https://example.test" };
+    await execute(["notify", "Deploy running", "--key", "deploy-42"], env);
+    assert.equal(bodies[0].key, "deploy-42");
+    await assert.rejects(
+      execute(["notify", "x", "--key", "k", "--oncall", "ocg_1"], env),
+      /not --oncall pages/,
+    );
+    await assert.rejects(
+      execute(["notify", "ask", "ok?", "--yes-no", "--key", "k"], env),
+      /not notify ask/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("notify --priority sends now, soon, or later and rejects anything else", async () => {
   const originalFetch = globalThis.fetch;
   const bodies = [];

@@ -27,6 +27,7 @@ import {
 import { Expo, type ExpoPushMessage, type ExpoPushTicket } from "expo-server-sdk";
 import { env } from "../env";
 import { priorityDelivery } from "./notification-options";
+import { updateCollapseId } from "./notification-updates";
 import { fitPushMessage } from "./push-preview";
 
 export interface ServiceDefaults {
@@ -71,6 +72,8 @@ export interface BuildPushInput {
   projectId?: string;
   /** Web app opened on tap; never dropped when the payload is byte-fit. */
   appId?: string;
+  /** Sender key: replaces the earlier notification with this key from `serviceId`. */
+  updateKey?: string;
   resolved: ResolvedNotification;
 }
 
@@ -136,7 +139,8 @@ export function buildWelcomePushMessages(to: string): ExpoPushMessage[] {
 }
 
 export function buildPushMessages(input: BuildPushInput): ExpoPushMessage[] {
-  const { to, eventId, serviceId, conversationKey, projectId, appId, resolved } = input;
+  const { to, eventId, serviceId, conversationKey, projectId, appId, updateKey, resolved } = input;
+  const updateId = updateKey ? updateCollapseId(serviceId, updateKey) : undefined;
   const data: PushData = {
     v: PUSH_SCHEMA_VERSION,
     eventId,
@@ -148,6 +152,7 @@ export function buildPushMessages(input: BuildPushInput): ExpoPushMessage[] {
     conversationId: `pagewell-${conversationKey ?? serviceId}`,
     ...(projectId ? { projectId } : {}),
     ...(appId ? { appId } : {}),
+    ...(updateId ? { updateId } : {}),
   };
 
   // The full body never enters the push payload: the summary wins when the
@@ -164,6 +169,7 @@ export function buildPushMessages(input: BuildPushInput): ExpoPushMessage[] {
       mutableContent: true,
       ...(resolved.imageUrl ? { richContent: { image: resolved.imageUrl } } : {}),
       ...priorityDelivery(resolved.priority),
+      ...(updateId ? { collapseId: updateId } : {}),
       data,
     }),
   );

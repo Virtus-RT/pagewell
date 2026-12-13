@@ -297,6 +297,12 @@ export const DOC_CONTENT: DocSection[] = [
                   "`now`, `soon` (the default), or `later`: how loudly the push arrives. See [Priority, updates and pictures](#notification-options). Not combinable with `response` or `oncall`.",
               },
               {
+                name: "key",
+                type: "string",
+                detail:
+                  "Update key, 1 to 200 characters. A later notification with the same `key` from the same service replaces this one on the device and in the inbox. See [Priority, updates and pictures](#notification-options). Not combinable with `response` or `oncall`.",
+              },
+              {
                 name: "appId",
                 type: "string",
                 detail:
@@ -341,6 +347,29 @@ export const DOC_CONTENT: DocSection[] = [
           {
             kind: "note",
             text: 'There is no critical level for notifications. Critical Alerts, which ring through Silent mode, are reserved for on-call pages and alarms, so `priority: "critical"` is rejected with `400`. On Android the person can change any channel\'s importance in system settings, and Android apps older than this feature fall back to the ordinary Messages channel.',
+          },
+          {
+            kind: "p",
+            text: '`key` updates a notification in place. Send "Deploy running" with `key: "deploy-42"`, then "Deploy finished" with the same key: the second replaces the first instead of stacking.',
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{ "title": "Deploys", "body": "Deploy 42 running", "key": "deploy-42" }
+{ "title": "Deploys", "body": "Deploy 42 finished", "key": "deploy-42", "priority": "now" }`,
+          },
+          {
+            kind: "bullets",
+            items: [
+              "On the device: iPhone replaces the delivered notification (the key becomes the APNs collapse ID). Android replaces the tray entry with the same tag. Both only replace a notification that is still showing; one the person already cleared is simply followed by the new one.",
+              "In the inbox: the newest notification for a key is the one listed, at the position of its arrival and unread again. Earlier ones with that key are hidden from the inbox but stay in your activity history and can still be fetched by ID. An update that no phone accepts changes nothing, so the earlier notification stays listed.",
+              "Scope: a key is scoped to one webhook service, or to one API token for the agent API, so two services can reuse the same key without touching each other. Withdraw the ID returned by the latest send.",
+              "Each update is a new request: it counts against the rate limits and gets its own `eventId`.",
+            ],
+          },
+          {
+            kind: "note",
+            text: "`key` is not the `Idempotency-Key` header. The header makes a retry of one request safe: the same header and payload return the original result without sending again. `key` is the opposite on purpose: every request with a new payload is delivered, and it takes the place of the previous one. Use `Idempotency-Key` for retries and `key` for a notification whose state changes; you can send both.",
           },
         ],
       },
@@ -1124,6 +1153,12 @@ pagewell permissions doctor`,
                 type: "now | soon | later",
                 detail:
                   "How loudly the push arrives; `soon` is the default. Not for `--oncall` pages or `notify ask`.",
+              },
+              {
+                name: "--key",
+                type: "string",
+                detail:
+                  "Update key: a later notify with the same key replaces this notification on your phones and in the inbox. Not `--idempotency-key`, which only deduplicates retries.",
               },
               {
                 name: "--app",

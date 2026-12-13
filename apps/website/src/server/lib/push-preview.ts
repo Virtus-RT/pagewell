@@ -76,7 +76,7 @@ export function truncatePushText(text: string, maxJsonBytes: number): string {
  * presence, `priority`, `mutableContent`, top-level `categoryId`, and the
  * data keys `v`, `eventId`, `serviceId`, `sourceId`, `sourceName`,
  * `conversationId`, `projectId`, `appId`, `interactionId`, `interactionKind`,
- * `categoryId`, `actionDigest`, `responseToken`, and withdrawal `command`s.
+ * `categoryId`, `actionDigest`, `responseToken`, `updateId`, and withdrawal `command`s.
  */
 export const PUSH_FIELD_DROP_ORDER = ["richContent", "avatarUrl", "url"] as const;
 type OptionalPushField = (typeof PUSH_FIELD_DROP_ORDER)[number];

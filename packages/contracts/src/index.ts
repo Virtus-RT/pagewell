@@ -279,6 +279,13 @@ export const teamIdSchema = z
  */
 export const NOTIFICATION_PRIORITIES = ["now", "soon", "later"] as const;
 export type NotificationPriority = (typeof NOTIFICATION_PRIORITIES)[number];
+/**
+ * Sender key for updating a notification in place: a later notification with
+ * the same key from the same service (or API token) replaces the earlier one
+ * on every device and in the inbox. Unrelated to the `Idempotency-Key` header,
+ * which only deduplicates retries of one request.
+ */
+const notificationKeySchema = z.string().trim().min(1).max(200);
 const notificationPrioritySchema = z.enum(NOTIFICATION_PRIORITIES, {
   error:
     "priority must be now, soon, or later (critical alerts are only for on-call pages and alarms)",
@@ -481,6 +488,8 @@ export const webhookRequestSchema = z
     bodyFormat: notificationBodyFormatSchema.optional(),
     /** How loudly the push arrives; absent behaves as `soon`. Not for pages or prompts. */
     priority: notificationPrioritySchema.optional(),
+    /** Replaces the earlier notification with this key from this service. Not for pages or prompts. */
+    key: notificationKeySchema.optional(),
     /** Opens this Pagewell web app on tap; `url`, when present, must share its origin. */
     appId: appIdSchema.optional(),
     /**
@@ -2167,6 +2176,8 @@ export const agentNotificationCreateSchema = z.object({
   bodyFormat: notificationBodyFormatSchema.optional(),
   /** How loudly the push arrives; absent behaves as `soon`. Not for pages. */
   priority: notificationPrioritySchema.optional(),
+  /** Replaces the earlier notification with this key from this API token. Not for pages. */
+  key: notificationKeySchema.optional(),
   /** Opens this Pagewell web app on tap; `url`, when present, must share its origin. */
   appId: appIdSchema.optional(),
   /**
@@ -2192,6 +2203,8 @@ export interface AgentNotificationDto {
   summary?: string | null;
   bodyFormat?: NotificationBodyFormat;
   appId?: string | null;
+  /** The sender `key` this notification updates in place, when it carried one. */
+  key?: string | null;
 }
 
 export interface AgentNotificationCreateResponse {
@@ -3023,6 +3036,12 @@ export const webhookPushDataSchema = z.object({
   projectId: z.string().optional(),
   /** Web app opened in Pagewell on tap, at `url` when present; ignored by older builds. */
   appId: z.string().optional(),
+  /**
+   * Stable per-key identifier of an updatable notification. iOS gets it as the
+   * APNs collapse ID; Android uses it as the tray tag so a repeat replaces the
+   * earlier notification.
+   */
+  updateId: z.string().optional(),
 });
 export const interactionPushDataSchema = z.object({
   v: z.literal(PUSH_SCHEMA_VERSION),
