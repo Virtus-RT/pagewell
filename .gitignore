@@ -18,3 +18,4 @@ apps/expo/android/
 apps/expo/modules/*/android/build/
 apps/expo/modules/*/android/.gradle/
 expo-env.d.ts
+__pycache__/
