@@ -359,7 +359,7 @@ describe("heartbeat worker", () => {
     expect(notices[0]?.title).toBe("Heartbeat missed: nightly");
     expect(sent.filter((m) => m.to === "ExponentPushToken[user_a]")).toHaveLength(1);
     expect(
-      (await call("GET", `/api/agent/heartbeats/${id}`, WRITER).then((r) => r.json())) as {
+      (await (await call("GET", `/api/agent/heartbeats/${id}`, WRITER)).json()) as {
         heartbeat: HeartbeatDto;
       },
     ).toMatchObject({
