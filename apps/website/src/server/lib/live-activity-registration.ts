@@ -1,8 +1,14 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { env } from "../env";
+import { matchesAnyRootSignature } from "./root-keys";
 
-function registrationToken(deliveryId: string, activityId: string, expiresAt: Date): string {
-  return createHmac("sha256", env.BETTER_AUTH_SECRET)
+function registrationToken(
+  secret: string,
+  deliveryId: string,
+  activityId: string,
+  expiresAt: Date,
+): string {
+  return createHmac("sha256", secret)
     .update("pagewell:live-activity-registration:v1\0", "utf8")
     .update(deliveryId, "utf8")
     .update("\0", "utf8")
@@ -17,7 +23,7 @@ export function createLiveActivityRegistrationToken(
   activityId: string,
   expiresAt: Date,
 ): string {
-  return registrationToken(deliveryId, activityId, expiresAt);
+  return registrationToken(env.BETTER_AUTH_SECRET, deliveryId, activityId, expiresAt);
 }
 
 export function verifyLiveActivityRegistrationToken(
@@ -26,10 +32,7 @@ export function verifyLiveActivityRegistrationToken(
   activityId: string,
   expiresAt: Date,
 ): boolean {
-  const expected = registrationToken(deliveryId, activityId, expiresAt);
-  const suppliedBytes = Buffer.from(supplied, "utf8");
-  const expectedBytes = Buffer.from(expected, "utf8");
-  return (
-    suppliedBytes.length === expectedBytes.length && timingSafeEqual(suppliedBytes, expectedBytes)
+  return matchesAnyRootSignature(supplied, (secret) =>
+    registrationToken(secret, deliveryId, activityId, expiresAt),
   );
 }

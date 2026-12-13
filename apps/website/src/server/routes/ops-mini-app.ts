@@ -58,7 +58,7 @@ async function resolveOpsViewer(c: Context): Promise<OpsViewer | null> {
   }
 
   for (const uid of candidateIds) {
-    if (pairwiseSubject(uid, origin) === verified.sub) {
+    if ((await pairwiseSubject(uid, origin)) === verified.sub) {
       const [u] = await db
         .select({ id: user.id, email: user.email, name: user.name })
         .from(user)

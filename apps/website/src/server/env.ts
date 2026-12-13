@@ -26,7 +26,18 @@ const envSchema = z.object({
    * moves. Defaults to APP_URL's origin. Production: https://pagewell.xyz.
    */
   APP_PASS_ISSUER: z.url().optional(),
+  /**
+   * A past ISO timestamp: at start, a pass signing key created before it is
+   * retired and a new one made current. Unset, the key never rotates.
+   */
+  APP_PASS_KEY_ROTATE_BEFORE: z.iso.datetime({ offset: true }).optional(),
   BETTER_AUTH_SECRET: z.string().min(16).default(DEV_SECRET),
+  /**
+   * Comma-separated earlier (or staged next) values of BETTER_AUTH_SECRET that
+   * still decrypt and verify but never write. Kept next to BETTER_AUTH_SECRET in
+   * the production secret store; see infra/README.md "Rotate the root secret".
+   */
+  BETTER_AUTH_SECRET_FALLBACKS: z.string().trim().optional(),
   /** Workspace SSO provider identifier (used in callback URLs and client sign-in). */
   SSO_PROVIDER_ID: z.string().trim().min(1).default("workspace"),
   /** Workspace email domain bound to the SSO provider (e.g. company domain). */
