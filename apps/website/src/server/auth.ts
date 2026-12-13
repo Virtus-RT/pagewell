@@ -4,7 +4,7 @@ import { sso } from "@better-auth/sso";
 import { OAUTH_SCOPES, sanitizeDisplayText, USER_NAME_MAX_CHARS } from "@pagewell/contracts";
 import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { and, eq } from "drizzle-orm";
 import { db } from "./db";
 import * as schema from "./db/schema";
@@ -23,7 +23,7 @@ import {
 } from "./lib/auth-policy";
 import { allowedAppleSignInBundleIds } from "./lib/bundle-ids";
 import {
-  clientDefaultScopes,
+  defaultScopePlan,
   hashOAuthToken,
   mcpResourceUrls,
   OAUTH_ACCESS_TOKEN_PREFIX,
@@ -31,6 +31,7 @@ import {
   OAUTH_CONSENT_PAGE,
   OAUTH_REFRESH_TOKEN_PREFIX,
   OAUTH_REFRESH_TOKEN_TTL_SECONDS,
+  withUntickedScopes,
 } from "./lib/oauth";
 import { publicOrigins } from "./lib/origins";
 import { releaseTeamsOf } from "./lib/teams";
@@ -104,8 +105,9 @@ const expoSsoBridge = {
 } satisfies BetterAuthPlugin;
 
 /**
- * A client that asks for no scope gets every scope except `tokens:manage`
- * (narrowed to what it registered for) instead of everything it may request.
+ * A default request (no scope, or the scope `/mcp` advertises) asks for every
+ * scope except `tokens:manage`, narrowed to what the client registered for,
+ * and the consent page starts the opt-in ones unticked.
  */
 const oauthDefaultScopes = {
   id: "pagewell-oauth-default-scopes",
@@ -117,8 +119,20 @@ const oauthDefaultScopes = {
           typeof ctx.query?.client_id === "string" &&
           !(typeof ctx.query.scope === "string" && ctx.query.scope.trim()),
         handler: createAuthMiddleware(async (ctx) => {
-          const scope = (await clientDefaultScopes(String(ctx.query?.client_id))).join(" ");
+          const { scope } = await defaultScopePlan(String(ctx.query?.client_id));
           return scope ? { context: { query: { ...ctx.query, scope } } } : undefined;
+        }),
+      },
+    ],
+    after: [
+      {
+        matcher: (ctx) => ctx.path === "/oauth2/authorize" && Boolean(ctx.request?.url),
+        handler: createAuthMiddleware(async (ctx) => {
+          const location = ctx.context.responseHeaders?.get("location");
+          if (!location || !ctx.request) return;
+          const session = await getSessionFromCtx(ctx).catch(() => null);
+          const next = await withUntickedScopes(location, ctx.request.url, session?.user.id);
+          if (next) ctx.setHeader("location", next);
         }),
       },
     ],

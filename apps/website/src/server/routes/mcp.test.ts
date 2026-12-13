@@ -1,7 +1,12 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { API_TOKEN_SCOPES, type ApiTokenDto, OAUTH_DEFAULT_SCOPES } from "@pagewell/contracts";
+import {
+  API_TOKEN_SCOPES,
+  type ApiTokenDto,
+  OAUTH_DEFAULT_SCOPES,
+  OAUTH_OFFERED_SCOPES,
+} from "@pagewell/contracts";
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { z } from "zod";
 
@@ -168,7 +173,7 @@ describe("MCP discovery and authentication", () => {
     expect(challenge).toContain(
       'resource_metadata="http://localhost:5173/.well-known/oauth-protected-resource/mcp"',
     );
-    expect(challenge).toContain(`scope="${OAUTH_DEFAULT_SCOPES.join(" ")}"`);
+    expect(challenge).toContain(`scope="${OAUTH_OFFERED_SCOPES.join(" ")}"`);
 
     for (const token of [EXPIRED, "pagewell_mat_unknown", `pagewell_${"f".repeat(43)}`]) {
       const rejected = await app.request("/mcp", {

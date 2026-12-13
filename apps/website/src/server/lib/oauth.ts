@@ -1,11 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
+  API_TOKEN_SCOPE_DESCRIPTIONS,
   API_TOKEN_SCOPES,
   type ApiTokenScope,
   MCP_PATH,
-  OAUTH_DEFAULT_SCOPES,
+  OAUTH_OFFERED_SCOPES,
   OAUTH_OFFLINE_ACCESS_SCOPE,
+  OAUTH_OPT_IN_SCOPES,
   OAUTH_SCOPES,
+  OAUTH_UNTICKED_SCOPES_PARAM,
   type OAuthClientGrantDto,
 } from "@pagewell/contracts";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
@@ -93,7 +96,7 @@ export function mcpAuthChallenge(
 ): string {
   const parts = [
     `resource_metadata="${protectedResourceMetadataUrl(origin)}"`,
-    `scope="${OAUTH_DEFAULT_SCOPES.join(" ")}"`,
+    `scope="${OAUTH_OFFERED_SCOPES.join(" ")}"`,
   ];
   if (error) {
     parts.push(`error="${error.code}"`, `error_description="${error.description}"`);
@@ -128,21 +131,87 @@ export function apiScopesOf(scopes: readonly string[]): ApiTokenScope[] {
   return API_TOKEN_SCOPES.filter((scope) => granted.has(scope) && API_SCOPE_SET.has(scope));
 }
 
-/** The default scope request, narrowed to what the client registered for. */
-export function defaultScopesFor(clientScopes: unknown): string[] {
-  const allowed = parseScopes(clientScopes);
-  if (allowed.length === 0) return [...OAUTH_DEFAULT_SCOPES];
-  const set = new Set(allowed);
-  return OAUTH_DEFAULT_SCOPES.filter((scope) => set.has(scope));
+const OFFERED_SCOPE_SET = new Set<string>(OAUTH_OFFERED_SCOPES);
+
+/** No scope, or exactly the offered set that `/mcp` advertises. */
+export function isDefaultScopeRequest(scope: string | undefined): boolean {
+  const requested = new Set((scope ?? "").split(" ").filter(Boolean));
+  if (requested.size === 0) return true;
+  return (
+    requested.size === OFFERED_SCOPE_SET.size &&
+    [...requested].every((item) => OFFERED_SCOPE_SET.has(item))
+  );
 }
 
-export async function clientDefaultScopes(clientId: string): Promise<string[]> {
-  const [row] = await db
+/**
+ * A default request asks for the offered scopes the client registered for.
+ * The opt-in ones it does not already hold start unticked, so an earlier
+ * grant keeps its permissions on reconnect.
+ */
+export function planDefaultScopeRequest(
+  clientScopes: unknown,
+  consentedScopes: unknown,
+): { scope: string; unticked: string[] } {
+  const registered = parseScopes(clientScopes);
+  const allowed = registered.length > 0 ? new Set(registered) : OFFERED_SCOPE_SET;
+  const scopes = OAUTH_OFFERED_SCOPES.filter((scope) => allowed.has(scope));
+  const consented = new Set(parseScopes(consentedScopes));
+  const unticked = OAUTH_OPT_IN_SCOPES.filter(
+    (scope) => scopes.includes(scope) && !consented.has(scope),
+  );
+  return { scope: scopes.join(" "), unticked };
+}
+
+/** The default request plan for one client and (when signed in) one person. */
+export async function defaultScopePlan(
+  clientId: string,
+  userId?: string,
+): Promise<{ scope: string; unticked: string[] }> {
+  const [client] = await db
     .select({ scopes: oauthClient.scopes })
     .from(oauthClient)
     .where(eq(oauthClient.clientId, clientId))
     .limit(1);
-  return defaultScopesFor(row?.scopes);
+  const [consent] = userId
+    ? await db
+        .select({ scopes: oauthConsent.scopes })
+        .from(oauthConsent)
+        .where(and(eq(oauthConsent.clientId, clientId), eq(oauthConsent.userId, userId)))
+        .limit(1)
+    : [];
+  return planDefaultScopeRequest(client?.scopes, consent?.scopes);
+}
+
+/**
+ * The consent page URL with the opt-in scopes that start unticked, for a
+ * default authorize request. The list stays outside the signed query (the
+ * authorize schema drops unknown parameters); it only decides which boxes
+ * start ticked, so a forged list can untick but never grant.
+ */
+export async function withUntickedScopes(
+  location: string,
+  authorizeUrl: string,
+  userId?: string,
+): Promise<string | null> {
+  const target = new URL(location, appOrigin());
+  if (target.pathname !== OAUTH_CONSENT_PAGE) return null;
+  const original = new URL(authorizeUrl).searchParams;
+  const clientId = original.get("client_id");
+  if (!clientId || !isDefaultScopeRequest(original.get("scope") ?? undefined)) return null;
+  const { unticked } = await defaultScopePlan(clientId, userId);
+  if (unticked.length === 0) return null;
+  target.searchParams.set(OAUTH_UNTICKED_SCOPES_PARAM, unticked.join(" "));
+  return /^https?:/i.test(location) ? target.toString() : `${target.pathname}${target.search}`;
+}
+
+/** What an agent tells the user when a call needs scopes this connection lacks. */
+export function missingScopeHint(required: readonly unknown[]): string {
+  const names = required.map((scope) => {
+    const described = API_TOKEN_SCOPE_DESCRIPTIONS[scope as ApiTokenScope];
+    return described ? `"${described.label}" (\`${String(scope)}\`)` : `\`${String(scope)}\``;
+  });
+  const optIn = required.some((scope) => OAUTH_OPT_IN_SCOPES.includes(scope as ApiTokenScope));
+  return `This connection was not granted ${names.join(" and ")}. Ask the user to reconnect Pagewell's MCP server and tick ${required.length > 1 ? "those permissions" : "that permission"} on the consent screen${optIn ? " (it is unticked by default)" : ""}.`;
 }
 
 export type ApiTokenRow = typeof apiToken.$inferSelect;

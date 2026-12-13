@@ -1102,12 +1102,34 @@ export const OAUTH_SCOPES = [...API_TOKEN_SCOPES, OAUTH_OFFLINE_ACCESS_SCOPE] as
 export type OAuthScope = (typeof OAUTH_SCOPES)[number];
 
 /**
- * Requested when a client asks for no scope: everything except
- * `tokens:manage`, which a client must request explicitly.
+ * Scopes that delete, rotate, reconfigure, or silence. A default request
+ * offers them on the consent screen unticked, so a connection gets them only
+ * when the person ticks them.
  */
-export const OAUTH_DEFAULT_SCOPES: readonly OAuthScope[] = OAUTH_SCOPES.filter(
+export const OAUTH_OPT_IN_SCOPES: readonly OAuthScope[] = [
+  "services:write",
+  "devices:write",
+  "apps:write",
+  "teams:write",
+  "oncall:write",
+];
+
+/**
+ * What a default request offers (everything except `tokens:manage`, which a
+ * client must request explicitly). It is the `scope` that `/mcp` advertises,
+ * so a client asking for exactly this set or for no scope is a default request.
+ */
+export const OAUTH_OFFERED_SCOPES: readonly OAuthScope[] = OAUTH_SCOPES.filter(
   (scope) => scope !== "tokens:manage",
 );
+
+/** Granted by a default request unless the person unticks them: sending and reading. */
+export const OAUTH_DEFAULT_SCOPES: readonly OAuthScope[] = OAUTH_OFFERED_SCOPES.filter(
+  (scope) => !OAUTH_OPT_IN_SCOPES.includes(scope),
+);
+
+/** Authorize query parameter listing the offered scopes the consent screen leaves unticked. */
+export const OAUTH_UNTICKED_SCOPES_PARAM = "pagewell_unticked" as const;
 
 /** A connected MCP/OAuth client as shown in the dashboard. */
 export interface OAuthClientGrantDto {
