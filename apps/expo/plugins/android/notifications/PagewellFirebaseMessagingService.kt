@@ -11,6 +11,7 @@ import expo.modules.notifications.notifications.model.triggers.FirebaseNotificat
 import expo.modules.notifications.service.ExpoFirebaseMessagingService
 import expo.modules.notifications.notifications.triggers.ChannelAwareTrigger
 import expo.modules.notifications.service.delegates.FirebaseMessagingDelegate
+import xyz.pagewell.liveupdates.PagewellLiveUpdates
 
 /**
  * Android counterpart of targets/notification-service (the iOS Notification
@@ -31,11 +32,14 @@ import expo.modules.notifications.service.delegates.FirebaseMessagingDelegate
  *   expo-notifications' builder, so the JS listeners, categories and deep
  *   links behave exactly as on iOS.
  *
- * Not ported: iOS's `INSendMessageIntent` communication styling (Android
- * conversation shortcuts/bubbles need a shortcut published at runtime and a
- * `MessagingStyle` notification builder), and full-screen intents for pages
- * (expo's builder does not expose one). Both need a custom notification
- * builder and are called out as follow-ups.
+ * - Live Activity pushes (`activity.start` / `activity.update` /
+ *   `activity.end`, data only) render as Android 16 Live Updates through
+ *   PagewellLiveUpdates (modules/pagewell-live-updates), the counterpart of
+ *   APNs push-to-start and update tokens.
+ *
+ * Presentation extras that need the finished notification (full-screen
+ * intents for pages and critical alarms, `MessagingStyle` conversations) live
+ * in PagewellNotificationsService's presentation delegate.
  */
 class PagewellFirebaseMessagingService : ExpoFirebaseMessagingService() {
   override val firebaseMessagingDelegate: FirebaseMessagingDelegate by lazy {
@@ -43,6 +47,10 @@ class PagewellFirebaseMessagingService : ExpoFirebaseMessagingService() {
       override fun onMessageReceived(remoteMessage: RemoteMessage) {
         val data = remoteMessage.data
         val command = PagewellChannels.payloadValue(data, "command")
+        if (command != null && command.startsWith(ACTIVITY_COMMAND_PREFIX)) {
+          handleActivityCommand(command, data)
+          return
+        }
         val hasVisibleAlert =
           remoteMessage.notification != null ||
             !data["title"].isNullOrEmpty() ||
@@ -61,6 +69,7 @@ class PagewellFirebaseMessagingService : ExpoFirebaseMessagingService() {
                 manager.cancel("pagewell-alarm-$it", 0)
               }
           }
+          PagewellLiveUpdates.refreshWidgets(context)
           return
         }
         super.onMessageReceived(remoteMessage)
@@ -86,7 +95,36 @@ class PagewellFirebaseMessagingService : ExpoFirebaseMessagingService() {
           PagewellNotificationTrigger(notificationTrigger, channel)
         )
       }
+
+      private fun handleActivityCommand(command: String, data: Map<String, String>) {
+        val body = PagewellChannels.payloadBody(data) ?: return
+        val props = body.optJSONObject("props") ?: return
+        val activityId = body.optString("activityId").ifEmpty { props.optString("activityId") }
+        if (activityId.isEmpty()) return
+        val sequence = if (body.has("sequence")) body.optInt("sequence") else null
+        when (command) {
+          "activity.start", "activity.update" ->
+            PagewellLiveUpdates.show(
+              context,
+              props,
+              sequence,
+              PagewellLiveUpdates.parseTime(body.optString("expiresAt")),
+            )
+          "activity.end" ->
+            PagewellLiveUpdates.end(
+              context,
+              activityId,
+              props,
+              sequence,
+              PagewellLiveUpdates.parseTime(body.optString("dismissAt")),
+            )
+        }
+      }
     }
+  }
+
+  private companion object {
+    const val ACTIVITY_COMMAND_PREFIX = "activity."
   }
 }
 

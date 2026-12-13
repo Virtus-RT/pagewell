@@ -11,6 +11,7 @@ const apnsState = vi.hoisted(() => ({
   duringPush: null as null | ((input: Record<string, unknown>) => void),
 }));
 const billingState = vi.hoisted(() => ({ serviceRate: 1000, accountRate: 1000 }));
+const expoCalls = vi.hoisted(() => [] as Array<Record<string, unknown>>);
 
 vi.mock("../auth", () => ({
   auth: {
@@ -60,6 +61,18 @@ vi.mock("../lib/apns", () => ({
     return { status: 200, apnsId: `apns-${apnsCalls.length}`, reason: null, accepted: true };
   },
 }));
+
+// Android Live Updates travel over Expo push; record them instead of sending.
+vi.mock("../lib/push", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/push")>();
+  return {
+    ...actual,
+    sendPushMessages: async (messages: Array<Record<string, unknown>>) => {
+      expoCalls.push(...messages);
+      return { accepted: messages.length, errors: [], staleTokens: [] };
+    },
+  };
+});
 
 let app: typeof import("../app")["app"];
 let db: typeof import("../db")["db"];
@@ -178,6 +191,7 @@ beforeEach(async () => {
   billingState.serviceRate = 1000;
   billingState.accountRate = 1000;
   apnsCalls.length = 0;
+  expoCalls.length = 0;
   apnsState.rejectEvent = null;
   apnsState.duringPush = null;
   await db.delete(schema.liveActivity);
@@ -676,6 +690,70 @@ describe("Live Activity agent routes", () => {
         })
       ).status,
     ).toBe(409);
+  });
+
+  it("delivers start, update and end to Android devices as Expo data pushes", async () => {
+    const { eq } = await import("drizzle-orm");
+    const now = new Date();
+    await db.insert(schema.device).values({
+      id: "activity_dev_android",
+      userId: "activity_user_1",
+      expoPushToken: "ExponentPushToken[activity-android]",
+      platform: "android",
+      active: true,
+      createdAt: now,
+      lastSeenAt: now,
+    });
+    try {
+      const created = await start({
+        title: "Android run",
+        status: "Running",
+        progress: 0.3,
+        deviceIds: ["activity_dev_android"],
+      });
+      expect(created.status).toBe(201);
+      const body = (await created.json()) as { activity: { id: string }; accepted: number };
+      expect(body.accepted).toBe(1);
+      expect(apnsCalls).toHaveLength(0);
+      expect(expoCalls).toHaveLength(1);
+      expect(expoCalls[0]).toMatchObject({
+        to: "ExponentPushToken[activity-android]",
+        priority: "high",
+        data: {
+          command: "activity.start",
+          activityId: body.activity.id,
+          sequence: 0,
+          props: { title: "Android run", status: "Running", progress: 0.3 },
+        },
+      });
+      expect(expoCalls[0]).not.toHaveProperty("title");
+      const [delivery] = await db
+        .select()
+        .from(schema.liveActivityDelivery)
+        .where(eq(schema.liveActivityDelivery.deviceId, "activity_dev_android"));
+      expect(delivery).toMatchObject({ status: "accepted", environment: "fcm" });
+
+      const updated = await agent(`/${body.activity.id}`, WRITE_SECRET, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "Testing", progress: 0.8 }),
+      });
+      expect(await updated.json()).toMatchObject({ accepted: 1, failed: 0 });
+      expect(expoCalls.at(-1)).toMatchObject({
+        data: { command: "activity.update", sequence: 1, props: { status: "Testing" } },
+      });
+
+      const ended = await agent(`/${body.activity.id}/end`, WRITE_SECRET, {
+        method: "POST",
+        body: JSON.stringify({ status: "Done", progress: 1 }),
+      });
+      expect(await ended.json()).toMatchObject({ accepted: 1, activity: { status: "ended" } });
+      const endPush = expoCalls.at(-1) as { data: Record<string, unknown> };
+      expect(endPush.data).toMatchObject({ command: "activity.end", sequence: 2 });
+      expect(typeof endPush.data.dismissAt).toBe("string");
+      expect(apnsCalls).toHaveLength(0);
+    } finally {
+      await db.delete(schema.device).where(eq(schema.device.id, "activity_dev_android"));
+    }
   });
 
   it("releases the device lock when an end push is rejected", async () => {

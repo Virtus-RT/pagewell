@@ -30,6 +30,9 @@ import {
   dispatchLiveActivity,
   expireLiveActivity,
   findBlockingDeliveries,
+  isLiveActivityTarget,
+  LIVE_ACTIVITY_PLATFORMS,
+  liveActivityDeliveryEnvironment,
   liveKeyedActivity,
   replaceBlockingDeliveries,
   type Tx,
@@ -200,7 +203,7 @@ async function eligibleDevices(service: ServiceRow, requestedIds: string[] | und
       and(
         eq(device.userId, service.userId),
         eq(device.active, true),
-        eq(device.platform, "ios"),
+        inArray(device.platform, [...LIVE_ACTIVITY_PLATFORMS]),
         ...(requestedIds ? [inArray(device.id, requestedIds)] : []),
       ),
     )
@@ -208,15 +211,7 @@ async function eligibleDevices(service: ServiceRow, requestedIds: string[] | und
   if (requestedIds && targets.length !== requestedIds.length) {
     return { error: "Invalid device selection", status: 400 as const };
   }
-  return {
-    targets: targets.filter(
-      (target) =>
-        target.liveActivityPushToStartTokenCiphertext &&
-        target.liveActivitySchemaVersion === LIVE_ACTIVITY_SCHEMA_VERSION &&
-        (target.liveActivityTokenEnvironment === "sandbox" ||
-          target.liveActivityTokenEnvironment === "production"),
-    ),
-  };
+  return { targets: targets.filter(isLiveActivityTarget) };
 }
 
 async function deliveriesFor(activityId: string): Promise<DeliveryRow[]> {
@@ -394,7 +389,7 @@ export const activityHooksRoute = new Hono()
               activityId,
               deviceId: target.id,
               status: "pending",
-              environment: target.liveActivityTokenEnvironment as "sandbox" | "production",
+              environment: liveActivityDeliveryEnvironment(target),
               schemaVersion: LIVE_ACTIVITY_SCHEMA_VERSION,
               createdAt: now,
               updatedAt: now,
@@ -483,7 +478,7 @@ export const activityHooksRoute = new Hono()
       response(row ?? created.row, result, {
         ...(parsed.data.replace ? { replaced } : {}),
         ...(result.accepted === 0
-          ? { message: "No Live Activity-capable iOS devices accepted the request." }
+          ? { message: "No Live Activity-capable devices accepted the request." }
           : {}),
       }),
       201,

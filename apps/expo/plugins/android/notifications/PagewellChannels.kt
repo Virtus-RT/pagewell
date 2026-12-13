@@ -1,6 +1,7 @@
 package xyz.pagewell.app.notifications
 
 import android.app.NotificationChannel
+import android.app.NotificationChannelGroup
 import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
@@ -18,49 +19,85 @@ import java.util.concurrent.atomic.AtomicBoolean
  * per-notification sounds) has no direct Android equivalent: Android fixes a
  * channel's importance and sound when it is first created, and only users can
  * raise importance or allow DND bypass afterwards. The closest mapping is one
- * channel per class of alert:
+ * channel per class of alert and, for pages and alarms, per sound:
  *
- * - `pagewell-pages` / `pagewell-alarms`: IMPORTANCE_HIGH, the bundled alarm
- *   sound played as an alarm (so it rings through a silenced phone when the
- *   system allows it), DND bypass requested where the OS permits it.
+ * - `pagewell-pages-<sound>` / `pagewell-alarms-<sound>`: IMPORTANCE_HIGH, the
+ *   bundled `.ogg` copy of that sound played as an alarm (so it rings through
+ *   a silenced phone when the system allows it), DND bypass requested where
+ *   the OS permits it. `<sound>` is the catalog id in packages/contracts
+ *   (`PAGEWELL_PAGE_SOUND_CATALOG`), and the server picks the channel from the
+ *   user's chosen sound, the way iOS names the `.caf` file in the APNs sound.
  * - `pagewell-messages`: IMPORTANCE_DEFAULT, no sound override (the system
- *   default), for communication and interaction notifications.
+ *   default), for communication, interaction and low-urgency notifications.
  *
- * The server may name a `.caf` sound in the payload; Android ignores it and
- * uses the channel's `.ogg` copy in `res/raw`.
+ * A payload whose `channelId` is not one of these (an older server sent
+ * `pagewell-pages` / `pagewell-alarms`) falls back to its category's channel
+ * with the classic sound.
  */
 object PagewellChannels {
   const val DEFAULT = "pagewell-default"
   const val MESSAGES = "pagewell-messages"
-  const val PAGES = "pagewell-pages"
-  const val ALARMS = "pagewell-alarms"
+  const val PAGES_PREFIX = "pagewell-pages-"
+  const val ALARMS_PREFIX = "pagewell-alarms-"
+  const val DEFAULT_SOUND = "classic"
 
+  private const val PAGES_GROUP = "pagewell-pages"
+  private const val ALARMS_GROUP = "pagewell-alarms"
   private const val PAGE_CATEGORY = "PAGEWELL_PAGE_V1"
   private const val ALARM_CATEGORY = "PAGEWELL_ALARM_V1"
+
+  /** Catalog id → bundled Ogg Opus copy of the iOS `.caf` and its label. */
+  private val SOUNDS: Map<String, Pair<Int, String>> = linkedMapOf(
+    "classic" to (R.raw.pagewell_page to "Classic"),
+    "beacon" to (R.raw.pagewell_beacon to "Beacon"),
+    "pager" to (R.raw.pagewell_pager to "Classic Pager"),
+    "sonar" to (R.raw.pagewell_sonar to "Sonar"),
+    "radar" to (R.raw.pagewell_radar to "Radar"),
+    "klaxon" to (R.raw.pagewell_klaxon to "Klaxon"),
+    "chime_rise" to (R.raw.pagewell_chime_rise to "Chime Rise"),
+    "wind_chimes" to (R.raw.pagewell_wind_chimes to "Wind Chimes"),
+  )
 
   private val created = AtomicBoolean(false)
 
   /** The channel a payload should use, creating the channels on first use. */
   fun channelFor(context: Context, data: Map<String, String>): String {
     ensure(context)
+    val requested = payloadValue(data, "channelId")
+    if (requested != null && isKnown(requested)) return requested
     return when (payloadValue(data, "categoryId")) {
-      PAGE_CATEGORY -> PAGES
-      ALARM_CATEGORY -> ALARMS
+      PAGE_CATEGORY -> PAGES_PREFIX + DEFAULT_SOUND
+      ALARM_CATEGORY -> ALARMS_PREFIX + DEFAULT_SOUND
       else -> MESSAGES
     }
   }
 
+  fun isPage(channel: String?): Boolean = channel?.startsWith(PAGES_PREFIX) == true
+
+  fun isAlarm(channel: String?): Boolean = channel?.startsWith(ALARMS_PREFIX) == true
+
+  private fun isKnown(channel: String): Boolean =
+    channel == MESSAGES ||
+      channel == DEFAULT ||
+      (isPage(channel) && SOUNDS.containsKey(channel.removePrefix(PAGES_PREFIX))) ||
+      (isAlarm(channel) && SOUNDS.containsKey(channel.removePrefix(ALARMS_PREFIX)))
+
   /**
    * A field of the push payload. Expo's push service puts message fields such
-   * as `categoryId` at the top of the FCM data and the app's own `data`
-   * object (`pageId`, `alarmId`) as a JSON string under `body`; direct FCM
-   * messages keep everything at the top.
+   * as `categoryId` and `channelId` at the top of the FCM data and the app's
+   * own `data` object (`pageId`, `alarmId`) as a JSON string under `body`;
+   * direct FCM messages keep everything at the top.
    */
   fun payloadValue(data: Map<String, String>, key: String): String? {
     data[key]?.takeIf { it.isNotEmpty() }?.let { return it }
+    return payloadBody(data)?.optString(key)?.takeIf { it.isNotEmpty() }
+  }
+
+  /** The app's `data` object of an Expo push (the JSON string under `body`). */
+  fun payloadBody(data: Map<String, String>): JSONObject? {
     val body = data["body"] ?: return null
     return try {
-      JSONObject(body).optString(key).takeIf { it.isNotEmpty() }
+      JSONObject(body)
     } catch (_: JSONException) {
       null
     }
@@ -70,10 +107,21 @@ object PagewellChannels {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     if (!created.compareAndSet(false, true)) return
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    create(context, manager, DEFAULT, "Pagewell", NotificationManager.IMPORTANCE_DEFAULT, null, false)
-    create(context, manager, MESSAGES, "Messages", NotificationManager.IMPORTANCE_DEFAULT, null, false)
-    create(context, manager, PAGES, "Pages", NotificationManager.IMPORTANCE_HIGH, R.raw.pagewell_page, true)
-    create(context, manager, ALARMS, "Alarms", NotificationManager.IMPORTANCE_HIGH, R.raw.pagewell_pager, true)
+    manager.createNotificationChannelGroup(NotificationChannelGroup(PAGES_GROUP, "On-call pages"))
+    manager.createNotificationChannelGroup(NotificationChannelGroup(ALARMS_GROUP, "Alarms"))
+    create(context, manager, DEFAULT, "Pagewell", null, NotificationManager.IMPORTANCE_DEFAULT, null, false)
+    create(context, manager, MESSAGES, "Messages", null, NotificationManager.IMPORTANCE_DEFAULT, null, false)
+    for ((sound, entry) in SOUNDS) {
+      val (soundRes, label) = entry
+      create(
+        context, manager, PAGES_PREFIX + sound, "Pages · $label", PAGES_GROUP,
+        NotificationManager.IMPORTANCE_HIGH, soundRes, true
+      )
+      create(
+        context, manager, ALARMS_PREFIX + sound, "Alarms · $label", ALARMS_GROUP,
+        NotificationManager.IMPORTANCE_HIGH, soundRes, true
+      )
+    }
   }
 
   private fun create(
@@ -81,6 +129,7 @@ object PagewellChannels {
     manager: NotificationManager,
     id: String,
     name: String,
+    group: String?,
     importance: Int,
     soundRes: Int?,
     isAlarm: Boolean,
@@ -88,6 +137,7 @@ object PagewellChannels {
     if (manager.getNotificationChannel(id) != null) return
     val channel = NotificationChannel(id, name, importance).apply {
       description = "Pagewell notifications"
+      group?.let { setGroup(it) }
       enableVibration(true)
       enableLights(true)
       lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC

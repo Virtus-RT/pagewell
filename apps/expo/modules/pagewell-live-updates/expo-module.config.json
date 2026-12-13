@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["xyz.pagewell.liveupdates.PagewellLiveUpdatesModule"]
+  }
+}

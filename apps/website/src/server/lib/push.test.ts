@@ -1,7 +1,10 @@
+import { liveActivityPushDataSchema } from "@pagewell/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  androidSoundChannelId,
   buildAlarmPushMessages,
   buildInteractionPushMessages,
+  buildLiveActivityPushMessage,
   buildNotificationWithdrawalPushMessages,
   buildPagePushMessages,
   buildPushMessages,
@@ -299,7 +302,7 @@ describe("buildPushMessages", () => {
     });
     expect(androidPage).toMatchObject({
       to: "ExponentPushToken[android]",
-      channelId: "pagewell-pages",
+      channelId: "pagewell-pages-classic",
       priority: "high",
       ttl: 3600,
     });
@@ -322,7 +325,7 @@ describe("buildPushMessages", () => {
     });
     expect(androidAlarm).toMatchObject({
       to: "ExponentPushToken[android]",
-      channelId: "pagewell-alarms",
+      channelId: "pagewell-alarms-classic",
       priority: "high",
       ttl: 3600,
     });
@@ -330,5 +333,105 @@ describe("buildPushMessages", () => {
     expect(androidAlarm).not.toHaveProperty("interruptionLevel");
     expect(androidAlarm).not.toHaveProperty("collapseId");
     expect(androidAlarm).not.toHaveProperty("mutableContent");
+  });
+
+  it("routes Android pages and alarms to the channel of the chosen sound", () => {
+    const [beaconPage, lowPage] = [
+      ...buildPagePushMessages({
+        to: [
+          {
+            token: "ExponentPushToken[android]",
+            platform: "android",
+            critical: false,
+            sound: "pagewell-beacon.caf",
+          },
+        ],
+        pageId: "page_1",
+        teamId: "team_1",
+        groupName: "Infra",
+        title: "DB down",
+        body: "Primary unreachable",
+      }),
+      ...buildPagePushMessages({
+        to: [{ token: "ExponentPushToken[android]", platform: "android", critical: false }],
+        pageId: "page_2",
+        teamId: "team_1",
+        groupName: "Infra",
+        title: "FYI",
+        body: "Low urgency",
+        urgency: "low",
+      }),
+    ];
+    expect(beaconPage?.channelId).toBe("pagewell-pages-beacon");
+    expect(lowPage?.channelId).toBe("pagewell-messages");
+
+    const [chimeAlarm] = buildAlarmPushMessages({
+      to: [
+        {
+          token: "ExponentPushToken[android]",
+          platform: "android",
+          critical: true,
+          sound: "pagewell-chime-rise.caf",
+        },
+      ],
+      alarmId: "alm_1",
+      title: "Wake up",
+      body: "Deploy window",
+      urgency: "time_sensitive",
+    });
+    expect(chimeAlarm?.channelId).toBe("pagewell-alarms-chime_rise");
+    expect(androidSoundChannelId("pagewell-alarms", "unknown.caf")).toBe("pagewell-alarms-classic");
+  });
+
+  it("builds Android Live Update data pushes with no visible alert", () => {
+    const now = new Date("2026-07-25T12:00:00.000Z");
+    const props = {
+      schemaVersion: 1 as const,
+      activityId: "act_1",
+      title: "Deploy #184",
+      status: "Building",
+      progress: 0.42,
+      updatedAt: now.toISOString(),
+      symbol: "build" as const,
+      privacyMode: "standard" as const,
+    };
+    const start = buildLiveActivityPushMessage({
+      to: "ExponentPushToken[android]",
+      event: "start",
+      props,
+      sequence: 0,
+      expiresAt: new Date(now.getTime() + 600_000),
+      dismissAt: new Date(now.getTime() + 60_000),
+      now,
+    });
+    expect(start).toEqual({
+      to: "ExponentPushToken[android]",
+      priority: "high",
+      ttl: 600,
+      data: {
+        v: 1,
+        command: "activity.start",
+        activityId: "act_1",
+        sequence: 0,
+        props,
+        expiresAt: "2026-07-25T12:10:00.000Z",
+      },
+    });
+    const end = buildLiveActivityPushMessage({
+      to: "ExponentPushToken[android]",
+      event: "end",
+      props,
+      sequence: 3,
+      expiresAt: new Date(now.getTime() + 8 * 3_600_000),
+      dismissAt: new Date(now.getTime() + 60_000),
+      now,
+    });
+    expect(end.ttl).toBe(3600);
+    expect(end.data).toMatchObject({
+      command: "activity.end",
+      sequence: 3,
+      dismissAt: "2026-07-25T12:01:00.000Z",
+    });
+    expect(liveActivityPushDataSchema.safeParse(end.data).success).toBe(true);
   });
 });

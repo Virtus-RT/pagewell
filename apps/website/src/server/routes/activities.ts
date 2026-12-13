@@ -40,6 +40,7 @@ import { getBilling } from "../lib/billing";
 import { newId } from "../lib/id";
 import { createLiveActivityInteractionCredential } from "../lib/live-activity-interaction";
 import { createLiveActivityRegistrationToken } from "../lib/live-activity-registration";
+import { buildLiveActivityPushMessage, sendPushMessages } from "../lib/push";
 import { decryptLiveActivityToken } from "../lib/token";
 import {
   type AgentEnv,
@@ -51,6 +52,32 @@ import {
 
 export type ActivityRow = typeof liveActivity.$inferSelect;
 export type DeliveryRow = typeof liveActivityDelivery.$inferSelect;
+
+/** Platforms that can show a Live Activity: iOS natively, Android as a Live Update. */
+export const LIVE_ACTIVITY_PLATFORMS = ["ios", "android"] as const;
+/** Delivery `environment` for Android Live Updates, which travel over Expo/FCM, not APNs. */
+export const ANDROID_LIVE_ACTIVITY_ENVIRONMENT = "fcm";
+
+/**
+ * iOS needs a push-to-start token registered for the current schema. Android
+ * has no push-to-start: an active device renders Live Updates from FCM data
+ * pushes, so it qualifies with its Expo push token alone.
+ */
+export function isLiveActivityTarget(target: typeof device.$inferSelect): boolean {
+  if (target.platform === "android") return true;
+  return Boolean(
+    target.liveActivityPushToStartTokenCiphertext &&
+      target.liveActivitySchemaVersion === LIVE_ACTIVITY_SCHEMA_VERSION &&
+      (target.liveActivityTokenEnvironment === "sandbox" ||
+        target.liveActivityTokenEnvironment === "production"),
+  );
+}
+
+export function liveActivityDeliveryEnvironment(target: typeof device.$inferSelect): string {
+  return target.platform === "android"
+    ? ANDROID_LIVE_ACTIVITY_ENVIRONMENT
+    : (target.liveActivityTokenEnvironment as "sandbox" | "production");
+}
 export type ActivityRequester =
   | { requesterTokenId: string; requesterServiceId?: never }
   | { requesterTokenId?: never; requesterServiceId: string };
@@ -332,10 +359,15 @@ async function sendDeliveryEvent(
     .select({
       token: device.liveActivityPushToStartTokenCiphertext,
       bundleId: device.bundleId,
+      platform: device.platform,
+      expoPushToken: device.expoPushToken,
     })
     .from(device)
     .where(eq(device.id, delivery.deviceId))
     .limit(1);
+  if (target?.platform === "android") {
+    return sendAndroidLiveUpdate(row, delivery, eventName, props, target.expoPushToken);
+  }
   const encryptedToken =
     eventName === "start" ? (target?.token ?? null) : delivery.updateTokenCiphertext;
   if (!encryptedToken) {
@@ -386,6 +418,50 @@ async function sendDeliveryEvent(
       10,
       target?.bundleId,
     );
+  } catch (error) {
+    return {
+      status: 0,
+      apnsId: null,
+      reason: error instanceof Error ? error.message : "DeliveryFailed",
+      accepted: false,
+    };
+  }
+}
+
+/**
+ * Android delivery: the lifecycle event as an Expo/FCM data push, rendered by
+ * the app as a Live Update. Shaped like an APNs result so delivery bookkeeping
+ * is shared. A delivery that already left the live set (replaced, ended,
+ * failed) gets nothing, matching iOS where its update token is gone.
+ */
+async function sendAndroidLiveUpdate(
+  row: ActivityRow,
+  delivery: DeliveryRow,
+  eventName: LiveActivityApnsEvent,
+  props: LiveActivityProps,
+  expoPushToken: string,
+): Promise<Awaited<ReturnType<typeof sendLiveActivityPush>>> {
+  if (eventName !== "start" && !["pending", "accepted", "active"].includes(delivery.status)) {
+    return { status: 0, apnsId: null, reason: "DeliveryInactive", accepted: false };
+  }
+  try {
+    const result = await sendPushMessages([
+      buildLiveActivityPushMessage({
+        to: expoPushToken,
+        event: eventName,
+        props,
+        sequence: row.sequence,
+        expiresAt: row.expiresAt,
+        dismissAt: row.dismissalAt,
+      }),
+    ]);
+    if (result.staleTokens.length > 0) {
+      await db.update(device).set({ active: false }).where(eq(device.id, delivery.deviceId));
+      return { status: 0, apnsId: null, reason: "DeviceNotRegistered", accepted: false };
+    }
+    return result.accepted > 0
+      ? { status: 200, apnsId: null, reason: null, accepted: true }
+      : { status: 0, apnsId: null, reason: result.errors[0] ?? "DeliveryFailed", accepted: false };
   } catch (error) {
     return {
       status: 0,
@@ -967,7 +1043,7 @@ export const activitiesAgentRoute = new Hono<AgentEnv>()
         and(
           eq(device.userId, token.userId),
           eq(device.active, true),
-          eq(device.platform, "ios"),
+          inArray(device.platform, [...LIVE_ACTIVITY_PLATFORMS]),
           ...(parsed.data.deviceIds ? [inArray(device.id, parsed.data.deviceIds)] : []),
         ),
       )
@@ -975,13 +1051,7 @@ export const activitiesAgentRoute = new Hono<AgentEnv>()
     if (parsed.data.deviceIds && targets.length !== parsed.data.deviceIds.length) {
       return c.json({ error: "Invalid device selection" }, 400);
     }
-    targets = targets.filter(
-      (target) =>
-        target.liveActivityPushToStartTokenCiphertext &&
-        target.liveActivitySchemaVersion === LIVE_ACTIVITY_SCHEMA_VERSION &&
-        (target.liveActivityTokenEnvironment === "sandbox" ||
-          target.liveActivityTokenEnvironment === "production"),
-    );
+    targets = targets.filter(isLiveActivityTarget);
 
     const now = new Date();
     const blockers = await findBlockingDeliveries(
@@ -1148,7 +1218,7 @@ export const activitiesAgentRoute = new Hono<AgentEnv>()
                 activityId: createdActivityId,
                 deviceId: target.id,
                 status: "pending",
-                environment: target.liveActivityTokenEnvironment as "sandbox" | "production",
+                environment: liveActivityDeliveryEnvironment(target),
                 schemaVersion: LIVE_ACTIVITY_SCHEMA_VERSION,
                 createdAt: now,
                 updatedAt: now,
@@ -1180,7 +1250,7 @@ export const activitiesAgentRoute = new Hono<AgentEnv>()
           ? {
               message:
                 result.errors.join("; ") ||
-                "No Live Activity-capable iOS devices are registered for this account.",
+                "No Live Activity-capable devices are registered for this account.",
             }
           : {}),
       },

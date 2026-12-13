@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pagewell_widget_background">#FAF9F5</color>
+    <color name="pagewell_widget_text">#141413</color>
+    <color name="pagewell_widget_secondary">#6B6A65</color>
+    <color name="pagewell_widget_accent">#FF9F0A</color>
+    <color name="pagewell_widget_alert">#C2410C</color>
+</resources>

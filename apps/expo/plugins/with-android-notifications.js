@@ -19,17 +19,41 @@ const {
  *   notification channel (importance, alarm sound, DND bypass);
  * - `PagewellChannels` creates those channels on the first push;
  * - the bundled `.caf` alarm sounds are copied to `res/raw` as Ogg Opus
- *   (`assets/sounds/android/*.ogg`, converted once with afconvert + ffmpeg).
+ *   (`assets/sounds/android/*.ogg`, converted once with afconvert + ffmpeg);
+ * - `PagewellNotificationsService` replaces expo's notification receiver so
+ *   its presentation delegate can add full-screen intents (pages, critical
+ *   alarms, shown by `PagewellAlertActivity`) and `MessagingStyle`
+ *   conversations (`PagewellConversations`) to expo's notification.
  *
- * The default expo service is removed from the merged manifest because
- * Firebase delivers `MESSAGING_EVENT` to one service; ours inherits every
- * other behavior (token listeners, task manager, JS listeners).
+ * The default expo service and receiver are removed from the merged manifest
+ * because Firebase delivers `MESSAGING_EVENT` to one service and expo
+ * resolves its receiver by action; ours inherit every other behavior (token
+ * listeners, task manager, JS listeners). Manifest entries are replaced by
+ * name, so a second prebuild without `--clean` changes nothing.
  */
 const EXPO_SERVICE = "expo.modules.notifications.service.ExpoFirebaseMessagingService";
 const PAGEWELL_SERVICE = ".notifications.PagewellFirebaseMessagingService";
+const EXPO_RECEIVER = "expo.modules.notifications.service.NotificationsService";
+const PAGEWELL_RECEIVER = ".notifications.PagewellNotificationsService";
+const ALERT_ACTIVITY = ".notifications.PagewellAlertActivity";
+const API_URL_META_DATA = "xyz.pagewell.API_URL";
 const SOURCE_DIR = path.join(__dirname, "android", "notifications");
 const SOUND_DIR = path.join(__dirname, "..", "assets", "sounds", "android");
-const KOTLIN_FILES = ["PagewellChannels.kt", "PagewellFirebaseMessagingService.kt"];
+const KOTLIN_FILES = [
+  "PagewellAlertActivity.kt",
+  "PagewellChannels.kt",
+  "PagewellConversations.kt",
+  "PagewellFirebaseMessagingService.kt",
+  "PagewellNotificationsService.kt",
+];
+
+/** Replaces any entries with the given `android:name`s, then appends the new ones. */
+function replaceByName(entries, names, additions) {
+  return [
+    ...(entries || []).filter((entry) => !names.includes(entry.$?.["android:name"])),
+    ...additions,
+  ];
+}
 
 function resourceName(fileName) {
   return fileName.replace(/-/g, "_").replace(/\.ogg$/, "");
@@ -71,22 +95,81 @@ module.exports = function withAndroidNotifications(config) {
     // `tools:node="remove"` below needs the namespace on the manifest element.
     manifest.manifest.$["xmlns:tools"] = "http://schemas.android.com/tools";
     const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
-    const services = (application.service || []).filter(
-      (service) => service.$?.["android:name"] !== PAGEWELL_SERVICE,
+    application.service = replaceByName(
+      application.service,
+      [EXPO_SERVICE, PAGEWELL_SERVICE],
+      [
+        { $: { "android:name": EXPO_SERVICE, "tools:node": "remove" } },
+        {
+          $: { "android:name": PAGEWELL_SERVICE, "android:exported": "false" },
+          "intent-filter": [
+            {
+              $: { "android:priority": "1" },
+              action: [{ $: { "android:name": "com.google.firebase.MESSAGING_EVENT" } }],
+            },
+          ],
+        },
+      ],
     );
-    services.push(
-      { $: { "android:name": EXPO_SERVICE, "tools:node": "remove" } },
-      {
-        $: { "android:name": PAGEWELL_SERVICE, "android:exported": "false" },
-        "intent-filter": [
-          {
-            $: { "android:priority": "1" },
-            action: [{ $: { "android:name": "com.google.firebase.MESSAGING_EVENT" } }],
+    // Same intent filter as expo-notifications' own receiver (its manifest).
+    application.receiver = replaceByName(
+      application.receiver,
+      [EXPO_RECEIVER, PAGEWELL_RECEIVER],
+      [
+        { $: { "android:name": EXPO_RECEIVER, "tools:node": "remove" } },
+        {
+          $: {
+            "android:name": PAGEWELL_RECEIVER,
+            "android:enabled": "true",
+            "android:exported": "false",
           },
-        ],
-      },
+          "intent-filter": [
+            {
+              $: { "android:priority": "-1" },
+              action: [
+                "expo.modules.notifications.NOTIFICATION_EVENT",
+                "android.intent.action.BOOT_COMPLETED",
+                "android.intent.action.REBOOT",
+                "android.intent.action.QUICKBOOT_POWERON",
+                "com.htc.intent.action.QUICKBOOT_POWERON",
+                "android.intent.action.MY_PACKAGE_REPLACED",
+              ].map((name) => ({ $: { "android:name": name } })),
+            },
+          ],
+        },
+      ],
     );
-    application.service = services;
+    application.activity = replaceByName(
+      application.activity,
+      [ALERT_ACTIVITY],
+      [
+        {
+          $: {
+            "android:name": ALERT_ACTIVITY,
+            "android:exported": "false",
+            "android:excludeFromRecents": "true",
+            "android:launchMode": "singleTop",
+            "android:showWhenLocked": "true",
+            "android:turnScreenOn": "true",
+            "android:taskAffinity": "",
+            "android:theme": "@android:style/Theme.Material.NoActionBar",
+          },
+        },
+      ],
+    );
+    // Where the full-screen alert sends Acknowledge / Dismiss (the JS client's API_URL).
+    application["meta-data"] = replaceByName(
+      application["meta-data"],
+      [API_URL_META_DATA],
+      [
+        {
+          $: {
+            "android:name": API_URL_META_DATA,
+            "android:value": process.env.EXPO_PUBLIC_API_URL || "https://pagewell.xyz",
+          },
+        },
+      ],
+    );
     // Allow Android tablets and foldables to rotate freely (Play large-screen
     // guidance) while keeping iOS's portrait phone / all-orientations iPad split.
     const mainActivity = AndroidConfig.Manifest.getMainActivity(manifest);

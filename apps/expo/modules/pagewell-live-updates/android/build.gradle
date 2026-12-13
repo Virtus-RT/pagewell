@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'xyz.pagewell'
+version = '1.0.0'
+
+android {
+  namespace "xyz.pagewell.liveupdates"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // NotificationCompat.ProgressStyle and setRequestPromotedOngoing (Android 16
+  // Live Updates) arrived in androidx.core 1.17.
+  implementation "androidx.core:core-ktx:1.17.0"
+}

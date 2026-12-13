@@ -94,12 +94,16 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
     ...(googleServicesFile ? { googleServicesFile } : {}),
     // POST_NOTIFICATIONS is Android 13+'s runtime permission; VIBRATE and
     // RECEIVE_BOOT_COMPLETED support high-importance page/alarm channels.
-    // USE_FULL_SCREEN_INTENT and SCHEDULE_EXACT_ALARM are omitted until
-    // full-screen alerts / local exact alarms are implemented (Play policy).
+    // USE_FULL_SCREEN_INTENT rings on-call pages and critical alarms over the
+    // lock screen (PagewellAlertActivity; Play's alarm use case), and
+    // POST_PROMOTED_NOTIFICATIONS lets Live Activities appear as Android 16
+    // Live Updates. SCHEDULE_EXACT_ALARM stays out: alarms ring by push.
     permissions: [
       "android.permission.POST_NOTIFICATIONS",
       "android.permission.VIBRATE",
       "android.permission.RECEIVE_BOOT_COMPLETED",
+      "android.permission.USE_FULL_SCREEN_INTENT",
+      "android.permission.POST_PROMOTED_NOTIFICATIONS",
     ],
     // Invite links: `https://pagewell.xyz/join/<code>` (verified) and the
     // `pagewell://` scheme, the same two entry points the iOS app accepts.
@@ -249,6 +253,7 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
     ],
     "./plugins/with-ios-aps-environment",
     "./plugins/with-android-notifications",
+    "./plugins/with-android-widget",
   ],
   extra: {
     /** Read by the app to decide whether to offer the Critical Alerts prompt. */

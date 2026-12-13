@@ -135,7 +135,8 @@ export function startLiveActivityTokenSync(): () => void {
 
 /** Ends every active Live Activity immediately (sign-out and account deletion). */
 export async function endLiveActivities(): Promise<void> {
-  if (Platform.OS !== "ios") return;
+  // Android Live Updates share the factory API (PagewellAgentActivity.android).
+  if (Platform.OS !== "ios" && Platform.OS !== "android") return;
   resetInstanceSubscriptions();
   let instances: ReturnType<typeof PagewellAgentActivity.getInstances>;
   try {

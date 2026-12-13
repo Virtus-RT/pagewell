@@ -8,12 +8,15 @@ import {
   type InteractionClosedPushData,
   type InteractionKind,
   type InteractionPushData,
+  type LiveActivityProps,
+  type LiveActivityPushData,
   type NotificationWithdrawalPushData,
   type OncallPagePushData,
   PAGEWELL_ALARM_CATEGORY_ID,
   PAGEWELL_APPROVAL_CATEGORY_ID,
   PAGEWELL_PAGE_CATEGORY_ID,
   PAGEWELL_PAGE_SOUND,
+  PAGEWELL_PAGE_SOUND_CATALOG,
   PAGEWELL_REPLY_CATEGORY_ID,
   PAGEWELL_YES_NO_CATEGORY_ID,
   PUSH_SCHEMA_VERSION,
@@ -70,6 +73,20 @@ const WELCOME_AVATAR_URL = "https://pagewell.xyz/icon-512.png";
 const ANDROID_CHANNEL_MESSAGES = "pagewell-messages";
 const ANDROID_CHANNEL_PAGES = "pagewell-pages";
 const ANDROID_CHANNEL_ALARMS = "pagewell-alarms";
+/**
+ * Android fixes a channel's sound when the channel is created, so each page
+ * sound has its own channel: `pagewell-pages-<sound>` / `pagewell-alarms-<sound>`
+ * (sound is the catalog id, e.g. `chime_rise`). The app creates the same set
+ * in PagewellChannels.kt; an unknown file falls back to `classic`.
+ */
+export function androidSoundChannelId(
+  base: typeof ANDROID_CHANNEL_PAGES | typeof ANDROID_CHANNEL_ALARMS,
+  soundFile: string | undefined,
+): string {
+  const file = soundFile || PAGEWELL_PAGE_SOUND;
+  const sound = PAGEWELL_PAGE_SOUND_CATALOG.find((entry) => entry.file === file)?.id ?? "classic";
+  return `${base}-${sound}`;
+}
 /** Cap delivery lifetime at 1 hour so stale alerts don't fire hours later. */
 const PUSH_TTL_SECONDS = 3_600;
 const WELCOME_MESSAGES = [
@@ -386,7 +403,10 @@ export function buildPagePushMessages(input: BuildPagePushInput): ExpoPushMessag
         body: input.body,
         categoryId: PAGEWELL_PAGE_CATEGORY_ID,
         priority: "high",
-        channelId,
+        channelId:
+          input.urgency === "low"
+            ? ANDROID_CHANNEL_MESSAGES
+            : androidSoundChannelId(ANDROID_CHANNEL_PAGES, target.sound),
         ttl: PUSH_TTL_SECONDS,
         data,
       });
@@ -495,7 +515,10 @@ export function buildAlarmPushMessages(input: BuildAlarmPushInput): ExpoPushMess
         body: input.body,
         categoryId: PAGEWELL_ALARM_CATEGORY_ID,
         priority: "high",
-        channelId,
+        channelId:
+          input.urgency === "active"
+            ? ANDROID_CHANNEL_MESSAGES
+            : androidSoundChannelId(ANDROID_CHANNEL_ALARMS, target.sound),
         ttl: PUSH_TTL_SECONDS,
         data,
       });
@@ -543,6 +566,44 @@ export function buildAlarmClearedPushMessages(to: string[], alarmId: string): Ex
     ttl: PUSH_TTL_SECONDS,
     _contentAvailable: true,
   }));
+}
+
+export interface BuildLiveActivityPushInput {
+  to: string;
+  event: "start" | "update" | "end";
+  props: LiveActivityProps;
+  sequence: number;
+  expiresAt: Date;
+  /** On `end`: when the final state leaves the tray. */
+  dismissAt?: Date | null;
+  now?: Date;
+}
+
+/**
+ * A Live Activity lifecycle event for an Android device: a high-priority data
+ * message (no title or body, so nothing is posted until the app renders it as
+ * a Live Update). It expires with the activity, capped at the usual push TTL.
+ */
+export function buildLiveActivityPushMessage(input: BuildLiveActivityPushInput): ExpoPushMessage {
+  const now = input.now ?? new Date();
+  const data: LiveActivityPushData = {
+    v: PUSH_SCHEMA_VERSION,
+    command: `activity.${input.event}`,
+    activityId: input.props.activityId,
+    sequence: input.sequence,
+    props: input.props,
+    expiresAt: input.expiresAt.toISOString(),
+    ...(input.event === "end" && input.dismissAt
+      ? { dismissAt: input.dismissAt.toISOString() }
+      : {}),
+  };
+  const remaining = Math.ceil((input.expiresAt.getTime() - now.getTime()) / 1000);
+  return {
+    to: input.to,
+    data,
+    priority: "high",
+    ttl: Math.min(PUSH_TTL_SECONDS, Math.max(60, remaining)),
+  };
 }
 
 let expoClient: Expo | undefined;

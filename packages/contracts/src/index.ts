@@ -3218,6 +3218,29 @@ export const alarmClearedPushDataSchema = z.object({
   command: z.literal("alarm.cleared"),
   alarmId: z.string().min(1),
 });
+/**
+ * Android counterpart of an APNs Live Activity push. Android has no
+ * push-to-start, so each lifecycle event arrives as a high-priority FCM data
+ * message and the app renders it as an Android 16 Live Update (an ongoing
+ * notification on older releases). A device ignores a `sequence` older than
+ * the last one it rendered, since FCM does not guarantee delivery order.
+ */
+export const LIVE_ACTIVITY_PUSH_COMMANDS = [
+  "activity.start",
+  "activity.update",
+  "activity.end",
+] as const;
+export const liveActivityPushDataSchema = z.object({
+  v: z.literal(PUSH_SCHEMA_VERSION),
+  command: z.enum(LIVE_ACTIVITY_PUSH_COMMANDS),
+  activityId: z.string().min(1),
+  sequence: z.number().int().min(0),
+  props: liveActivityPropsSchema,
+  /** The tray entry is removed at this time even if no end arrives. */
+  expiresAt: z.iso.datetime(),
+  /** On `activity.end`: when the final state leaves the tray. */
+  dismissAt: z.iso.datetime().optional(),
+});
 export const pushDataSchema = z.union([
   webhookPushDataSchema,
   interactionPushDataSchema,
@@ -3227,7 +3250,9 @@ export const pushDataSchema = z.union([
   interactionClosedPushDataSchema,
   alarmPushDataSchema,
   alarmClearedPushDataSchema,
+  liveActivityPushDataSchema,
 ]);
+export type LiveActivityPushData = z.infer<typeof liveActivityPushDataSchema>;
 export type OncallPagePushData = z.infer<typeof oncallPagePushDataSchema>;
 export type AlarmPushData = z.infer<typeof alarmPushDataSchema>;
 export type AlarmClearedPushData = z.infer<typeof alarmClearedPushDataSchema>;
