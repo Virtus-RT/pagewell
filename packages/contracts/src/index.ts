@@ -3283,7 +3283,9 @@ export const SCHEDULE_MAX_RUNS_LIMIT = 1000;
 export const SCHEDULE_WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 export type ScheduleWeekday = (typeof SCHEDULE_WEEKDAYS)[number];
 
-const scheduleLocalTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM (24 hour)");
+const scheduleLocalTimeSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM (24 hour)");
 const scheduleTimezoneSchema = z
   .string()
   .trim()
