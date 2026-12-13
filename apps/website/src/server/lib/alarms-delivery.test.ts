@@ -24,7 +24,11 @@ vi.mock("expo-server-sdk", () => {
       return chunk.map(() =>
         expo.accept
           ? { status: "ok", id: "ticket" }
-          : { status: "error", message: "InvalidCredentials", details: { error: "InvalidCredentials" } },
+          : {
+              status: "error",
+              message: "InvalidCredentials",
+              details: { error: "InvalidCredentials" },
+            },
       );
     }
   }
