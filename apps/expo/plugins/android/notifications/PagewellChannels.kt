@@ -29,6 +29,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  *   user's chosen sound, the way iOS names the `.caf` file in the APNs sound.
  * - `pagewell-messages`: IMPORTANCE_DEFAULT, no sound override (the system
  *   default), for communication, interaction and low-urgency notifications.
+ * - `pagewell-quiet`: IMPORTANCE_LOW, no sound, vibration or heads-up banner.
+ *   The server picks it for ordinary notifications that arrive during the
+ *   user's quiet hours (the iOS counterpart is the passive interruption level).
  *
  * A payload whose `channelId` is not one of these (an older server sent
  * `pagewell-pages` / `pagewell-alarms`) falls back to its category's channel
@@ -37,6 +40,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 object PagewellChannels {
   const val DEFAULT = "pagewell-default"
   const val MESSAGES = "pagewell-messages"
+  const val QUIET = "pagewell-quiet"
   const val PAGES_PREFIX = "pagewell-pages-"
   const val ALARMS_PREFIX = "pagewell-alarms-"
   const val DEFAULT_SOUND = "classic"
@@ -111,6 +115,15 @@ object PagewellChannels {
     manager.createNotificationChannelGroup(NotificationChannelGroup(ALARMS_GROUP, "Alarms"))
     create(context, manager, DEFAULT, "Pagewell", null, NotificationManager.IMPORTANCE_DEFAULT, null, false)
     create(context, manager, MESSAGES, "Messages", null, NotificationManager.IMPORTANCE_DEFAULT, null, false)
+    if (manager.getNotificationChannel(QUIET) == null) {
+      val quiet = NotificationChannel(QUIET, "Quiet hours", NotificationManager.IMPORTANCE_LOW).apply {
+        description = "Notifications that arrive during your quiet hours"
+        setSound(null, null)
+        enableVibration(false)
+        enableLights(false)
+      }
+      manager.createNotificationChannel(quiet)
+    }
     for ((sound, entry) in SOUNDS) {
       val (soundRes, label) = entry
       create(
