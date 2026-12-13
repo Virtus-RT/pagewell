@@ -2664,7 +2664,7 @@ test("ask exit codes: only the answer the ask asked for exits 0", async () => {
         {
           ask: askDto("pending", { accepted: 0 }),
           accepted: 0,
-          delivery: "No active iOS devices are registered for this account.",
+          delivery: "No active iOS or Android devices are registered for this account.",
           wake: askWake,
         },
         { status: 201 },

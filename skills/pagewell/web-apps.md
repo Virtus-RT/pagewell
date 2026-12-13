@@ -210,7 +210,7 @@ Defined only inside the Pagewell iPhone app, and only on the app's registered or
 
 ## 7. Testing It in Pagewell
 
-- **Real iPhone (the reference):** deploy over HTTPS, register with `pagewellctl apps create --name … --url
+- **Real iPhone (the reference):** deploy over HTTPS, register with `pagewell apps create --name … --url
   https://… --json`, then open the app from Pagewell's home screen. Check the top and bottom edges, a
   form with the keyboard open, the back button and the two-finger hold.
 - **Simulator:** the App Store version of Pagewell can't be installed on a simulator. In the Pagewell repo,

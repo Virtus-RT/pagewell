@@ -20,6 +20,7 @@ Environment variables:
 from __future__ import annotations
 
 import json
+import math
 import os
 import time
 import urllib.error
@@ -256,25 +257,31 @@ class BatchActivityTracker:
         if not ask_id:
             return
 
-        wait_qs = urllib.parse.urlencode({"timeoutSeconds": min(600, max(1, self.breaker_wait_seconds))})
-        waited = self._request(
-            "GET",
-            f"{self.api_url}/api/agent/asks/{ask_id}/wait?{wait_qs}",
-            None,
-            auth=True,
-            timeout=self.breaker_wait_seconds + 30,
-        )
-        if not isinstance(waited, dict):
-            return
-        ask_obj = waited.get("ask") if isinstance(waited.get("ask"), dict) else waited
-        status = ask_obj.get("status")
-        answer = ask_obj.get("answer") if isinstance(ask_obj.get("answer"), dict) else {}
-        choice = answer.get("choice") or answer.get("value")
-        if status == "answered" and choice in ("yes", "continue", "Continue"):
+        # The server holds one wait for at most 25 seconds, so wait in slices
+        # until this client's own deadline.
+        deadline = time.monotonic() + max(1, self.breaker_wait_seconds)
+        status = "pending"
+        while status == "pending":
+            remaining = math.ceil(deadline - time.monotonic())
+            if remaining <= 0:
+                break
+            wait_qs = urllib.parse.urlencode({"timeout": min(25, remaining)})
+            waited = self._request(
+                "GET",
+                f"{self.api_url}/api/agent/asks/{ask_id}/wait?{wait_qs}",
+                None,
+                auth=True,
+                timeout=min(25, remaining) + 15,
+            )
+            if not isinstance(waited, dict) or not isinstance(waited.get("ask"), dict):
+                return
+            status = waited["ask"].get("status")
+        # A yes/no ask closes as `yes` (Continue) or `no` (Abort).
+        if status == "yes":
             self._consecutive_failures = 0
             self.update(self._completed, failed=self._failed, note="Resumed by operator", force=True)
             return
-        if status == "answered" and choice in ("no", "abort", "Abort"):
+        if status == "no":
             raise BatchAbortedError(f"Operator aborted {self.title} after {reason}")
         if self.abort_on_timeout:
             raise BatchAbortedError(

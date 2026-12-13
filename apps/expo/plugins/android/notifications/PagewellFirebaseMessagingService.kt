@@ -5,6 +5,7 @@ import android.os.Parcel
 import android.os.Parcelable
 import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.RemoteMessage
+import expo.modules.notifications.notifications.RemoteMessageSerializer
 import expo.modules.notifications.notifications.interfaces.INotificationContent
 import expo.modules.notifications.notifications.model.NotificationRequest
 import expo.modules.notifications.notifications.model.triggers.FirebaseNotificationTrigger
@@ -56,8 +57,11 @@ class PagewellFirebaseMessagingService : ExpoFirebaseMessagingService() {
             !data["title"].isNullOrEmpty() ||
             !data["message"].isNullOrEmpty()
         if (command != null && !hasVisibleAlert) {
-          // Silent withdrawal / clear commands should dismiss any matching tray
-          // entry without posting a blank notification on Android.
+          // Silent commands skip super, which would post a blank notification
+          // while the app is in the foreground. The JS task in
+          // notification-withdrawals.ts still has to run: `notification.withdraw`
+          // and `interaction.closed` match tray entries by their data, because
+          // those entries are tagged with the FCM message ID.
           val manager = NotificationManagerCompat.from(context)
           when (command) {
             "page.claimed" ->
@@ -70,6 +74,10 @@ class PagewellFirebaseMessagingService : ExpoFirebaseMessagingService() {
               }
           }
           PagewellLiveUpdates.refreshWidgets(context)
+          FirebaseMessagingDelegate.runTaskManagerTasks(
+            context.applicationContext,
+            RemoteMessageSerializer.toBundle(remoteMessage)
+          )
           return
         }
         super.onMessageReceived(remoteMessage)

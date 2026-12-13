@@ -154,7 +154,7 @@ function replayResponse(row: EventRow): {
       delivered: row.deliveredCount,
       idempotent: true,
       ...(row.status === "no_devices"
-        ? { message: "No active iOS devices are registered for this account." }
+        ? { message: "No active iOS or Android devices are registered for this account." }
         : {}),
       ...notifiedAs(row.format),
     },
@@ -556,7 +556,7 @@ export const hooksRoute = new Hono()
             }
           : {}),
         message: [
-          "No active iOS devices are registered for this account.",
+          "No active iOS or Android devices are registered for this account.",
           projectResolution.message,
         ]
           .filter(Boolean)
@@ -780,7 +780,7 @@ export const hooksRoute = new Hono()
 
 /**
  * Sends the silent `notification.withdraw` command for `notificationId` to
- * every active iOS device of `userId`, deactivating tokens Expo reports as
+ * every active iOS and Android device of `userId`, deactivating tokens Expo reports as
  * stale. Shared by webhook and agent-token withdrawals.
  */
 export async function pushWithdrawalCommand(

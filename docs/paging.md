@@ -66,7 +66,7 @@ their repeats.
 ## Urgency
 
 Pages carry `urgency` (webhooks, agent notifications, the on-call API, MCP `pages_create`,
-`pagewellctl page --urgency` / `notify --oncall --urgency`). `high` (default) is everything above.
+`pagewell page --urgency` / `notify --oncall --urgency`). `high` (default) is everything above.
 `low` sends one ordinary alert (default sound, `active`, never critical) to whoever is on call,
 with no repeats and no scheduled escalation. A person escalating a low page upgrades it to
 `high`, so it rings and escalates from then on.
@@ -109,6 +109,24 @@ It sits behind a build flag:
    entitlement, the build used an old profile.
 2. Build, install, open On call › Critical Alerts › Allow, and send a test page with the phone on
    silent.
+
+## Android
+
+Android has no Critical Alerts, time-sensitive level, or APNs collapse ID. The server sends Android
+devices the same page over FCM with the channel `pagewell-pages-<sound>` (`androidSoundChannelId`
+in `lib/push.ts`; a `low` page uses `pagewell-messages`), and the app's native code in
+`apps/expo/plugins/android/notifications/` does the rest:
+
+- `PagewellChannels.kt` creates one high-importance channel per page sound, because Android fixes a
+  channel's sound when it creates the channel. The sound plays as an alarm, and the channel asks to
+  bypass Do Not Disturb, which Android allows only once the user grants it.
+- `PagewellFirebaseMessagingService.kt` posts every page alert with the tag `pagewell-page-<pageId>`,
+  so a repeat replaces the previous alert like the iOS collapse ID. A silent `page.claimed` cancels
+  that entry.
+- `PagewellNotificationsService.kt` adds a full-screen intent (`PagewellAlertActivity`,
+  `USE_FULL_SCREEN_INTENT`), so a page opens over the lock screen.
+- Critical Alerts stay iOS-only. The app never shows the Critical Alerts row on Android and reports
+  `unavailable`, and the server never sends an Android device a critical alert.
 
 ## Why not AlarmKit
 
