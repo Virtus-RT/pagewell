@@ -282,10 +282,11 @@ check with `sudo cat /var/log/cloud-init-output.log` in a session.
    `aws ssm get-parameters-by-path --path /pagewell/prod --query 'Parameters[].Name'`
    and `aws ssm describe-parameters --parameter-filters Key=Path,Values=/pagewell/prod --query 'Parameters[].[Name,KeyId]'`.
 2. **Host files changed** (anything in `host/`): run `PagewellUpdateHost` (below).
-   Changing `host/` also changes the instance's user data, which CloudFormation
-   applies by stopping and starting the instance (a minute or two of downtime;
-   the containers come back on their own, but the new files do not arrive until
-   `PagewellUpdateHost` runs).
+   The instance keeps running: user data reads the bundle's location from the
+   parameter `/pagewell/host/bundle-url`, so its text does not change with the
+   bundle. Only a change to the setup commands in `lib/pagewell-stack.ts` changes
+   user data, and CloudFormation applies that by stopping and starting the
+   instance (under a minute of downtime; the containers come back on their own).
 3. Run the **Production Update** workflow so the containers pick up the new
    compose file.
 
