@@ -180,7 +180,7 @@ export class PagewellStack extends cdk.Stack {
       managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName("AmazonSSMManagedInstanceCore")],
     });
     // AmazonSSMManagedInstanceCore allows reading every parameter in the account;
-    // this host may read only its own.
+    // this host may read only its own, and where its host bundle is.
     instanceRole.addToPolicy(
       new iam.PolicyStatement({
         effect: iam.Effect.DENY,
@@ -190,7 +190,7 @@ export class PagewellStack extends cdk.Stack {
           "ssm:GetParametersByPath",
           "ssm:GetParameterHistory",
         ],
-        notResources: [parameterArn(""), parameterArn("/*")],
+        notResources: [parameterArn(""), parameterArn("/*"), hostBundleUrl.parameterArn],
       }),
     );
 
