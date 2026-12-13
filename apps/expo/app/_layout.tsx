@@ -20,6 +20,7 @@ import { trackAppEvent } from "../src/lib/analytics";
 import { useSession } from "../src/lib/auth";
 import { setHourCycle } from "../src/lib/dates";
 import {
+  flushAlarmResponses,
   flushInteractionResponses,
   flushPageAcknowledgements,
   handleNotificationResponse,
@@ -133,6 +134,7 @@ export default function RootLayout() {
     // Taps while the app is running.
     void flushInteractionResponses();
     void flushPageAcknowledgements();
+    void flushAlarmResponses();
 
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       void handleNotificationResponse(response);
@@ -141,12 +143,14 @@ export default function RootLayout() {
       if (state === "active") {
         void flushInteractionResponses();
         void flushPageAcknowledgements();
+        void flushAlarmResponses();
         void trackAppEvent("app_open");
       }
     });
     const retryTimer = setInterval(() => {
       void flushInteractionResponses();
       void flushPageAcknowledgements();
+      void flushAlarmResponses();
     }, 30_000);
     return () => {
       subscription.remove();

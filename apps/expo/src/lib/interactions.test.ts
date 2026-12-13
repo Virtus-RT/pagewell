@@ -12,6 +12,16 @@ const state = vi.hoisted(() => ({
   cacheFolders: new Set<string>(),
   presented: [] as Array<{ request: { identifier: string; content: { data: unknown } } }>,
   dismissed: [] as string[],
+  notices: [] as Array<{ content: { title: string } }>,
+  categories: new Map<
+    string,
+    Array<{
+      identifier: string;
+      options?: { isAuthenticationRequired?: boolean; opensAppToForeground?: boolean };
+    }>
+  >(),
+  alarmError: undefined as unknown,
+  alarmCalls: [] as Array<{ via: string; id: string; body: unknown }>,
 }));
 
 vi.mock("expo-secure-store", () => ({
@@ -27,7 +37,13 @@ vi.mock("expo-secure-store", () => ({
 
 vi.mock("expo-notifications", () => ({
   DEFAULT_ACTION_IDENTIFIER: "expo.modules.notifications.actions.DEFAULT",
-  setNotificationCategoryAsync: vi.fn(),
+  setNotificationCategoryAsync: vi.fn(async (id: string, actions: never[]) => {
+    state.categories.set(id, actions);
+  }),
+  scheduleNotificationAsync: vi.fn(async (request: { content: { title: string } }) => {
+    state.notices.push(request);
+    return "notice";
+  }),
   // The silent `interaction.closed` command's task (notification-withdrawals.ts).
   BackgroundNotificationTaskResult: { NewData: 1, NoData: 2, Failed: 3 },
   registerTaskAsync: vi.fn(async () => undefined),
@@ -63,6 +79,29 @@ vi.mock("react-native", () => ({
   Alert: { alert: vi.fn() },
 }));
 
+vi.mock("./alarms", () => ({
+  respondToAlarmByToken: async (id: string, token: string, response: unknown) => {
+    state.alarmCalls.push({ via: "token", id, body: { token, response } });
+    if (state.alarmError) throw state.alarmError;
+    return { ok: true };
+  },
+  snoozeAlarm: async (id: string, minutes: number) => {
+    state.alarmCalls.push({ via: "session", id, body: { minutes } });
+    if (state.alarmError) throw state.alarmError;
+    return { alarm: {} };
+  },
+  dismissAlarm: async (id: string) => {
+    state.alarmCalls.push({ via: "session", id, body: "dismiss" });
+    if (state.alarmError) throw state.alarmError;
+    return { alarm: {} };
+  },
+  isSettledAlarmError: (error: unknown) =>
+    [400, 404, 409, 410].includes((error as { status?: number })?.status ?? 0),
+  dismissAlarmNotifications: async (id: string) => {
+    state.dismissed.push(id);
+    return 1;
+  },
+}));
 vi.mock("./analytics", () => ({ trackAppEvent: vi.fn() }));
 vi.mock("./auth", () => ({ getCookie: () => state.cookie }));
 vi.mock("./api", () => ({
@@ -103,9 +142,12 @@ import { onAskClosed } from "./asks";
 import {
   clearInteractionResponses,
   DEVICE_ID_KEY,
+  flushAlarmResponses,
   flushInteractionResponses,
   flushPageAcknowledgements,
   handleNotificationResponse,
+  registerInteractionCategories,
+  respondToAlarm,
   submitInteractionResponse,
 } from "./interactions";
 import { handleNotificationWithdrawalTask } from "./notification-withdrawals";
@@ -181,6 +223,11 @@ afterEach(async () => {
   state.submissions.length = 0;
   state.pageAcks.length = 0;
   state.pageAckError = undefined;
+  state.notices.length = 0;
+  state.categories.clear();
+  state.alarmError = undefined;
+  state.alarmCalls.length = 0;
+  state.dismissed.length = 0;
   await clearInteractionResponses();
   state.store.clear();
 });
@@ -578,5 +625,144 @@ describe("interaction.closed (the silent command, SPEC 6.4)", () => {
     stop();
     expect(closed).toEqual([]);
     expect(state.dismissed).toEqual([]);
+  });
+});
+
+describe("answering from the Lock Screen", () => {
+  const ALARM_QUEUE_KEY = "pagewell.alarm.responseQueue.v1";
+  const TOKEN = "t".repeat(43);
+  const offline = () => new Error("offline");
+  const apiError = (status: number) =>
+    new (ApiError as unknown as new (s: number) => Error)(status);
+
+  it("answers without opening the app, still behind Face ID or the passcode", async () => {
+    await registerInteractionCategories();
+    const actions = [...state.categories.values()].flat();
+    const byId = new Map(actions.map((action) => [action.identifier, action.options]));
+    for (const id of [
+      "PAGEWELL_APPROVE",
+      "PAGEWELL_DENY",
+      "PAGEWELL_YES",
+      "PAGEWELL_NO",
+      "PAGEWELL_REPLY",
+      "PAGEWELL_ACKNOWLEDGE",
+      "PAGEWELL_ALARM_DISMISS",
+      "PAGEWELL_ALARM_SNOOZE_5",
+      "PAGEWELL_ALARM_SNOOZE_15",
+    ]) {
+      expect(byId.get(id), id).toMatchObject({
+        isAuthenticationRequired: true,
+        opensAppToForeground: false,
+      });
+    }
+    expect(byId.get("PAGEWELL_ESCALATE")).toMatchObject({ opensAppToForeground: true });
+  });
+
+  it("tells the person when an answer could not be sent, and not when it was", async () => {
+    state.store.set(DEVICE_ID_KEY, "dev_1");
+    await handleNotificationResponse(credentialResponse("int_ok"));
+    expect(state.notices).toHaveLength(0);
+
+    state.submit = async () => {
+      throw offline();
+    };
+    await handleNotificationResponse(credentialResponse("int_offline"));
+    expect(state.notices).toHaveLength(1);
+    expect(JSON.parse(state.store.get(QUEUE_KEY) ?? "[]")).toHaveLength(1);
+  });
+
+  it("tells the person when an acknowledgement stays queued", async () => {
+    state.pageAckError = offline();
+    await handleNotificationResponse({
+      actionIdentifier: "PAGEWELL_ACKNOWLEDGE",
+      notification: {
+        request: {
+          content: {
+            data: {
+              v: 1,
+              pageId: "page_1",
+              teamId: "team_1",
+              groupName: "Platform",
+              categoryId: "PAGEWELL_PAGE_V1",
+              responseToken: TOKEN,
+            },
+          },
+        },
+      },
+    } as never);
+    expect(state.notices).toHaveLength(1);
+  });
+
+  describe("alarms", () => {
+    const alarmResponse = (actionIdentifier: string) =>
+      ({
+        actionIdentifier,
+        notification: {
+          request: { content: { data: { alarmId: "alm_1", responseToken: TOKEN } } },
+        },
+      }) as never;
+
+    it("sends a snooze with the token and clears the rings", async () => {
+      await handleNotificationResponse(alarmResponse("PAGEWELL_ALARM_SNOOZE_5"));
+      expect(state.alarmCalls).toEqual([
+        {
+          via: "token",
+          id: "alm_1",
+          body: { token: TOKEN, response: { action: "snooze", minutes: 5 } },
+        },
+      ]);
+      expect(state.dismissed).toEqual(["alm_1"]);
+      expect(state.store.has(ALARM_QUEUE_KEY)).toBe(false);
+      expect(state.notices).toHaveLength(0);
+    });
+
+    it("keeps an offline snooze queued, leaves the rings and says so", async () => {
+      state.alarmError = offline();
+      await handleNotificationResponse(alarmResponse("PAGEWELL_ALARM_SNOOZE_15"));
+      expect(JSON.parse(state.store.get(ALARM_QUEUE_KEY) ?? "[]")).toMatchObject([
+        { alarmId: "alm_1", response: { action: "snooze", minutes: 15 }, responseToken: TOKEN },
+      ]);
+      expect(state.dismissed).toEqual([]);
+      expect(state.notices).toHaveLength(1);
+
+      state.alarmError = undefined;
+      await flushAlarmResponses();
+      expect(state.store.has(ALARM_QUEUE_KEY)).toBe(false);
+      expect(state.dismissed).toEqual(["alm_1"]);
+      expect(state.notices).toHaveLength(1);
+    });
+
+    it("drops an answer the server says is settled, without a notice", async () => {
+      state.alarmError = apiError(409);
+      state.cookie = undefined;
+      await respondToAlarm("alm_1", { action: "dismiss" }, TOKEN);
+      expect(state.store.has(ALARM_QUEUE_KEY)).toBe(false);
+      expect(state.dismissed).toEqual(["alm_1"]);
+      expect(state.notices).toHaveLength(0);
+    });
+
+    it("tries the session when the token is spent", async () => {
+      state.alarmError = apiError(409);
+      await respondToAlarm("alm_1", { action: "dismiss" }, TOKEN);
+      expect(state.alarmCalls.map((call) => call.via)).toEqual(["token", "session"]);
+    });
+
+    it("does not send a snooze that waited past its window", async () => {
+      state.store.set(
+        ALARM_QUEUE_KEY,
+        JSON.stringify([
+          {
+            alarmId: "alm_old",
+            response: { action: "snooze", minutes: 5 },
+            responseToken: TOKEN,
+            queuedAt: Date.now() - 3 * 60 * 60_000,
+          },
+        ]),
+      );
+      await flushAlarmResponses();
+      expect(state.alarmCalls).toEqual([]);
+      expect(state.store.has(ALARM_QUEUE_KEY)).toBe(false);
+      expect(state.notices).toHaveLength(1);
+    });
   });
 });

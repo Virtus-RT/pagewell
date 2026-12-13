@@ -149,9 +149,37 @@ function isTerminalApiError(error: unknown): boolean {
   return error instanceof ApiError && [400, 404, 409].includes(error.status);
 }
 
+/**
+ * A background answer has no screen to show a failure on, so the person is
+ * told with a notification (the answer itself stays queued where it can be).
+ */
+async function noticeAnswerNotSent(): Promise<void> {
+  try {
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "Your answer was not sent",
+        body: "Open Pagewell to send it.",
+        data: { pagewellNotice: "answer-not-sent" },
+      },
+      trigger: null,
+    });
+  } catch {
+    // Without notification permission there is nothing left to tell them with.
+  }
+}
+
 async function submitOrQueue(response: QueuedResponse): Promise<void> {
   await enqueue(response);
   await flushInteractionResponses();
+}
+
+/** An answer from a notification action: queued first, and the person is told if it stays queued. */
+async function submitFromNotification(response: QueuedResponse): Promise<void> {
+  await submitOrQueue(response);
+  const queue = await withQueueLock(readQueue);
+  if (queue.some((item) => item.interactionId === response.interactionId)) {
+    await noticeAnswerNotSent();
+  }
 }
 
 export async function submitInteractionResponse(
@@ -346,6 +374,7 @@ export async function clearInteractionResponses(): Promise<void> {
   await withQueueLock(async () => {
     await SecureStore.deleteItemAsync(RETRY_QUEUE_KEY);
     await SecureStore.deleteItemAsync(PAGE_ACK_QUEUE_KEY);
+    await SecureStore.deleteItemAsync(ALARM_QUEUE_KEY);
   });
   try {
     const folder = new Directory(Paths.cache, ASK_CACHE_FOLDER);
@@ -460,7 +489,19 @@ export async function submitPageAcknowledgement(ack: QueuedPageAck): Promise<voi
   await flushPageAcknowledgements();
 }
 
+/**
+ * Answers complete from the Lock Screen: the person authenticates (Face ID
+ * or passcode, because an approval can authorize an agent action) and the
+ * answer is sent without the app coming forward. On iOS a killed app has no
+ * JavaScript at that point, so `plugins/with-ios-background-answers` sends
+ * it natively; a running app sends it from here. Escalate changes who is
+ * woken up, so it stays in the app, where it is confirmed.
+ */
 export async function registerInteractionCategories(): Promise<void> {
+  const answersInBackground = {
+    isAuthenticationRequired: true,
+    opensAppToForeground: false,
+  };
   const opensAuthenticatedApp = {
     isAuthenticationRequired: true,
     opensAppToForeground: true,
@@ -470,12 +511,12 @@ export async function registerInteractionCategories(): Promise<void> {
       {
         identifier: PAGEWELL_APPROVE_ACTION_ID,
         buttonTitle: "Approve",
-        options: opensAuthenticatedApp,
+        options: answersInBackground,
       },
       {
         identifier: PAGEWELL_DENY_ACTION_ID,
         buttonTitle: "Deny",
-        options: { ...opensAuthenticatedApp, isDestructive: true },
+        options: { ...answersInBackground, isDestructive: true },
       },
     ]),
     Notifications.setNotificationCategoryAsync(PAGEWELL_REPLY_CATEGORY_ID, [
@@ -483,26 +524,26 @@ export async function registerInteractionCategories(): Promise<void> {
         identifier: PAGEWELL_REPLY_ACTION_ID,
         buttonTitle: "Reply",
         textInput: { submitButtonTitle: "Send", placeholder: "Reply" },
-        options: opensAuthenticatedApp,
+        options: answersInBackground,
       },
     ]),
     Notifications.setNotificationCategoryAsync(PAGEWELL_YES_NO_CATEGORY_ID, [
       {
         identifier: PAGEWELL_YES_ACTION_ID,
         buttonTitle: "Yes",
-        options: opensAuthenticatedApp,
+        options: answersInBackground,
       },
       {
         identifier: PAGEWELL_NO_ACTION_ID,
         buttonTitle: "No",
-        options: { ...opensAuthenticatedApp, isDestructive: true },
+        options: { ...answersInBackground, isDestructive: true },
       },
     ]),
     Notifications.setNotificationCategoryAsync(PAGEWELL_PAGE_CATEGORY_ID, [
       {
         identifier: PAGEWELL_ACKNOWLEDGE_ACTION_ID,
         buttonTitle: "Acknowledge",
-        options: opensAuthenticatedApp,
+        options: answersInBackground,
       },
       {
         identifier: PAGEWELL_ESCALATE_ACTION_ID,
@@ -510,22 +551,21 @@ export async function registerInteractionCategories(): Promise<void> {
         options: opensAuthenticatedApp,
       },
     ]),
-    // Alarms answer like a page's Acknowledge: authenticated, in the app.
     Notifications.setNotificationCategoryAsync(PAGEWELL_ALARM_CATEGORY_ID, [
       {
         identifier: PAGEWELL_ALARM_DISMISS_ACTION_ID,
         buttonTitle: "Dismiss",
-        options: opensAuthenticatedApp,
+        options: answersInBackground,
       },
       {
         identifier: PAGEWELL_ALARM_SNOOZE_5_ACTION_ID,
         buttonTitle: "Snooze 5 min",
-        options: opensAuthenticatedApp,
+        options: answersInBackground,
       },
       {
         identifier: PAGEWELL_ALARM_SNOOZE_15_ACTION_ID,
         buttonTitle: "Snooze 15 min",
-        options: opensAuthenticatedApp,
+        options: answersInBackground,
       },
     ]),
   ]);
@@ -606,6 +646,8 @@ async function handlePageResponse(response: Notifications.NotificationResponse):
   if (response.actionIdentifier === PAGEWELL_ACKNOWLEDGE_ACTION_ID) {
     void trackAppEvent("notification_opened", { path: "/pages", properties: {} });
     await submitPageAcknowledgement(page);
+    const queued = await withQueueLock(readPageAckQueue);
+    if (queued.some((item) => item.pageId === page.pageId)) await noticeAnswerNotSent();
     return true;
   }
   // Escalating changes who gets woken up, so it is confirmed on the page screen.
@@ -631,40 +673,163 @@ function openAlarm(alarmId: string): void {
   );
 }
 
+const ALARM_QUEUE_KEY = "pagewell.alarm.responseQueue.v1";
 /**
- * Dismisses or snoozes an alarm from its notification: the push's one-shot
- * token first (no session needed), then the signed-in route when the token
- * is missing or already spent. An alarm that already settled elsewhere is
- * fine as it is. Its rings leave Notification Center either way.
+ * A snooze or dismiss that waited longer than this would land on a ring the
+ * person is no longer answering, so it is dropped (and they are told).
+ */
+const ALARM_RESPONSE_MAX_AGE_MS = 30 * 60_000;
+
+interface QueuedAlarmResponse {
+  alarmId: string;
+  response: AlarmResponseAction;
+  responseToken?: string;
+  queuedAt: number;
+}
+
+async function readAlarmQueue(): Promise<QueuedAlarmResponse[]> {
+  try {
+    const value = await SecureStore.getItemAsync(ALARM_QUEUE_KEY);
+    if (!value) return [];
+    const parsed = JSON.parse(value) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is QueuedAlarmResponse =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as QueuedAlarmResponse).alarmId === "string" &&
+        typeof (item as QueuedAlarmResponse).response === "object" &&
+        (item as QueuedAlarmResponse).response !== null &&
+        typeof (item as QueuedAlarmResponse).queuedAt === "number",
+    );
+  } catch {
+    return [];
+  }
+}
+
+async function writeAlarmQueue(queue: QueuedAlarmResponse[]): Promise<void> {
+  if (queue.length === 0) {
+    await SecureStore.deleteItemAsync(ALARM_QUEUE_KEY);
+    return;
+  }
+  await SecureStore.setItemAsync(
+    ALARM_QUEUE_KEY,
+    JSON.stringify(queue.slice(-MAX_QUEUED_RESPONSES)),
+    {
+      keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+    },
+  );
+}
+
+type AlarmOutcome = "delivered" | "settled" | "pending" | "undeliverable";
+
+/**
+ * Sends one queued answer: the push's one-shot token first (no session
+ * needed), then the signed-in route when the token is spent or missing.
+ * `settled` means the server says it no longer applies (already dismissed,
+ * canceled, gone), which is fine as it is. A network or server failure
+ * leaves it `pending` for the next pass.
+ */
+async function sendAlarmResponse(item: QueuedAlarmResponse): Promise<AlarmOutcome> {
+  if (Date.now() - item.queuedAt > ALARM_RESPONSE_MAX_AGE_MS) return "undeliverable";
+  const { alarmId, response, responseToken } = item;
+  if (responseToken) {
+    try {
+      await withFlushTimeout((signal) =>
+        respondToAlarmByToken(alarmId, responseToken, response, { signal }),
+      );
+      return "delivered";
+    } catch (error) {
+      if (!isSettledAlarmError(error)) return "pending";
+    }
+  }
+  if (!getCookie()) return responseToken ? "settled" : "undeliverable";
+  try {
+    await withFlushTimeout((signal) =>
+      response.action === "snooze"
+        ? snoozeAlarm(alarmId, response.minutes, { signal })
+        : dismissAlarm(alarmId, { signal }),
+    );
+    return "delivered";
+  } catch (error) {
+    return isSettledAlarmError(error) ? "settled" : "pending";
+  }
+}
+
+let alarmFlush: Promise<void> | null = null;
+let alarmFlushRequested = false;
+
+/**
+ * Sends the queued alarm answers; run on launch, on return to the app and
+ * every 30 s with the other queues. An alarm's rings leave Notification
+ * Center once its answer is delivered or settled, and are left alone while
+ * it is still waiting to be sent.
+ */
+export async function flushAlarmResponses(): Promise<void> {
+  if (alarmFlush) {
+    alarmFlushRequested = true;
+    return alarmFlush;
+  }
+  const task = (async () => {
+    do {
+      alarmFlushRequested = false;
+      const queue = await withQueueLock(readAlarmQueue);
+      const finished = new Set<QueuedAlarmResponse>();
+      let lost = false;
+      for (const item of queue) {
+        const outcome = await sendAlarmResponse(item);
+        if (outcome === "pending") continue;
+        finished.add(item);
+        if (outcome === "undeliverable") lost = true;
+        else await dismissAlarmNotifications(item.alarmId).catch(() => 0);
+      }
+      if (finished.size > 0) {
+        await withQueueLock(async () => {
+          const current = await readAlarmQueue();
+          await writeAlarmQueue(
+            current.filter(
+              (item) =>
+                ![...finished].some(
+                  (done) => done.alarmId === item.alarmId && done.queuedAt === item.queuedAt,
+                ),
+            ),
+          );
+        });
+      }
+      if (lost) await noticeAnswerNotSent();
+    } while (alarmFlushRequested);
+  })();
+  alarmFlush = task;
+  try {
+    await task;
+  } finally {
+    if (alarmFlush === task) alarmFlush = null;
+  }
+}
+
+/**
+ * Dismisses or snoozes an alarm from its notification. The answer is
+ * queued before it is sent, so an offline snooze is retried instead of
+ * lost, and the person is told when it is still waiting.
  */
 export async function respondToAlarm(
   alarmId: string,
   response: AlarmResponseAction,
   responseToken?: string,
 ): Promise<void> {
-  try {
-    if (responseToken) {
-      try {
-        await withFlushTimeout((signal) =>
-          respondToAlarmByToken(alarmId, responseToken, response, { signal }),
-        );
-        return;
-      } catch {
-        // Spent, expired or offline: the session route below decides.
-      }
-    }
-    if (!getCookie()) return;
-    try {
-      await withFlushTimeout((signal) =>
-        response.action === "snooze"
-          ? snoozeAlarm(alarmId, response.minutes, { signal })
-          : dismissAlarm(alarmId, { signal }),
-      );
-    } catch (error) {
-      if (!isSettledAlarmError(error)) console.warn("Could not answer the alarm");
-    }
-  } finally {
-    await dismissAlarmNotifications(alarmId).catch(() => 0);
+  const queuedAt = Date.now();
+  alarmFlushRequested = true;
+  await withQueueLock(async () => {
+    const queue = await readAlarmQueue();
+    await writeAlarmQueue([
+      ...queue.filter((item) => item.alarmId !== alarmId),
+      { alarmId, response, ...(responseToken ? { responseToken } : {}), queuedAt },
+    ]);
+  });
+  await flushAlarmResponses();
+  const waiting = await withQueueLock(readAlarmQueue);
+  if (waiting.some((item) => item.alarmId === alarmId && item.queuedAt === queuedAt)) {
+    await noticeAnswerNotSent();
   }
 }
 
@@ -805,7 +970,7 @@ export async function handleNotificationResponse(
     input = { action: "no", actionDigest: data.actionDigest };
   }
   if (input) {
-    await submitOrQueue({
+    await submitFromNotification({
       interactionId: data.interactionId,
       input,
       ...(data.responseToken ? { responseToken: data.responseToken } : {}),
