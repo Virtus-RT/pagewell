@@ -14,6 +14,7 @@ import {
   askContextSchema,
   askCreateSchema,
   askWithdrawSchema,
+  DEVICE_PLATFORMS,
   INBOX_UNFILED_PROJECT_NAME,
   type InboxInteractionDto,
   resolveAskKind,
@@ -258,7 +259,11 @@ export const asksAgentRoute = new Hono<AgentEnv>()
       .select()
       .from(device)
       .where(
-        and(eq(device.userId, token.userId), eq(device.active, true), eq(device.platform, "ios")),
+        and(
+          eq(device.userId, token.userId),
+          eq(device.active, true),
+          inArray(device.platform, DEVICE_PLATFORMS),
+        ),
       )
       .orderBy(desc(device.lastSeenAt));
 

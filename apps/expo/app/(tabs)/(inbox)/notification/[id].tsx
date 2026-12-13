@@ -8,7 +8,6 @@ import {
   useLocalSearchParams,
   useRouter,
 } from "expo-router";
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type ColorValue, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppIcon } from "../../../../src/components/app-icon";
@@ -35,6 +34,7 @@ import {
   LoadingState,
 } from "../../../../src/ui/empty-state";
 import { Cell, List, Section, useStackedRows } from "../../../../src/ui/list";
+import { type SFSymbol, SymbolView } from "../../../../src/ui/symbol";
 import { Text, useFontScale } from "../../../../src/ui/text";
 import { colors, metrics, space } from "../../../../src/ui/tokens";
 

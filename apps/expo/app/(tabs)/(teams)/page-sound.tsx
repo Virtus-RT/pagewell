@@ -5,7 +5,6 @@ import {
 } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { createVideoPlayer, type VideoPlayer, type VideoSource } from "expo-video";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../../src/lib/api";
@@ -13,6 +12,7 @@ import { alertFailure } from "../../../src/lib/haptics";
 import { isPad } from "../../../src/lib/layout";
 import { ErrorState, isNetworkError, LoadingState } from "../../../src/ui/empty-state";
 import { List, Row, Section } from "../../../src/ui/list";
+import { SymbolView } from "../../../src/ui/symbol";
 import { colors } from "../../../src/ui/tokens";
 
 const simulatorPreview = __DEV__ && !Device.isDevice;

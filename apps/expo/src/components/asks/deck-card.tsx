@@ -6,7 +6,6 @@ import {
   type InboxInteractionDto,
 } from "@pagewell/contracts";
 import * as Haptics from "expo-haptics";
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import { useVideoPlayer, VideoView } from "expo-video";
 import {
   type Ref,
@@ -41,6 +40,7 @@ import type { InteractionAnswer } from "../../lib/interactions";
 import { spoken } from "../../ui/a11y";
 import { SourceAvatar } from "../../ui/avatar";
 import { StatusDot } from "../../ui/status-dot";
+import { type SFSymbol, SymbolView } from "../../ui/symbol";
 import { Text } from "../../ui/text";
 import { type ColorName, colors, space, typography } from "../../ui/tokens";
 import { downloadAttachment, FAILURE_WORDS, useAttachmentDownload } from "./attachments";

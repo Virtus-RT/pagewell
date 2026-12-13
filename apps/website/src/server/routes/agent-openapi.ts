@@ -144,7 +144,7 @@ const schemas: Record<string, JsonSchema> = {
   ),
   Device: object({
     id: str,
-    platform: { const: "ios" },
+    platform: { enum: ["ios", "android"] },
     deviceName: nullableStr,
     active: bool,
     liveActivitiesCapable: bool,

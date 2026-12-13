@@ -1,4 +1,3 @@
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import type { Ref } from "react";
 import {
   ActivityIndicator,
@@ -9,6 +8,7 @@ import {
   type View,
   type ViewStyle,
 } from "react-native";
+import { type SFSymbol, SymbolView } from "./symbol";
 import { Text, useFontScale } from "./text";
 import { type ColorName, colors, radius, space } from "./tokens";
 

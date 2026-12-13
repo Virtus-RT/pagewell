@@ -1,5 +1,4 @@
 import type { InboxNotificationSummaryDto } from "@pagewell/contracts";
-import { SymbolView } from "expo-symbols";
 import { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { formatListDate } from "../lib/dates";
@@ -7,6 +6,7 @@ import { linkDestinationLabel } from "../lib/inbox-body";
 import { spoken } from "../ui/a11y";
 import { Cell, useStackedRows, useTextMeasure } from "../ui/list";
 import { MenuLink, type MenuLinkAction } from "../ui/menu-link";
+import { SymbolView } from "../ui/symbol";
 import { Text, useFontScale } from "../ui/text";
 import { colors, space } from "../ui/tokens";
 

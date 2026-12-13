@@ -5,9 +5,10 @@ export const APNS_PAYLOAD_BYTE_LIMIT = 4_096;
 
 /**
  * Byte budget for the JSON-serialized Expo push message. Expo re-wraps the
- * message into the final APNs payload (an `aps` alert envelope, scope keys,
- * rich-content attachments), so a generous margin keeps the delivered payload
- * clearly below the 4,096-byte APNs cap even after that re-encoding.
+ * message into the final APNs or FCM payload (an `aps` alert envelope or FCM
+ * data map, scope keys, rich-content attachments), so a generous margin keeps
+ * the delivered payload clearly below both the 4,096-byte APNs cap and the
+ * 4,096-byte FCM data cap even after that re-encoding.
  */
 export const EXPO_MESSAGE_BYTE_BUDGET = 3_328;
 

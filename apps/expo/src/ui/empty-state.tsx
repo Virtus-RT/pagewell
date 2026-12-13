@@ -1,8 +1,8 @@
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import { ActivityIndicator, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { ApiError } from "../lib/api-error";
 import { spoken } from "./a11y";
 import { Button } from "./button";
+import { type SFSymbol, SymbolView } from "./symbol";
 import { Text } from "./text";
 import { colors, space } from "./tokens";
 

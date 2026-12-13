@@ -14,6 +14,7 @@ import {
   type AlarmUrgency,
   alarmStatusSchema,
   alarmUrgencySchema,
+  DEVICE_PLATFORMS,
   type PagewellPageSound,
   pagewellPageSoundFile,
   pagewellPageSoundSchema,
@@ -135,10 +136,17 @@ async function activeDevicesOf(userId: string) {
   return db
     .select({
       token: device.expoPushToken,
+      platform: device.platform,
       criticalAlerts: device.criticalAlerts,
     })
     .from(device)
-    .where(and(eq(device.userId, userId), eq(device.active, true), eq(device.platform, "ios")));
+    .where(
+      and(
+        eq(device.userId, userId),
+        eq(device.active, true),
+        inArray(device.platform, DEVICE_PLATFORMS),
+      ),
+    );
 }
 
 async function deactivateStaleTokens(tokens: string[]): Promise<void> {
@@ -746,6 +754,7 @@ export async function processAlarmWork(nowMs = Date.now()): Promise<number> {
           to: targets.map(
             (target): PageTarget => ({
               token: target.token,
+              platform: target.platform === "android" ? "android" : "ios",
               critical: target.criticalAlerts === "authorized",
               sound: soundFile,
               criticalVolume,

@@ -1,6 +1,7 @@
 import {
   type CriticalAlertState,
   criticalAlertStateSchema,
+  DEVICE_PLATFORMS,
   type OncallGroupDto,
   type OncallOverrideDto,
   type OncallPageCreateInput,
@@ -468,11 +469,16 @@ async function devicesOf(userIds: string[]) {
     .select({
       userId: device.userId,
       token: device.expoPushToken,
+      platform: device.platform,
       criticalAlerts: device.criticalAlerts,
     })
     .from(device)
     .where(
-      and(inArray(device.userId, userIds), eq(device.active, true), eq(device.platform, "ios")),
+      and(
+        inArray(device.userId, userIds),
+        eq(device.active, true),
+        inArray(device.platform, DEVICE_PLATFORMS),
+      ),
     );
 }
 
@@ -526,7 +532,7 @@ function nextRingAfter(
 async function sendPageAlert(
   page: PageRow,
   groupName: string,
-  targets: Array<{ token: string; criticalAlerts: string | null }>,
+  targets: Array<{ token: string; platform?: string; criticalAlerts: string | null }>,
   responseToken: string | undefined,
   ring: number,
   preference?: PreferenceRow,
@@ -539,6 +545,7 @@ async function sendPageAlert(
       to: targets.map(
         (target): PageTarget => ({
           token: target.token,
+          platform: target.platform === "android" ? "android" : "ios",
           critical: target.criticalAlerts === "authorized",
           sound,
           criticalVolume,

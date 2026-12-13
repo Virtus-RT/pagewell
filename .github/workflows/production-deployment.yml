@@ -1,7 +1,17 @@
 name: Production Deployment
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build (ios, android, or all)
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - ios
+          - android
 
 permissions:
   contents: read
@@ -12,7 +22,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Build and submit iOS app
+    name: Build and submit mobile apps
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 20
@@ -55,6 +65,7 @@ jobs:
           npx expo-doctor@1.20.1
 
       - name: Build and submit to App Store Connect
+        if: inputs.platform == 'all' || inputs.platform == 'ios' || inputs.platform == ''
         working-directory: apps/expo
         run: >-
           eas build
@@ -62,5 +73,17 @@ jobs:
           --profile production
           --auto-submit-with-profile production
           --message "Production deployment from ${{ github.sha }}"
+          --non-interactive
+          --no-wait
+
+      - name: Build and submit to Google Play
+        if: inputs.platform == 'all' || inputs.platform == 'android' || inputs.platform == ''
+        working-directory: apps/expo
+        run: >-
+          eas build
+          --platform android
+          --profile production
+          --auto-submit-with-profile production
+          --message "Production Android deployment from ${{ github.sha }}"
           --non-interactive
           --no-wait

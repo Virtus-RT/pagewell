@@ -517,6 +517,7 @@ describe("agent notification withdrawal", () => {
       {
         to: "ExponentPushToken[a1]",
         data: { v: 1, command: "notification.withdraw", eventId: "anot_mine" },
+        ttl: 3600,
         _contentAvailable: true,
       },
     ]);

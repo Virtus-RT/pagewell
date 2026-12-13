@@ -1,9 +1,9 @@
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import { StyleSheet, View } from "react-native";
 import { useLayout } from "../../lib/layout";
 import { spoken } from "../../ui/a11y";
 import { Button } from "../../ui/button";
 import { Cell, useStackedRows } from "../../ui/list";
+import { type SFSymbol, SymbolView } from "../../ui/symbol";
 import { Text } from "../../ui/text";
 import { colors, metrics, space } from "../../ui/tokens";
 

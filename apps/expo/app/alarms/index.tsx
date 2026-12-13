@@ -7,7 +7,6 @@ import {
 } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Redirect, Stack, useFocusEffect, useRouter } from "expo-router";
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -43,6 +42,7 @@ import { backOr } from "../../src/lib/navigation";
 import { spoken } from "../../src/ui/a11y";
 import { EmptyState, ErrorState, isNetworkError, LoadingState } from "../../src/ui/empty-state";
 import { Cell, Chevron, List, Section } from "../../src/ui/list";
+import { type SFSymbol, SymbolView } from "../../src/ui/symbol";
 import { Text } from "../../src/ui/text";
 import { colors, metrics, radius, space } from "../../src/ui/tokens";
 

@@ -1,7 +1,6 @@
 import type { AlarmDto, AlarmSnoozeMinutes } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Redirect, Stack, useLocalSearchParams } from "expo-router";
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -34,6 +33,7 @@ import { spoken } from "../../src/ui/a11y";
 import { Button } from "../../src/ui/button";
 import { EmptyState, ErrorState, isNetworkError, LoadingState } from "../../src/ui/empty-state";
 import { List } from "../../src/ui/list";
+import { type SFSymbol, SymbolView } from "../../src/ui/symbol";
 import { Text, useFontScale } from "../../src/ui/text";
 import { colors, radius, space } from "../../src/ui/tokens";
 

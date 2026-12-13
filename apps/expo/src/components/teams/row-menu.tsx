@@ -1,4 +1,4 @@
-import { Host, Menu, Rectangle } from "@expo/ui/swift-ui";
+import { Host, Menu, Button as MenuButton, Rectangle, Toggle } from "@expo/ui/swift-ui";
 import {
   accessibilityHint,
   accessibilityLabel,
@@ -12,6 +12,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import type { SFSymbol } from "../../ui/symbol";
 
 /** Larger than any row: the menu's hit area fills whatever the host is given. */
 const FILL = 100_000;
@@ -22,6 +23,23 @@ const FILL = 100_000;
  */
 const ANCHOR_WIDTH = { trailing: 160, leading: 300 } as const;
 
+/**
+ * One entry in a row's menu. The shape is the same on both platforms: iOS
+ * renders it as a SwiftUI `Button` (or `Toggle` when `selected` is set, which
+ * draws the menu's checkmark); Android renders a plain action sheet
+ * (`row-menu.android.tsx`), since it has no native menu component.
+ */
+export interface RowMenuItem {
+  label: string;
+  /** SF Symbol shown beside the label on iOS (and mapped on Android). */
+  icon?: SFSymbol;
+  destructive?: boolean;
+  disabled?: boolean;
+  /** Set for a one-of-a-set choice: the menu checks the selected item. */
+  selected?: boolean;
+  onPress: () => void;
+}
+
 export interface RowMenuProps {
   /** What VoiceOver reads for the control ("Repeat Every", "Manage Priya Shah"). */
   label: string;
@@ -31,8 +49,8 @@ export interface RowMenuProps {
   disabled?: boolean;
   /** The row or control as it is drawn; it never receives the touch. */
   children: ReactNode;
-  /** The menu's items (`Button`, `Toggle`, `Section`, `Divider` from `@expo/ui/swift-ui`). */
-  menu: ReactNode;
+  /** The menu's actions, in order. */
+  items: readonly RowMenuItem[];
   /**
    * The end of a full row that is the control: `trailing` for a pop-up
    * button's value (as in Settings), `leading` for an action row's title.
@@ -49,6 +67,9 @@ export interface RowMenuProps {
  * Native view underneath only draws; a clear SwiftUI menu label covers it and
  * takes the touch. The tap that closes the menu never reaches the content
  * under it (`modules/pagewell-menu-gate`).
+ *
+ * Android uses `row-menu.android.tsx`: a React Native sheet, because Android
+ * has no equivalent declarative menu that can be overlaid like this.
  */
 export function RowMenu({
   label,
@@ -56,7 +77,7 @@ export function RowMenu({
   value,
   disabled,
   children,
-  menu,
+  items,
   anchor,
   style,
 }: RowMenuProps) {
@@ -90,7 +111,26 @@ export function RowMenu({
             disabledModifier(Boolean(disabled)),
           ]}
         >
-          {menu}
+          {items.map((item) =>
+            item.selected === undefined ? (
+              <MenuButton
+                key={item.label}
+                label={item.label}
+                onPress={item.onPress}
+                role={item.destructive ? "destructive" : "default"}
+                systemImage={item.icon}
+              />
+            ) : (
+              <Toggle
+                isOn={item.selected}
+                key={item.label}
+                label={item.label}
+                onIsOnChange={() => {
+                  if (!item.disabled && !item.selected) item.onPress();
+                }}
+              />
+            ),
+          )}
         </Menu>
       </Host>
     </View>

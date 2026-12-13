@@ -15,7 +15,6 @@ import {
   useRoute,
 } from "expo-router/react-navigation";
 import * as SecureStore from "expo-secure-store";
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import {
   type ReactNode,
   type RefObject,
@@ -93,6 +92,7 @@ import { spoken } from "../../src/ui/a11y";
 import { SourceAvatar } from "../../src/ui/avatar";
 import { EmptyState, ErrorState, isNetworkError, LoadingState } from "../../src/ui/empty-state";
 import { List, readingColumn, useScreenMargin, useStackedRows } from "../../src/ui/list";
+import { type SFSymbol, SymbolView } from "../../src/ui/symbol";
 import { Text, useFontScale } from "../../src/ui/text";
 import { Timeline, type TimelineEntry, type TimelineTone } from "../../src/ui/timeline";
 import { colors, radius, space, typography, usePalette } from "../../src/ui/tokens";

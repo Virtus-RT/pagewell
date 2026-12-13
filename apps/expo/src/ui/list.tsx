@@ -1,4 +1,3 @@
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import {
   Children,
   createContext,
@@ -32,6 +31,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLayout } from "../lib/layout";
 import { spoken } from "./a11y";
 import { Button } from "./button";
+import { type SFSymbol, SymbolView } from "./symbol";
 import { breakableText, Text, useFontScale } from "./text";
 import { type ColorName, colors, metrics, radius, space, typography } from "./tokens";
 

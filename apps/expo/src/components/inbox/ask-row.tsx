@@ -1,4 +1,3 @@
-import { SymbolView } from "expo-symbols";
 import { memo } from "react";
 import { type AccessibilityActionEvent, StyleSheet, View } from "react-native";
 import {
@@ -15,6 +14,7 @@ import { spoken } from "../../ui/a11y";
 import { SourceAvatar } from "../../ui/avatar";
 import { Button } from "../../ui/button";
 import { Cell, useBreakable, useStackedRows, useTextMeasure } from "../../ui/list";
+import { SymbolView } from "../../ui/symbol";
 import { Text, useFontScale } from "../../ui/text";
 import { colors, metrics, space } from "../../ui/tokens";
 import { outcomeLine } from "./format";

@@ -319,35 +319,37 @@ export default function SignInScreen() {
           </View>
         ) : (
           <>
-            <View style={busy !== null && busy !== "apple" ? styles.disabled : null}>
-              <AppleAuthentication.AppleAuthenticationButton
-                // The native button only reads its style when created.
-                key={colorScheme ?? "light"}
-                buttonStyle={
-                  colorScheme === "dark"
-                    ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
-                    : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
-                }
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                cornerRadius={radius.capsule(BUTTON_HEIGHT)}
-                onPress={() => {
-                  if (!busy) void continueWithApple();
-                }}
-                style={styles.appleButton}
-              />
-              {busy === "apple" ? (
-                // The native button can't show progress: cover its label
-                // with the same black capsule and a white spinner.
-                <View
-                  accessibilityLabel="Signing in with Apple"
-                  accessible
-                  pointerEvents="none"
-                  style={styles.appleBusy}
-                >
-                  <ActivityIndicator color={colors.onAccent} />
-                </View>
-              ) : null}
-            </View>
+            {Platform.OS === "ios" ? (
+              <View style={busy !== null && busy !== "apple" ? styles.disabled : null}>
+                <AppleAuthentication.AppleAuthenticationButton
+                  // The native button only reads its style when created.
+                  key={colorScheme ?? "light"}
+                  buttonStyle={
+                    colorScheme === "dark"
+                      ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+                      : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+                  }
+                  buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                  cornerRadius={radius.capsule(BUTTON_HEIGHT)}
+                  onPress={() => {
+                    if (!busy) void continueWithApple();
+                  }}
+                  style={styles.appleButton}
+                />
+                {busy === "apple" ? (
+                  // The native button can't show progress: cover its label
+                  // with the same black capsule and a white spinner.
+                  <View
+                    accessibilityLabel="Signing in with Apple"
+                    accessible
+                    pointerEvents="none"
+                    style={styles.appleBusy}
+                  >
+                    <ActivityIndicator color={colors.onAccent} />
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
             <Pressable
               accessibilityLabel={busy === "google" ? "Signing in with SSO" : undefined}
               accessibilityRole="button"

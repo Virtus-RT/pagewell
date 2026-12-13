@@ -22,7 +22,7 @@ import { Redirect, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import type { LiveActivity } from "expo-widgets";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import PagewellAgentActivity from "../src/widgets/PagewellAgentActivity";
 
@@ -30,7 +30,9 @@ const PROGRESS_STEPS = [0, 0.25, 0.5, 0.75, 1] as const;
 const ACCENTS = ["#EB5E42", "#FF9F0A", "#64D2FF", "#FF6B8A"] as const;
 
 export default function LiveActivityLab() {
-  if (!__DEV__) return <Redirect href="/" />;
+  // Live Activities are iOS-only; Android will use an ongoing notification
+  // instead (follow-up), so the lab has nothing to preview there.
+  if (!__DEV__ || Platform.OS !== "ios") return <Redirect href="/" />;
   return <Lab />;
 }
 

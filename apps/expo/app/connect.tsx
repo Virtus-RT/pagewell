@@ -1,6 +1,5 @@
 import type { EventDto } from "@pagewell/contracts";
 import { Stack } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -17,6 +16,7 @@ import { deviceNoun } from "../src/lib/layout";
 import { backOr } from "../src/lib/navigation";
 import { ErrorState, isNetworkError, LoadingState } from "../src/ui/empty-state";
 import { ActionRow, Cell, List, Row, Section } from "../src/ui/list";
+import { SymbolView } from "../src/ui/symbol";
 import { Text } from "../src/ui/text";
 import { colors, metrics, radius, space } from "../src/ui/tokens";
 

@@ -1,10 +1,12 @@
 import { requireOptionalNativeModule } from "expo";
+import { Platform } from "react-native";
 import { isPad } from "./layout";
 
 /**
- * Hardware keyboard shortcuts on iPad, through the local
- * `modules/pagewell-key-commands` native module. Builds without the module,
- * iPhone and tests do nothing.
+ * Hardware keyboard shortcuts, through the local
+ * `modules/pagewell-key-commands` native module (UIKeyCommand on iPad,
+ * Window.Callback key events on Android tablets, Chromebooks and anything
+ * with a physical keyboard). Builds without the module and tests do nothing.
  */
 export type KeyModifier = "command" | "shift" | "option" | "control";
 
@@ -27,9 +29,10 @@ interface PagewellKeyCommandsModule {
   };
 }
 
-const native = isPad
-  ? requireOptionalNativeModule<PagewellKeyCommandsModule>("PagewellKeyCommands")
-  : null;
+const native =
+  Platform.OS === "ios" && !isPad
+    ? null
+    : requireOptionalNativeModule<PagewellKeyCommandsModule>("PagewellKeyCommands");
 const handlers = new Map<string, Set<() => void>>();
 
 native?.addListener("onKeyCommand", ({ id }) => {

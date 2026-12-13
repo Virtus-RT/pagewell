@@ -1,4 +1,3 @@
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import { type ComponentProps, type Ref, useState } from "react";
 import {
   type LayoutChangeEvent,
@@ -10,6 +9,7 @@ import {
 } from "react-native";
 import { spoken } from "../../ui/a11y";
 import { useBreakable, useLeadingAbove, useStackedRows } from "../../ui/list";
+import { type SFSymbol, SymbolView } from "../../ui/symbol";
 import { Text, useFontScale } from "../../ui/text";
 import { colors, space } from "../../ui/tokens";
 

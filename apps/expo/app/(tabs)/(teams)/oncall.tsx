@@ -1,4 +1,3 @@
-import { Toggle } from "@expo/ui/swift-ui";
 import {
   type CriticalAlertState,
   type OncallGroupDto,
@@ -9,7 +8,6 @@ import {
 } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import {
@@ -48,6 +46,7 @@ import {
   useStackedRows,
   useTextMeasure,
 } from "../../../src/ui/list";
+import { SymbolView } from "../../../src/ui/symbol";
 import { Text } from "../../../src/ui/text";
 import { colors, space } from "../../../src/ui/tokens";
 
@@ -342,19 +341,16 @@ export default function OncallScreen() {
                   <RowMenu
                     anchor="trailing"
                     hint="Chooses how often the alert repeats"
+                    items={RING_INTERVALS.map((option) => ({
+                      label: option.label,
+                      selected: option.seconds === settings.ringIntervalSeconds,
+                      onPress: () => {
+                        if (option.seconds !== settings.ringIntervalSeconds) {
+                          void saveSettings({ ringIntervalSeconds: option.seconds });
+                        }
+                      },
+                    }))}
                     label="Repeat Every"
-                    menu={RING_INTERVALS.map((option) => (
-                      <Toggle
-                        isOn={option.seconds === settings.ringIntervalSeconds}
-                        key={option.label}
-                        label={option.label}
-                        onIsOnChange={() => {
-                          if (option.seconds !== settings.ringIntervalSeconds) {
-                            void saveSettings({ ringIntervalSeconds: option.seconds });
-                          }
-                        }}
-                      />
-                    ))}
                     value={intervalLabel(settings.ringIntervalSeconds)}
                   >
                     <Row

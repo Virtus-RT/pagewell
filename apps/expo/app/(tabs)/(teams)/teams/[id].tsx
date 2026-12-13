@@ -1,4 +1,3 @@
-import { Button as MenuButton } from "@expo/ui/swift-ui";
 import type {
   OncallGroupDto,
   OncallPageDto,
@@ -452,21 +451,19 @@ export default function TeamScreen() {
                   anchor="leading"
                   disabled={inviting}
                   hint="Creates a join link and opens the share sheet"
+                  items={[
+                    {
+                      icon: "person.badge.plus",
+                      label: "Invite as Member",
+                      onPress: () => invite("member"),
+                    },
+                    {
+                      icon: "person.badge.key",
+                      label: "Invite as Admin",
+                      onPress: () => invite("admin"),
+                    },
+                  ]}
                   label={inviting ? "Creating Link…" : "Invite People…"}
-                  menu={
-                    <>
-                      <MenuButton
-                        label="Invite as Member"
-                        onPress={() => invite("member")}
-                        systemImage="person.badge.plus"
-                      />
-                      <MenuButton
-                        label="Invite as Admin"
-                        onPress={() => invite("admin")}
-                        systemImage="person.badge.key"
-                      />
-                    </>
-                  }
                 >
                   <ActionRow
                     disabled={inviting}

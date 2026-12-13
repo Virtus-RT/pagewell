@@ -10,7 +10,6 @@ import * as Haptics from "expo-haptics";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { StatusBar } from "expo-status-bar";
-import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -62,6 +61,7 @@ import { backOr } from "../../src/lib/navigation";
 import { Button } from "../../src/ui/button";
 import { ErrorState, isNetworkError, LoadingState } from "../../src/ui/empty-state";
 import { useReduceMotion } from "../../src/ui/motion";
+import { SymbolView } from "../../src/ui/symbol";
 import { Text } from "../../src/ui/text";
 import { colors, space } from "../../src/ui/tokens";
 

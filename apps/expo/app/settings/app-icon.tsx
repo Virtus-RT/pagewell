@@ -4,12 +4,12 @@ import {
   supportsAlternateIcons,
 } from "expo-alternate-app-icons";
 import { Stack } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Image, StyleSheet, View } from "react-native";
 import { type AppIconOption, appIconOptions } from "../../src/lib/app-icons";
 import { haptic } from "../../src/lib/haptics";
 import { Cell, List, Section } from "../../src/ui/list";
+import { SymbolView } from "../../src/ui/symbol";
 import { Text } from "../../src/ui/text";
 import { colors, metrics, radius } from "../../src/ui/tokens";
 

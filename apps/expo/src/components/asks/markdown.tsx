@@ -1,4 +1,3 @@
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import {
   createContext,
   Fragment,
@@ -22,6 +21,7 @@ import {
 import { openExternalLink } from "../../lib/inbox-body";
 import { type Block, type ListItem, markdownBlocks, type Span, spanText } from "../../lib/markdown";
 import { Button } from "../../ui/button";
+import { type SFSymbol, SymbolView } from "../../ui/symbol";
 import { Text, useFontScale } from "../../ui/text";
 import {
   colors,

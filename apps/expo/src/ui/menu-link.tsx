@@ -1,8 +1,8 @@
 import { type Href, Link } from "expo-router";
-import type { SFSymbol } from "expo-symbols";
 import { cloneElement, type ReactElement } from "react";
 import type { AccessibilityActionEvent, AccessibilityActionInfo } from "react-native";
 import { useScreenReader } from "./a11y";
+import type { SFSymbol } from "./symbol";
 
 export interface MenuLinkAction {
   /** The accessibility action's name; unique within the menu. */

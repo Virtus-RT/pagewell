@@ -1,7 +1,9 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
+  DEVICE_PLATFORMS,
   INBOUND_FORMATS,
   type InboundFormat,
+  isPushPlatform,
   type WebhookRequest,
   type WebhookResponse,
   webhookRequestSchema,
@@ -379,7 +381,7 @@ export const hooksRoute = new Hono()
         return c.json<WebhookResponse>({ ok: false, error: "Invalid device selection" }, 400);
       }
       targetedDevices = selected.filter(
-        (registeredDevice) => registeredDevice.active && registeredDevice.platform === "ios",
+        (registeredDevice) => registeredDevice.active && isPushPlatform(registeredDevice.platform),
       );
     }
 
@@ -477,7 +479,11 @@ export const hooksRoute = new Hono()
         .select()
         .from(device)
         .where(
-          and(eq(device.userId, svc.userId), eq(device.active, true), eq(device.platform, "ios")),
+          and(
+            eq(device.userId, svc.userId),
+            eq(device.active, true),
+            inArray(device.platform, DEVICE_PLATFORMS),
+          ),
         )
         .orderBy(desc(device.lastSeenAt));
     }
@@ -784,7 +790,13 @@ export async function pushWithdrawalCommand(
   const devices = await db
     .select()
     .from(device)
-    .where(and(eq(device.userId, userId), eq(device.active, true), eq(device.platform, "ios")));
+    .where(
+      and(
+        eq(device.userId, userId),
+        eq(device.active, true),
+        inArray(device.platform, DEVICE_PLATFORMS),
+      ),
+    );
   const messages = buildNotificationWithdrawalPushMessages(
     devices.map((registeredDevice) => registeredDevice.expoPushToken),
     notificationId,

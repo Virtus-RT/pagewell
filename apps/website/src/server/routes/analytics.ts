@@ -67,7 +67,11 @@ export const analyticsRoute = new Hono().post("/events", async (c) => {
   const session = await auth.api
     .getSession({ headers: c.req.raw.headers, query: { disableRefresh: true } })
     .catch(() => null);
-  if (input.surface === "ios" && !session && !IOS_PRE_AUTH_EVENTS.has(input.name)) {
+  if (
+    (input.surface === "ios" || input.surface === "android") &&
+    !session &&
+    !IOS_PRE_AUTH_EVENTS.has(input.name)
+  ) {
     return c.json({ error: "Sign in to send this event" }, 401);
   }
 

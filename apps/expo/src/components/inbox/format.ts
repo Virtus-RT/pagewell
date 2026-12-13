@@ -1,6 +1,6 @@
 import type { InboxActivityKind, InboxProjectSummaryDto } from "@pagewell/contracts";
-import type { SFSymbol } from "expo-symbols";
 import type { RequestAnswer, RequestOutcome } from "../../lib/inbox-cache";
+import type { SFSymbol } from "../../ui/symbol";
 
 /**
  * A request's answer as History words it ("Approved", "Denied", "Yes",

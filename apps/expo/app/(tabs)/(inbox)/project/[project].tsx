@@ -1,7 +1,6 @@
 import type { InboxNotificationSummaryDto } from "@pagewell/contracts";
 import * as Device from "expo-device";
 import { Redirect, Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -46,6 +45,7 @@ import {
   useHorizontalSafeArea,
   useScreenMargin,
 } from "../../../../src/ui/list";
+import { SymbolView } from "../../../../src/ui/symbol";
 import { Text } from "../../../../src/ui/text";
 import { colors, space } from "../../../../src/ui/tokens";
 

@@ -1,11 +1,11 @@
 import type { TeamInviteDto } from "@pagewell/contracts";
-import { SymbolView } from "expo-symbols";
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { formatUpcoming } from "../../lib/dates";
 import { roleLabel } from "../../lib/teams";
 import { spoken } from "../../ui/a11y";
 import { Cell, useBreakable, useLargeText, useStackedRows, useTextMeasure } from "../../ui/list";
+import { SymbolView } from "../../ui/symbol";
 import { breakableText, Text } from "../../ui/text";
 import { colors, metrics, space } from "../../ui/tokens";
 import { FactLine } from "./fact-line";

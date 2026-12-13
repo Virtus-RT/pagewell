@@ -4,6 +4,7 @@ import {
   type AlarmUrgency,
   type AskKind,
   type AskPriority,
+  type DevicePlatform,
   type InteractionClosedPushData,
   type InteractionKind,
   type InteractionPushData,
@@ -66,6 +67,11 @@ export interface BuildPushInput {
 }
 
 const WELCOME_AVATAR_URL = "https://pagewell.xyz/icon-512.png";
+const ANDROID_CHANNEL_MESSAGES = "pagewell-messages";
+const ANDROID_CHANNEL_PAGES = "pagewell-pages";
+const ANDROID_CHANNEL_ALARMS = "pagewell-alarms";
+/** Cap delivery lifetime at 1 hour so stale alerts don't fire hours later. */
+const PUSH_TTL_SECONDS = 3_600;
 const WELCOME_MESSAGES = [
   {
     body: "welcome to pagewell!",
@@ -98,6 +104,8 @@ export function buildWelcomePushMessages(to: string): ExpoPushMessage[] {
       title: "Pagewell",
       body: message.body,
       priority: "high",
+      channelId: ANDROID_CHANNEL_MESSAGES,
+      ttl: PUSH_TTL_SECONDS,
       mutableContent: true,
       richContent: { image: WELCOME_AVATAR_URL },
       data,
@@ -129,6 +137,8 @@ export function buildPushMessages(input: BuildPushInput): ExpoPushMessage[] {
       title: resolved.title,
       body: resolved.summary ?? resolved.body,
       priority: "high",
+      channelId: ANDROID_CHANNEL_MESSAGES,
+      ttl: PUSH_TTL_SECONDS,
       mutableContent: true,
       ...(resolved.imageUrl ? { richContent: { image: resolved.imageUrl } } : {}),
       data,
@@ -148,6 +158,7 @@ export function buildNotificationWithdrawalPushMessages(
   return to.map((token) => ({
     to: token,
     data,
+    ttl: PUSH_TTL_SECONDS,
     _contentAvailable: true,
   }));
 }
@@ -192,6 +203,8 @@ export function buildInteractionPushMessages(input: BuildInteractionPushInput): 
       body: input.prompt,
       categoryId,
       priority: "high",
+      channelId: ANDROID_CHANNEL_MESSAGES,
+      ttl: PUSH_TTL_SECONDS,
       mutableContent: true,
       ...(input.imageUrl ? { richContent: { image: input.imageUrl } } : {}),
       data,
@@ -278,6 +291,8 @@ export function buildAskPushMessages(input: BuildAskPushInput): ExpoPushMessage[
       body: input.prompt,
       ...(categoryId ? { categoryId } : {}),
       priority: "high",
+      channelId: ANDROID_CHANNEL_MESSAGES,
+      ttl: PUSH_TTL_SECONDS,
       mutableContent: true,
       ...(input.imageUrl ? { richContent: { image: input.imageUrl } } : {}),
       ...(input.priority === "now"
@@ -299,11 +314,18 @@ export function buildInteractionClosedPushMessages(
     command: "interaction.closed",
     interactionId,
   };
-  return to.map((token) => ({ to: token, data, _contentAvailable: true }));
+  return to.map((token) => ({
+    to: token,
+    data,
+    ttl: PUSH_TTL_SECONDS,
+    _contentAvailable: true,
+  }));
 }
 
 export interface PageTarget {
   token: string;
+  /** Target device platform; defaults to `"ios"` for backwards compatibility. */
+  platform?: DevicePlatform;
   /** The device reported that its user allowed Critical Alerts. */
   critical: boolean;
   /** Bundled `.caf` filename for high-urgency alerts (defaults to `PAGEWELL_PAGE_SOUND`). */
@@ -356,6 +378,19 @@ export function buildPagePushMessages(input: BuildPagePushInput): ExpoPushMessag
     ...(input.ring ? { ring: input.ring } : {}),
   };
   return input.to.map((target) => {
+    const channelId = input.urgency === "low" ? ANDROID_CHANNEL_MESSAGES : ANDROID_CHANNEL_PAGES;
+    if (target.platform === "android") {
+      return fitPushMessage({
+        to: target.token,
+        title: input.title,
+        body: input.body,
+        categoryId: PAGEWELL_PAGE_CATEGORY_ID,
+        priority: "high",
+        channelId,
+        ttl: PUSH_TTL_SECONDS,
+        data,
+      });
+    }
     const soundName = target.sound || PAGEWELL_PAGE_SOUND;
     const volume = Math.min(1, Math.max(0.2, target.criticalVolume ?? 1));
     return fitPushMessage({
@@ -364,6 +399,8 @@ export function buildPagePushMessages(input: BuildPagePushInput): ExpoPushMessag
       body: input.body,
       categoryId: PAGEWELL_PAGE_CATEGORY_ID,
       priority: "high",
+      channelId,
+      ttl: PUSH_TTL_SECONDS,
       ...(input.urgency === "low"
         ? { sound: "default", interruptionLevel: "active" as const }
         : target.critical
@@ -394,11 +431,14 @@ export function buildPageClaimedPushMessages(
   return to.map((token) => ({
     to: token,
     data,
+    priority: "high",
+    ttl: PUSH_TTL_SECONDS,
     _contentAvailable: true,
     ...(notice
       ? {
           title: notice.title,
           body: notice.body,
+          channelId: ANDROID_CHANNEL_MESSAGES,
           sound: null,
           interruptionLevel: "passive" as const,
           collapseId: pageCollapseId(pageId),
@@ -446,6 +486,20 @@ export function buildAlarmPushMessages(input: BuildAlarmPushInput): ExpoPushMess
     urgency: input.urgency,
   };
   return input.to.map((target) => {
+    const channelId =
+      input.urgency === "active" ? ANDROID_CHANNEL_MESSAGES : ANDROID_CHANNEL_ALARMS;
+    if (target.platform === "android") {
+      return fitPushMessage({
+        to: target.token,
+        title: input.title,
+        body: input.body,
+        categoryId: PAGEWELL_ALARM_CATEGORY_ID,
+        priority: "high",
+        channelId,
+        ttl: PUSH_TTL_SECONDS,
+        data,
+      });
+    }
     const soundName = target.sound || PAGEWELL_PAGE_SOUND;
     const volume = Math.min(1, Math.max(0.2, target.criticalVolume ?? 1));
     const delivery =
@@ -465,6 +519,8 @@ export function buildAlarmPushMessages(input: BuildAlarmPushInput): ExpoPushMess
       body: input.body,
       categoryId: PAGEWELL_ALARM_CATEGORY_ID,
       priority: "high",
+      channelId,
+      ttl: PUSH_TTL_SECONDS,
       ...delivery,
       collapseId: alarmCollapseId(input.alarmId),
       mutableContent: true,
@@ -483,6 +539,8 @@ export function buildAlarmClearedPushMessages(to: string[], alarmId: string): Ex
   return to.map((token) => ({
     to: token,
     data,
+    priority: "high",
+    ttl: PUSH_TTL_SECONDS,
     _contentAvailable: true,
   }));
 }

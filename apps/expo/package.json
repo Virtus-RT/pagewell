@@ -6,6 +6,7 @@
   "scripts": {
     "start": "expo start",
     "ios": "expo run:ios",
+    "android": "expo run:android",
     "prebuild": "expo prebuild -p ios",
     "generate:icons": "swift scripts/generate-app-icons.swift",
     "typecheck": "tsc --noEmit",

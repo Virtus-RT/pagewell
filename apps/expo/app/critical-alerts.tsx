@@ -1,7 +1,6 @@
 import type { CriticalAlertState } from "@pagewell/contracts";
 import * as Notifications from "expo-notifications";
 import { Stack } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { AppState, Linking, StyleSheet, View } from "react-native";
 import {
@@ -13,6 +12,7 @@ import { deviceNoun, isPad } from "../src/lib/layout";
 import { backOr } from "../src/lib/navigation";
 import { type NotificationPermission, notificationPermission } from "../src/lib/setup";
 import { List } from "../src/ui/list";
+import { SymbolView } from "../src/ui/symbol";
 import { Text } from "../src/ui/text";
 import { colors, metrics, radius, space } from "../src/ui/tokens";
 

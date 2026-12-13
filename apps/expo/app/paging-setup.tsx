@@ -1,6 +1,5 @@
 import * as Notifications from "expo-notifications";
 import { Stack } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { CriticalAlertsStep, TestPageStep } from "../src/components/setup/paging-steps";
@@ -15,6 +14,7 @@ import { pagingTeams, useDeviceReadiness } from "../src/lib/setup";
 import { useTestPage } from "../src/lib/test-page";
 import { LoadingState } from "../src/ui/empty-state";
 import { List, Section } from "../src/ui/list";
+import { SymbolView } from "../src/ui/symbol";
 import { Text } from "../src/ui/text";
 import { colors, metrics, radius, space } from "../src/ui/tokens";
 

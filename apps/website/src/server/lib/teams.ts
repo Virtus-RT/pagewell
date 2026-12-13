@@ -1,6 +1,7 @@
 import {
   type CriticalAlertState,
   criticalAlertStateSchema,
+  DEVICE_PLATFORMS,
   type MemberReadinessDto,
   sanitizeDisplayText,
   type TeamDto,
@@ -167,7 +168,11 @@ async function readinessFor(userIds: string[]): Promise<Map<string, MemberReadin
       .select({ userId: device.userId, criticalAlerts: device.criticalAlerts })
       .from(device)
       .where(
-        and(inArray(device.userId, userIds), eq(device.active, true), eq(device.platform, "ios")),
+        and(
+          inArray(device.userId, userIds),
+          eq(device.active, true),
+          inArray(device.platform, DEVICE_PLATFORMS),
+        ),
       ),
     db
       .select({
@@ -505,7 +510,13 @@ export async function sendNotice(userIds: string[], notice: PagewellNotice): Pro
     const devices = await db
       .select({ token: device.expoPushToken })
       .from(device)
-      .where(and(eq(device.userId, userId), eq(device.active, true), eq(device.platform, "ios")));
+      .where(
+        and(
+          eq(device.userId, userId),
+          eq(device.active, true),
+          inArray(device.platform, DEVICE_PLATFORMS),
+        ),
+      );
     if (devices.length === 0) continue;
     const result = await sendPushMessages(
       buildPushMessages({

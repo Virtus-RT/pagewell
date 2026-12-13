@@ -1,6 +1,5 @@
 import type { AskAttachmentDto } from "@pagewell/contracts";
 import { Directory, File, Paths } from "expo-file-system";
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Alert,
@@ -36,6 +35,7 @@ import {
   useStackedRows,
   useTextMeasure,
 } from "../../ui/list";
+import { type SFSymbol, SymbolView } from "../../ui/symbol";
 import { Text, useFontScale } from "../../ui/text";
 import { colors, metrics, radius, space } from "../../ui/tokens";
 

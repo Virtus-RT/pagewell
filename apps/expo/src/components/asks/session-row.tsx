@@ -1,5 +1,4 @@
 import type { AskContextDto } from "@pagewell/contracts";
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { sessionDetails } from "../../lib/asks";
 import { spoken } from "../../ui/a11y";
@@ -11,6 +10,7 @@ import {
   useStackedRows,
   useTextMeasure,
 } from "../../ui/list";
+import { type SFSymbol, SymbolView } from "../../ui/symbol";
 import { Text, useFontScale } from "../../ui/text";
 import { colors, metrics, space } from "../../ui/tokens";
 

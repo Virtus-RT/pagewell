@@ -1,6 +1,5 @@
 import type { InboxActivityDto } from "@pagewell/contracts";
 import { useRouter } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { memo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { formatListDate } from "../../lib/dates";
@@ -8,6 +7,7 @@ import { spoken } from "../../ui/a11y";
 import { SourceAvatar } from "../../ui/avatar";
 import { Cell, Chevron, useLargeText, useStackedRows, useTextMeasure } from "../../ui/list";
 import { animateListChange } from "../../ui/motion";
+import { SymbolView } from "../../ui/symbol";
 import { Text, useFontScale } from "../../ui/text";
 import { colors, space } from "../../ui/tokens";
 import { activityKindLabel, resultMark } from "./format";

@@ -1,6 +1,4 @@
-import { Button as MenuButton } from "@expo/ui/swift-ui";
 import type { TeamMemberDto } from "@pagewell/contracts";
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useLayout } from "../../lib/layout";
@@ -15,6 +13,7 @@ import {
   useStackedRows,
   useTextMeasure,
 } from "../../ui/list";
+import { type SFSymbol, SymbolView } from "../../ui/symbol";
 import { breakableText, Text } from "../../ui/text";
 import { colors, metrics, radius, space } from "../../ui/tokens";
 import { RowMenu } from "./row-menu";
@@ -49,16 +48,13 @@ export interface MemberAction {
 function MoreMenu({ label, actions }: { label: string; actions: MemberAction[] }) {
   return (
     <RowMenu
+      items={actions.map((action) => ({
+        icon: action.icon,
+        label: action.label,
+        destructive: action.destructive,
+        onPress: action.run,
+      }))}
       label={label}
-      menu={actions.map((action) => (
-        <MenuButton
-          key={action.label}
-          label={action.label}
-          onPress={action.run}
-          role={action.destructive ? "destructive" : "default"}
-          systemImage={action.icon}
-        />
-      ))}
     >
       <View style={styles.more}>
         <SymbolView name="ellipsis" size={17} tintColor={colors.secondaryLabel} weight="semibold" />

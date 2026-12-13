@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildAlarmPushMessages,
   buildInteractionPushMessages,
   buildNotificationWithdrawalPushMessages,
+  buildPagePushMessages,
   buildPushMessages,
   buildWelcomePushMessages,
   resolveNotification,
@@ -57,11 +59,13 @@ describe("buildNotificationWithdrawalPushMessages", () => {
       {
         to: "ExponentPushToken[a]",
         data: { v: 1, command: "notification.withdraw", eventId: "evt_1" },
+        ttl: 3600,
         _contentAvailable: true,
       },
       {
         to: "ExponentPushToken[b]",
         data: { v: 1, command: "notification.withdraw", eventId: "evt_1" },
+        ttl: 3600,
         _contentAvailable: true,
       },
     ]);
@@ -263,6 +267,8 @@ describe("buildPushMessages", () => {
         title: "Acme CRM",
         body: "New sign-up",
         priority: "high",
+        channelId: "pagewell-messages",
+        ttl: 3600,
         mutableContent: true,
         richContent: { image: "https://example.com/a.png" },
         data: {
@@ -277,5 +283,52 @@ describe("buildPushMessages", () => {
         },
       }),
     );
+  });
+
+  it("omits iOS-only fields for Android page and alarm targets and sets channelId + ttl", () => {
+    const [androidPage, iosPage] = buildPagePushMessages({
+      to: [
+        { token: "ExponentPushToken[android]", platform: "android", critical: true },
+        { token: "ExponentPushToken[ios]", platform: "ios", critical: true },
+      ],
+      pageId: "page_1",
+      teamId: "team_1",
+      groupName: "Infra",
+      title: "DB down",
+      body: "Primary unreachable",
+    });
+    expect(androidPage).toMatchObject({
+      to: "ExponentPushToken[android]",
+      channelId: "pagewell-pages",
+      priority: "high",
+      ttl: 3600,
+    });
+    expect(androidPage).not.toHaveProperty("sound");
+    expect(androidPage).not.toHaveProperty("interruptionLevel");
+    expect(androidPage).not.toHaveProperty("collapseId");
+    expect(androidPage).not.toHaveProperty("mutableContent");
+    expect(iosPage).toMatchObject({
+      to: "ExponentPushToken[ios]",
+      interruptionLevel: "critical",
+      mutableContent: true,
+    });
+
+    const [androidAlarm] = buildAlarmPushMessages({
+      to: [{ token: "ExponentPushToken[android]", platform: "android", critical: true }],
+      alarmId: "alm_1",
+      title: "Wake up",
+      body: "Deploy window",
+      urgency: "critical",
+    });
+    expect(androidAlarm).toMatchObject({
+      to: "ExponentPushToken[android]",
+      channelId: "pagewell-alarms",
+      priority: "high",
+      ttl: 3600,
+    });
+    expect(androidAlarm).not.toHaveProperty("sound");
+    expect(androidAlarm).not.toHaveProperty("interruptionLevel");
+    expect(androidAlarm).not.toHaveProperty("collapseId");
+    expect(androidAlarm).not.toHaveProperty("mutableContent");
   });
 });

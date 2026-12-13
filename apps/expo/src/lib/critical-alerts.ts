@@ -2,8 +2,9 @@ import type { CriticalAlertState } from "@pagewell/contracts";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
-import { Settings } from "react-native";
+import { Platform } from "react-native";
 import { api } from "./api";
+import { deviceSettings } from "./device-settings";
 import { DEVICE_ID_KEY } from "./interactions";
 
 /**
@@ -15,7 +16,10 @@ import { DEVICE_ID_KEY } from "./interactions";
 const ASKED_KEY = "pagewell.criticalAlerts.asked";
 
 function askedThisInstall(): boolean {
-  return Settings.get(ASKED_KEY) === 1;
+  // `Settings` is iOS-only (React Native's Android fallback warns and returns
+  // null); Android never has the Critical Alerts entitlement anyway.
+  if (Platform.OS !== "ios") return false;
+  return deviceSettings.get(ASKED_KEY) === 1;
 }
 
 /**
@@ -24,6 +28,7 @@ function askedThisInstall(): boolean {
  * app never offers the prompt and reports `unavailable`.
  */
 export function criticalAlertsEnabled(): boolean {
+  if (Platform.OS !== "ios") return false;
   return (
     (Constants.expoConfig?.extra as { criticalAlerts?: unknown } | undefined)?.criticalAlerts ===
     true
@@ -78,7 +83,7 @@ export async function requestCriticalAlerts(): Promise<CriticalAlertState> {
   });
   const allows = requested.ios?.allowsCriticalAlerts;
   if (requested.granted || (allows !== null && allows !== undefined)) {
-    Settings.set({ [ASKED_KEY]: 1 });
+    deviceSettings.set({ [ASKED_KEY]: 1 });
   }
   // Earlier builds kept the flag in the keychain, where it outlived a reinstall.
   await SecureStore.deleteItemAsync(ASKED_KEY).catch(() => {});

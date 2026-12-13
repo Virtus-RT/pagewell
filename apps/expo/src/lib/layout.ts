@@ -11,9 +11,10 @@ import { Platform, useWindowDimensions } from "react-native";
 export const REGULAR_MIN_WIDTH = 700;
 
 export const isPad = Platform.OS === "ios" && Platform.isPad;
+export const isAndroid = Platform.OS === "android";
 
-/** "iPad" or "iPhone", for copy that names this device. */
-export const deviceNoun = isPad ? "iPad" : "iPhone";
+/** "iPad", "iPhone" or "Android phone", for copy that names this device. */
+export const deviceNoun = isPad ? "iPad" : isAndroid ? "Android phone" : "iPhone";
 
 export function useLayout() {
   const { width } = useWindowDimensions();

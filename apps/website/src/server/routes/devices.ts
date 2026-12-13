@@ -51,7 +51,7 @@ const deviceOwnedElsewhereError =
 function toDto(row: typeof device.$inferSelect): DeviceDto {
   return {
     id: row.id,
-    platform: "ios",
+    platform: row.platform === "android" ? "android" : "ios",
     deviceName: row.deviceName,
     active: row.active,
     liveActivitiesCapable: Boolean(row.liveActivityPushToStartTokenCiphertext),
@@ -319,7 +319,7 @@ export const devicesRoute = new Hono<AuthedEnv>()
           userId: user.id,
           expoPushToken: parsed.data.expoPushToken,
           apnsToken: parsed.data.apnsToken ?? null,
-          platform: "ios",
+          platform: parsed.data.platform,
           bundleId: parsed.data.bundleId ?? defaultBundleId,
           deviceName: parsed.data.deviceName ?? null,
           interactionSchemaVersion: parsed.data.interactionSchemaVersion ?? null,
@@ -333,6 +333,7 @@ export const devicesRoute = new Hono<AuthedEnv>()
           target: device.expoPushToken,
           set: {
             userId: user.id,
+            platform: parsed.data.platform,
             apnsToken: parsed.data.apnsToken ?? null,
             deviceName: parsed.data.deviceName ?? null,
             interactionSchemaVersion: parsed.data.interactionSchemaVersion ?? null,

@@ -4,9 +4,8 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Linking, StyleSheet, View } from "react-native";
+import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
 import { confirmDeleteAccount, confirmSignOut } from "../../src/lib/account";
 import { api } from "../../src/lib/api";
 import { appIconLabel } from "../../src/lib/app-icons";
@@ -26,6 +25,7 @@ import {
   useBreakable,
   useLeadingAbove,
 } from "../../src/ui/list";
+import { SymbolView } from "../../src/ui/symbol";
 import { Text } from "../../src/ui/text";
 import { colors, metrics, space } from "../../src/ui/tokens";
 
@@ -177,11 +177,13 @@ export default function SettingsScreen() {
             title="Registration"
             value={registered === null ? undefined : registered ? "Registered" : "Not Registered"}
           />
-          <Row
-            symbol="platter.filled.bottom.iphone"
-            title="Live Activities"
-            value={liveActivities}
-          />
+          {Platform.OS === "ios" ? (
+            <Row
+              symbol="platter.filled.bottom.iphone"
+              title="Live Activities"
+              value={liveActivities}
+            />
+          ) : null}
         </Section>
 
         <Section title="Appearance">

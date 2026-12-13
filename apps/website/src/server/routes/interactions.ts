@@ -5,6 +5,7 @@ import {
   API_ERROR_CODE_NOT_FOUND,
   agentNotificationCreateSchema,
   type BillingDto,
+  DEVICE_PLATFORMS,
   INBOX_UNFILED_PROJECT_NAME,
   type InboxInteractionDto,
   type InteractionDto,
@@ -13,6 +14,7 @@ import {
   interactionCreateSchema,
   interactionCredentialResponseSchema,
   interactionResponseSchema,
+  isPushPlatform,
   liveActivityInteractionResponseSchema,
   normalizeProjectName,
 } from "@pagewell/contracts";
@@ -476,13 +478,17 @@ export const agentRoute = new Hono<AgentEnv>()
       if (owned.length !== parsed.data.deviceIds.length) {
         return c.json({ error: "Invalid device selection" }, 400);
       }
-      selectedDevices = owned.filter((row) => row.active && row.platform === "ios");
+      selectedDevices = owned.filter((row) => row.active && isPushPlatform(row.platform));
     } else {
       selectedDevices = await db
         .select()
         .from(device)
         .where(
-          and(eq(device.userId, token.userId), eq(device.active, true), eq(device.platform, "ios")),
+          and(
+            eq(device.userId, token.userId),
+            eq(device.active, true),
+            inArray(device.platform, DEVICE_PLATFORMS),
+          ),
         )
         .orderBy(desc(device.lastSeenAt));
     }
@@ -717,13 +723,17 @@ export const agentRoute = new Hono<AgentEnv>()
       if (owned.length !== parsed.data.deviceIds.length) {
         return c.json({ error: "Invalid device selection" }, 400);
       }
-      selectedDevices = owned.filter((row) => row.active && row.platform === "ios");
+      selectedDevices = owned.filter((row) => row.active && isPushPlatform(row.platform));
     } else {
       selectedDevices = await db
         .select()
         .from(device)
         .where(
-          and(eq(device.userId, token.userId), eq(device.active, true), eq(device.platform, "ios")),
+          and(
+            eq(device.userId, token.userId),
+            eq(device.active, true),
+            inArray(device.platform, DEVICE_PLATFORMS),
+          ),
         )
         .orderBy(desc(device.lastSeenAt));
     }

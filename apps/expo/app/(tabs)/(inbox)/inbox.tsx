@@ -18,7 +18,6 @@ import {
   useNavigation,
   useRouter,
 } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, AppState, Pressable, StyleSheet, View } from "react-native";
 import { AskRow } from "../../../src/components/inbox/ask-row";
@@ -74,6 +73,7 @@ import { TabRootToolbar } from "../../../src/ui/account-button";
 import { EmptyState, ErrorState, isNetworkError, LoadingState } from "../../../src/ui/empty-state";
 import { List, Row, Section } from "../../../src/ui/list";
 import { animateListChange } from "../../../src/ui/motion";
+import { SymbolView } from "../../../src/ui/symbol";
 import { Text } from "../../../src/ui/text";
 import { colors, space } from "../../../src/ui/tokens";
 

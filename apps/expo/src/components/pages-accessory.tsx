@@ -1,8 +1,8 @@
 import type { OncallPageDto } from "@pagewell/contracts";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
-import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, View } from "react-native";
 import { goTo } from "../lib/navigation";
+import { SymbolView } from "../ui/symbol";
 import { Text } from "../ui/text";
 import { colors, metrics } from "../ui/tokens";
 

@@ -1,8 +1,8 @@
-import { type SFSymbol, SymbolView } from "expo-symbols";
 import { type ColorValue, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { spokenTime } from "../lib/dates";
 import { spoken } from "./a11y";
 import { useStackedRows } from "./list";
+import { type SFSymbol, SymbolView } from "./symbol";
 import { Text, useFontScale } from "./text";
 import { colors, space, typography } from "./tokens";
 

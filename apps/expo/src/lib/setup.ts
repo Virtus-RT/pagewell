@@ -3,10 +3,11 @@ import * as Notifications from "expo-notifications";
 import { useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useCallback, useEffect, useState } from "react";
-import { AppState, Settings } from "react-native";
+import { AppState } from "react-native";
 import type { OncallMeDto } from "./api";
 import { criticalAlertsEnabled, readCriticalAlertState } from "./critical-alerts";
 import { formatUpcoming } from "./dates";
+import { deviceSettings } from "./device-settings";
 import { DEVICE_ID_KEY } from "./interactions";
 import { deviceNoun, isPad } from "./layout";
 import { currentShift } from "./teams";
@@ -49,7 +50,7 @@ export function pagesOwner(teams: TeamDto[]): string {
 }
 
 function flag(key: string): boolean {
-  return Settings.get(key) === 1;
+  return deviceSettings.get(key) === 1;
 }
 
 export function pagingSetupSkipped(): boolean {
@@ -57,7 +58,7 @@ export function pagingSetupSkipped(): boolean {
 }
 
 export function skipPagingSetup(): void {
-  Settings.set({ [PAGING_SKIPPED_KEY]: 1 });
+  deviceSettings.set({ [PAGING_SKIPPED_KEY]: 1 });
 }
 
 export function continuedWithoutNotifications(): boolean {
@@ -65,11 +66,11 @@ export function continuedWithoutNotifications(): boolean {
 }
 
 export function continueWithoutNotifications(): void {
-  Settings.set({ [WITHOUT_NOTIFICATIONS_KEY]: 1 });
+  deviceSettings.set({ [WITHOUT_NOTIFICATIONS_KEY]: 1 });
 }
 
 function text(key: string): string | null {
-  const value: unknown = Settings.get(key);
+  const value: unknown = deviceSettings.get(key);
   return typeof value === "string" && value ? value : null;
 }
 
@@ -80,7 +81,7 @@ export function testedAt(): string | null {
 
 export function markTested(at: string): void {
   // RN 0.86's Settings TurboModule drops null keys instead of clearing them.
-  Settings.set({ [TESTED_AT_KEY]: at, [TEST_PAGE_KEY]: "" });
+  deviceSettings.set({ [TESTED_AT_KEY]: at, [TEST_PAGE_KEY]: "" });
 }
 
 export function pendingTestPage(): string | null {
@@ -88,12 +89,12 @@ export function pendingTestPage(): string | null {
 }
 
 export function setPendingTestPage(pageId: string | null): void {
-  Settings.set({ [TEST_PAGE_KEY]: pageId ?? "" });
+  deviceSettings.set({ [TEST_PAGE_KEY]: pageId ?? "" });
 }
 
 /** Signing out forgets the choices made on this device for the account. */
 export function clearSetupChoices(): void {
-  Settings.set({
+  deviceSettings.set({
     [PAGING_SKIPPED_KEY]: 0,
     [WITHOUT_NOTIFICATIONS_KEY]: 0,
     [TESTED_AT_KEY]: "",

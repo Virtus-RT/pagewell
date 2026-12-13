@@ -7,6 +7,9 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://pagewell.xyz",
         "EXPO_PUBLIC_APNS_ENVIRONMENT": "sandbox",
@@ -33,6 +36,9 @@
       "ios": {
         "buildConfiguration": "Release"
       },
+      "android": {
+        "buildType": "app-bundle"
+      },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://pagewell.xyz",
         "EXPO_PUBLIC_APNS_ENVIRONMENT": "production",
@@ -49,6 +55,11 @@
         "ascAppId": "6846320151",
         "appleTeamId": "YG8TW2523B",
         "language": "en-US"
+      },
+      "android": {
+        "applicationId": "xyz.pagewell.app",
+        "track": "internal",
+        "releaseStatus": "draft"
       }
     }
   }

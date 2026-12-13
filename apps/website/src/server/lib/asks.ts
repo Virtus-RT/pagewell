@@ -16,6 +16,7 @@ import {
   type AskKind,
   type AskPriority,
   askMessage,
+  DEVICE_PLATFORMS,
   type InteractionResponseInput,
   type InteractionStatus,
   PROJECT_NAME_MAX_CHARS,
@@ -555,7 +556,13 @@ async function pushInteractionClosed(userId: string, interactionId: string): Pro
   const devices = db
     .select({ token: device.expoPushToken })
     .from(device)
-    .where(and(eq(device.userId, userId), eq(device.active, true), eq(device.platform, "ios")))
+    .where(
+      and(
+        eq(device.userId, userId),
+        eq(device.active, true),
+        inArray(device.platform, DEVICE_PLATFORMS),
+      ),
+    )
     .all();
   const messages = buildInteractionClosedPushMessages(
     devices.map((registered) => registered.token),

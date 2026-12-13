@@ -19,6 +19,15 @@ const criticalAlerts = process.env.PAGEWELL_CRITICAL_ALERTS === "1";
  */
 const associatedDomains = process.env.PAGEWELL_ASSOCIATED_DOMAINS === "1";
 const bundleIdentifier = process.env.PAGEWELL_IOS_BUNDLE_ID?.trim() || "xyz.pagewell.app";
+const androidPackage = process.env.PAGEWELL_ANDROID_PACKAGE?.trim() || "xyz.pagewell.app";
+/**
+ * `google-services.json` is never committed: EAS supplies it as a file secret
+ * and points this variable at the downloaded path (`GOOGLE_SERVICES_JSON`).
+ * Without it the Android build has no Firebase config and cannot get a push
+ * token, but still runs (development builds use Expo Go-style remote push
+ * only when configured).
+ */
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON?.trim();
 
 export default ({ config: _config }: ConfigContext): ExpoConfig => ({
   name: "Pagewell",
@@ -29,7 +38,7 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
   scheme: "pagewell",
   orientation: "portrait",
   userInterfaceStyle: "automatic",
-  platforms: ["ios"],
+  platforms: ["ios", "android"],
   ios: {
     bundleIdentifier,
     ...(process.env.PAGEWELL_IOS_BUILD_NUMBER
@@ -70,6 +79,43 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
         "UIInterfaceOrientationLandscapeRight",
       ],
     },
+  },
+  android: {
+    package: androidPackage,
+    ...(process.env.PAGEWELL_ANDROID_VERSION_CODE
+      ? { versionCode: Number(process.env.PAGEWELL_ANDROID_VERSION_CODE) }
+      : {}),
+    // Android 8+ draws a separate foreground layer; the paper background is
+    // the same one the iOS icon uses.
+    adaptiveIcon: {
+      foregroundImage: "./assets/adaptive-icon.png",
+      backgroundColor: "#FAF9F5",
+    },
+    ...(googleServicesFile ? { googleServicesFile } : {}),
+    // POST_NOTIFICATIONS is Android 13+'s runtime permission; VIBRATE and
+    // RECEIVE_BOOT_COMPLETED support high-importance page/alarm channels.
+    // USE_FULL_SCREEN_INTENT and SCHEDULE_EXACT_ALARM are omitted until
+    // full-screen alerts / local exact alarms are implemented (Play policy).
+    permissions: [
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.VIBRATE",
+      "android.permission.RECEIVE_BOOT_COMPLETED",
+    ],
+    // Invite links: `https://pagewell.xyz/join/<code>` (verified) and the
+    // `pagewell://` scheme, the same two entry points the iOS app accepts.
+    intentFilters: [
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [{ scheme: "https", host: "pagewell.xyz", pathPrefix: "/join" }],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+      {
+        action: "VIEW",
+        data: [{ scheme: "pagewell" }],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+    ],
   },
   plugins: [
     "./plugins/with-ios-scene-delegate",
@@ -154,7 +200,7 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
       ],
     ],
     [
-      "expo-notifications",
+      "./plugins/with-expo-notifications",
       {
         enableBackgroundRemoteNotifications: true,
         // Alarm sounds for on-call pages (28 s mono 44.1 kHz ima4, under the 30 s iOS limit).
@@ -172,7 +218,7 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
     ],
     "expo-web-browser",
     [
-      "expo-splash-screen",
+      "./plugins/with-splash-screen",
       {
         backgroundColor: "#FAF9F5",
         dark: { backgroundColor: "#141413" },
@@ -202,6 +248,7 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
       },
     ],
     "./plugins/with-ios-aps-environment",
+    "./plugins/with-android-notifications",
   ],
   extra: {
     /** Read by the app to decide whether to offer the Critical Alerts prompt. */

@@ -611,6 +611,7 @@ describe("POST /hooks/:token/events/:eventId/withdraw", () => {
       {
         to: "ExponentPushToken[withdraw]",
         data: { v: 1, command: "notification.withdraw", eventId },
+        ttl: 3600,
         _contentAvailable: true,
       },
     ]);

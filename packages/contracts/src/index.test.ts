@@ -916,7 +916,7 @@ describe("serviceCreateSchema", () => {
 });
 
 describe("deviceRegisterSchema", () => {
-  it("constrains platform to ios", () => {
+  it("accepts ios and android only", () => {
     expect(
       deviceRegisterSchema.safeParse({ expoPushToken: "ExponentPushToken[x]", platform: "ios" })
         .success,
@@ -926,6 +926,10 @@ describe("deviceRegisterSchema", () => {
         expoPushToken: "ExponentPushToken[x]",
         platform: "android",
       }).success,
+    ).toBe(true);
+    expect(
+      deviceRegisterSchema.safeParse({ expoPushToken: "ExponentPushToken[x]", platform: "web" })
+        .success,
     ).toBe(false);
   });
 });

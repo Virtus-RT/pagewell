@@ -15,7 +15,7 @@ import {
 import * as SecureStore from "expo-secure-store";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef, useState } from "react";
-import { AppState, Settings } from "react-native";
+import { AppState, Platform, Settings } from "react-native";
 import { trackAppEvent } from "../src/lib/analytics";
 import { useSession } from "../src/lib/auth";
 import { setHourCycle } from "../src/lib/dates";
@@ -47,12 +47,16 @@ void SplashScreen.preventAutoHideAsync();
 
 // iOS keeps the 24-Hour Time switch outside the locale Hermes formats with
 // ("3:29 AM" stayed with it on), so times read it from the global defaults.
+// Android's Settings module is a warning-only stub; the locale already
+// carries 12/24-hour there.
 setHourCycle(
-  Settings.get("AppleICUForce24HourTime")
-    ? "h23"
-    : Settings.get("AppleICUForce12HourTime")
-      ? "h12"
-      : undefined,
+  Platform.OS !== "ios"
+    ? undefined
+    : Settings.get("AppleICUForce24HourTime")
+      ? "h23"
+      : Settings.get("AppleICUForce12HourTime")
+        ? "h12"
+        : undefined,
 );
 // Notification taps open screens the one way everything outside the
 // current screen does (src/lib/navigation.ts `goTo`): never inside or
@@ -70,6 +74,21 @@ Notifications.setNotificationHandler({
     shouldSetBadge: false,
   }),
 });
+
+// Android 13+ shows the notification permission prompt only once a channel
+// exists, and the page and alarm channels (plugins/android/notifications)
+// are otherwise created by the first push. This one matches the
+// `pagewell-default` channel they define.
+if (Platform.OS === "android") {
+  void Notifications.setNotificationChannelAsync("pagewell-default", {
+    name: "Pagewell",
+    description: "Pagewell notifications",
+    importance: Notifications.AndroidImportance.DEFAULT,
+    enableVibrate: true,
+    enableLights: true,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+  }).catch(() => undefined);
+}
 
 export default function RootLayout() {
   const { data: session, isPending: sessionPending } = useSession();

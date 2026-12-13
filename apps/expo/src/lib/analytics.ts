@@ -2,6 +2,7 @@ import type { ClientAnalyticsEventInput, ClientAnalyticsEventName } from "@pagew
 import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 import { API_URL, getCookie } from "./auth";
 
 const INSTALLATION_ID_KEY = "pagewell.analytics.installationId";
@@ -46,12 +47,15 @@ export async function trackAppEvent(
       eventId: randomId(),
       anonymousId: await getInstallationId(),
       sessionId,
-      surface: "ios",
+      surface: Platform.OS === "android" ? "android" : "ios",
       name,
       ...input,
       properties: {
         appVersion: Constants.expoConfig?.version ?? undefined,
-        appBuild: Constants.expoConfig?.ios?.buildNumber ?? undefined,
+        appBuild:
+          Platform.OS === "android"
+            ? Constants.expoConfig?.android?.versionCode?.toString()
+            : (Constants.expoConfig?.ios?.buildNumber ?? undefined),
         ...input.properties,
       },
     };

@@ -68,11 +68,13 @@ export async function registerThisDevice(): Promise<void> {
     ).data;
 
     let apns: string | null = null;
-    try {
-      const nativeToken = await Notifications.getDevicePushTokenAsync();
-      apns = typeof nativeToken.data === "string" ? nativeToken.data : null;
-    } catch {
-      // APNs token is optional; delivery uses the Expo push token.
+    if (Platform.OS === "ios") {
+      try {
+        const nativeToken = await Notifications.getDevicePushTokenAsync();
+        apns = typeof nativeToken.data === "string" ? nativeToken.data : null;
+      } catch {
+        // APNs token is optional; delivery uses the Expo push token.
+      }
     }
 
     await registerInteractionCategories();
@@ -87,11 +89,14 @@ export async function registerThisDevice(): Promise<void> {
         {
           expoPushToken: expoToken,
           ...(apns ? { apnsToken: apns } : {}),
-          platform: "ios",
-          bundleId: Constants.expoConfig?.ios?.bundleIdentifier ?? "xyz.pagewell.app",
+          platform: Platform.OS === "android" ? "android" : "ios",
+          // APNs bundle ids only apply to iOS; the server defaults it otherwise.
+          ...(Platform.OS === "ios"
+            ? { bundleId: Constants.expoConfig?.ios?.bundleIdentifier ?? "xyz.pagewell.app" }
+            : {}),
           deviceName: Device.deviceName ?? undefined,
           interactionSchemaVersion: 1,
-          ...(!isPad && Number.parseFloat(String(Platform.Version)) >= 17
+          ...(!isPad && Platform.OS === "ios" && Number.parseFloat(String(Platform.Version)) >= 17
             ? { liveActivityInteractionVersion: 1 as const }
             : {}),
           ...(criticalAlerts ? { criticalAlerts } : {}),

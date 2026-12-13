@@ -15,4 +15,6 @@ data/
 .expo/
 apps/expo/ios/
 apps/expo/android/
+apps/expo/modules/*/android/build/
+apps/expo/modules/*/android/.gradle/
 expo-env.d.ts
