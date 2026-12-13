@@ -1345,3 +1345,12 @@ export const alarm = sqliteTable(
     index("alarm_user_key_idx").on(table.userId, table.key),
   ],
 );
+
+/**
+ * One row the server rewrites every minute. Its age proves the database takes
+ * writes, and in a restored replica it shows how far behind the backup is.
+ */
+export const healthHeartbeat = sqliteTable("health_heartbeat", {
+  id: text("id").primaryKey(),
+  beatAt: integer("beat_at", { mode: "timestamp_ms" }).notNull(),
+});

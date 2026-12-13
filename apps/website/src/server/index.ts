@@ -31,6 +31,7 @@ import {
 import { startInteractionCallbackWorker } from "./lib/interaction-callbacks";
 import { startOncallEscalationWorker } from "./lib/oncall";
 import { ensureReviewAccount } from "./lib/review-account";
+import { monitorWorker, startDbHeartbeat } from "./lib/worker-health";
 
 const CLOSED_INVITE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 /** Pagewell's App Store listing, for the Smart App Banner on invite pages. */
@@ -90,9 +91,10 @@ if (env.REVIEW_ACCOUNT_EMAIL && env.REVIEW_ACCOUNT_PASSWORD) {
 pruneAnalytics();
 sweepExpiredRows();
 setInterval(sweepExpiredRows, 24 * 60 * 60 * 1000).unref();
-startInteractionCallbackWorker();
-startOncallEscalationWorker();
-startAlarmWorker();
+monitorWorker("callbacks", startInteractionCallbackWorker);
+monitorWorker("escalations", startOncallEscalationWorker);
+monitorWorker("alarms", startAlarmWorker);
+startDbHeartbeat();
 
 /** Expires token-created prompts proactively, so ask.closed fires when they expire. */
 function sweepAsks(): void {
@@ -115,7 +117,7 @@ function sweepUploads(): void {
 }
 sweepAsks();
 sweepUploads();
-setInterval(sweepAsks, ASK_EXPIRY_SWEEP_MS).unref();
+monitorWorker("askExpiry", () => setInterval(sweepAsks, ASK_EXPIRY_SWEEP_MS).unref());
 setInterval(sweepUploads, ASK_UPLOAD_SWEEP_MS).unref();
 
 // In production the same process serves prerendered public pages and explicit
