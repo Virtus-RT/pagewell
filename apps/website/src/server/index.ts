@@ -30,6 +30,7 @@ import {
 } from "./lib/asks";
 import { startInteractionCallbackWorker } from "./lib/interaction-callbacks";
 import { startOncallEscalationWorker } from "./lib/oncall";
+import { startPushDeliveryWorker } from "./lib/push-delivery";
 import { ensureReviewAccount } from "./lib/review-account";
 
 const CLOSED_INVITE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -93,6 +94,7 @@ setInterval(sweepExpiredRows, 24 * 60 * 60 * 1000).unref();
 startInteractionCallbackWorker();
 startOncallEscalationWorker();
 startAlarmWorker();
+startPushDeliveryWorker();
 
 /** Expires token-created prompts proactively, so ask.closed fires when they expire. */
 function sweepAsks(): void {
