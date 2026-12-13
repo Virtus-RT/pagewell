@@ -2,7 +2,7 @@
 # Rebuild the one migration this branch adds. Lanes each generated their own
 # 0037; the branch ships a single one generated from the merged schema.
 set -euo pipefail
-cd "$(dirname "$0")/../apps/website"
+cd "$(dirname "$0")/../apps/website" || exit 1
 base=${BASELINE:?set BASELINE to the commit that added meta/0036_snapshot.json}
 git rm -rq --cached drizzle >/dev/null 2>&1 || true
 rm -rf drizzle

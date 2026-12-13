@@ -37,7 +37,7 @@ export function timerCommands({
     return total;
   };
 
-  const ago = (iso) => (iso ? iso : "never");
+  const ago = (iso) => iso || "never";
 
   function formatHeartbeat(heartbeat) {
     const parts = [

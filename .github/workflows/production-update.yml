@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   checks:
+    name: Check
     uses: ./.github/workflows/check.yml
 
   update:
