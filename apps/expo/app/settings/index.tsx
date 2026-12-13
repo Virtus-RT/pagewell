@@ -186,6 +186,16 @@ export default function SettingsScreen() {
           ) : null}
         </Section>
 
+        <Section title="Notifications">
+          <Row
+            accessibilityHint="Snooze, quiet hours, mutes and digests for ordinary notifications"
+            chevron
+            onPress={() => router.push("/settings/quiet")}
+            symbol="moon.zzz"
+            title="Quiet Controls"
+          />
+        </Section>
+
         <Section title="Appearance">
           <Row
             chevron
