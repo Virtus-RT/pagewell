@@ -1457,6 +1457,13 @@ test("team and on-call commands call the matching agent routes", async () => {
       { userId: "u", startsAt: "s", endsAt: "e" },
     ],
     [["oncall", "settings"], "GET", "/api/agent/oncall/settings", undefined],
+    [["oncall", "fallback"], "GET", "/api/agent/oncall/fallback", undefined],
+    [
+      ["oncall", "fallback-coverage", "--team", "team_1"],
+      "GET",
+      "/api/agent/teams/team_1/oncall-fallback",
+      undefined,
+    ],
     [
       ["oncall", "settings", "set", "--ring-until-ack", "off", "--ring-interval", "group"],
       "PATCH",
@@ -1550,6 +1557,7 @@ test("team and on-call commands call the matching agent routes", async () => {
     /from 30 to 300/,
   );
   await assert.rejects(execute(["oncall", "settings", "set"], AGENT_ENV), /requires/);
+  await assert.rejects(execute(["oncall", "fallback-coverage"], AGENT_ENV), /requires --team/);
   for (const [flags, message] of [
     [["--escalation", "5:people"], /people needs/],
     [["--escalation", "0:next"], /1 to 1440/],
