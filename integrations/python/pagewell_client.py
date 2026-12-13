@@ -351,3 +351,92 @@ class BatchActivityTracker:
         if m:
             return f"{m}m {sec}s"
         return f"{sec}s"
+
+
+def schedule_alarm(
+    title: str,
+    fire_at_iso: str,
+    *,
+    body: str | None = None,
+    key: str | None = None,
+    urgency: str = "time_sensitive",
+    source: str = "virtus-ops",
+    api_url: str | None = None,
+    agent_token: str | None = None,
+) -> str | None:
+    """Schedule (or upsert by ``key``) a Pagewell alarm via ``POST /api/agent/alarms``."""
+    token = (agent_token if agent_token is not None else os.environ.get("PAGEWELL_AGENT_TOKEN", "")).strip()
+    if not token:
+        return None
+    base = (api_url or os.environ.get("PAGEWELL_API_URL", "https://pagewell.xyz")).rstrip("/")
+    payload: dict[str, Any] = {
+        "title": title[:160],
+        "fireAt": fire_at_iso,
+        "urgency": urgency,
+        "source": source[:60],
+    }
+    if body:
+        payload["body"] = body[:500]
+    if key:
+        payload["key"] = key[:120]
+    req = urllib.request.Request(
+        f"{base}/api/agent/alarms",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
+            return data.get("id") or (data.get("alarm") or {}).get("id")
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
+        return None
+
+
+def cancel_alarm(
+    alarm_id_or_key: str,
+    *,
+    api_url: str | None = None,
+    agent_token: str | None = None,
+) -> bool:
+    """Cancel a scheduled Pagewell alarm via ``POST /api/agent/alarms/{id}/cancel``."""
+    token = (agent_token if agent_token is not None else os.environ.get("PAGEWELL_AGENT_TOKEN", "")).strip()
+    if not token or not alarm_id_or_key:
+        return False
+    base = (api_url or os.environ.get("PAGEWELL_API_URL", "https://pagewell.xyz")).rstrip("/")
+    req = urllib.request.Request(
+        f"{base}/api/agent/alarms/{urllib.parse.quote(alarm_id_or_key, safe='')}/cancel",
+        data=b"{}",
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10):
+            return True
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return False
+
+
+def schedule_lock_expiry_alarm(
+    lock_name: str,
+    *,
+    ttl_hours: float = 72.0,
+    warn_before_hours: float = 4.0,
+    api_url: str | None = None,
+    agent_token: str | None = None,
+) -> str | None:
+    """Schedule a Pagewell reminder alarm ``warn_before_hours`` before a long-lived lock expires."""
+    import datetime
+
+    delay_hours = max(0.05, ttl_hours - warn_before_hours)
+    fire_at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=delay_hours)
+    return schedule_alarm(
+        f"Lock {lock_name} expires in {warn_before_hours:g}h",
+        fire_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        body=f"{lock_name} ({ttl_hours:g}h TTL) will expire soon. Renew or release before jobs stall.",
+        key=f"lock-expiry-{lock_name}",
+        urgency="time_sensitive",
+        source="corpus-lock",
+        api_url=api_url,
+        agent_token=agent_token,
+    )

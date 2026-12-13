@@ -7,7 +7,15 @@ import {
   type TeamRole,
 } from "@pagewell/contracts";
 import { desc, isNull } from "drizzle-orm";
-import { exportJWK, generateKeyPair, importJWK, type JWK, SignJWT } from "jose";
+import {
+  createLocalJWKSet,
+  exportJWK,
+  generateKeyPair,
+  importJWK,
+  type JWK,
+  jwtVerify,
+  SignJWT,
+} from "jose";
 import { db } from "../db";
 import { appSigningKey } from "../db/schema";
 import { env } from "../env";
@@ -149,4 +157,23 @@ export async function issueAppPass(
     .setProtectedHeader({ alg: APP_PASS_ALGORITHM, kid, typ: APP_PASS_JWT_TYPE })
     .sign(privateKey);
   return { token, expiresAt: new Date(claims.exp * 1000), claims };
+}
+
+/** Verify a Pagewell Pass JWT issued for `origin` and return its pairwise `sub` and `app_id`. */
+export async function verifyAppPass(
+  token: string,
+  origin: string,
+): Promise<{ sub: string; appId: string } | null> {
+  try {
+    const jwks = await publicJwks();
+    const { payload } = await jwtVerify(token, createLocalJWKSet(jwks), {
+      issuer: appPassIssuer(),
+      audience: origin,
+      algorithms: [APP_PASS_ALGORITHM],
+    });
+    if (typeof payload.sub !== "string" || typeof payload.app_id !== "string") return null;
+    return { sub: payload.sub, appId: payload.app_id };
+  } catch {
+    return null;
+  }
 }
