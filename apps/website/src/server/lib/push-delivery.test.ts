@@ -195,6 +195,38 @@ describe("push receipts", () => {
     );
   });
 
+  it("records the sender's delivered signal when a receipt confirms the push", async () => {
+    const now = new Date();
+    await db.insert(schema.service).values({
+      id: "svc_receipts",
+      userId: "user_receipts",
+      title: "Receipts",
+      tokenHash: "hash-receipts",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.insert(schema.event).values({
+      id: "evt_signal",
+      serviceId: "svc_receipts",
+      title: "Receipts",
+      body: "delivered?",
+      status: "delivered",
+      deliveredCount: 1,
+      createdAt: now,
+    });
+    expo.ticketFor = (sent) => ({ status: "ok", id: `s-${sent.to}` });
+    expo.receipts = { [`s-${tokens.ok}`]: { status: "ok" } };
+    await delivery.sendPushMessages([message(tokens.ok, "evt_signal")]);
+    await delivery.checkPushReceipts(new Date(Date.now() + 60 * 60 * 1000));
+
+    const signals = await db
+      .select()
+      .from(schema.notificationSignal)
+      .where(eq(schema.notificationSignal.notificationId, "evt_signal"));
+    expect(signals).toHaveLength(1);
+    expect(signals[0]).toMatchObject({ kind: "delivered", deviceId: "dev_receipt_0" });
+  });
+
   it("settles accepted pushes from their receipts and deactivates unregistered phones", async () => {
     expo.ticketFor = (sent) => ({ status: "ok", id: `t-${sent.to}` });
     expo.receipts = {

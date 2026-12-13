@@ -52,7 +52,7 @@ import {
 } from "../db/schema";
 import { env } from "../env";
 import { checkAppUrl, toAppSummaryDto } from "./apps";
-import { fallbackAttemptsFor } from "./fallback";
+import { fallbackAttemptsFor, startFallbackNow } from "./fallback";
 import { newId } from "./id";
 import {
   currentShift,
@@ -603,6 +603,16 @@ async function addAccepted(pageId: string, userId: string, sent: number): Promis
     .where(and(eq(oncallPageRecipient.pageId, pageId), eq(oncallPageRecipient.userId, userId)));
 }
 
+/** No phone of theirs took the alert, so their fallback channels start now instead of after the delay. */
+async function fallBackNow(page: PageRow, userId: string): Promise<void> {
+  if (page.urgency === "low" || page.test) return;
+  try {
+    await startFallbackNow(page.id, userId);
+  } catch (error) {
+    reportServerError("Page fallback", error);
+  }
+}
+
 /**
  * Pages `userIds` (skipping anyone already notified), each with their own
  * one-shot lock-screen credential, and schedules their repeat alerts.
@@ -633,7 +643,10 @@ async function notifyRecipients(
       .returning({ userId: oncallPageRecipient.userId });
     if (inserted.length === 0) continue;
     const tokens = targets.filter((target) => target.userId === userId);
-    if (tokens.length === 0) continue;
+    if (tokens.length === 0) {
+      await fallBackNow(page, userId);
+      continue;
+    }
     const sent = await sendPageAlert(
       page,
       group.name,
@@ -646,6 +659,7 @@ async function notifyRecipients(
       .update(oncallPageRecipient)
       .set({ acceptedCount: sent })
       .where(and(eq(oncallPageRecipient.pageId, page.id), eq(oncallPageRecipient.userId, userId)));
+    if (sent === 0) await fallBackNow(page, userId);
     accepted += sent;
   }
   return accepted;

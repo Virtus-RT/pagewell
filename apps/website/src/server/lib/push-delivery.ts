@@ -11,6 +11,7 @@ import { device, pushDelivery } from "../db/schema";
 import { env } from "../env";
 import { syncEventDelivery } from "./event-delivery";
 import { newId } from "./id";
+import { recordPushDelivered } from "./notification-feedback";
 import { reportServerError } from "./ops";
 
 /** Longest wait for Expo to connect, answer, or send the next body chunk. */
@@ -134,6 +135,21 @@ export async function settlePushDelivery(
   if (!settled) return null;
   if (outcome.status === "failed" && outcome.deviceNotRegistered) {
     await db.update(device).set({ active: false }).where(eq(device.expoPushToken, settled.token));
+  }
+  if (outcome.status === "delivered" && settled.sourceKind === "event" && settled.sourceId) {
+    // The sender's delivered callback; a failure here must not unsettle the push.
+    try {
+      const [target] = await db
+        .select({ id: device.id })
+        .from(device)
+        .where(eq(device.expoPushToken, settled.token))
+        .limit(1);
+      if (target) {
+        await recordPushDelivered({ eventId: settled.sourceId, deviceId: target.id, at: now });
+      }
+    } catch (error) {
+      reportServerError("Delivered callback", error);
+    }
   }
   return settled;
 }

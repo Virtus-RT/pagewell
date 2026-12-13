@@ -428,6 +428,21 @@ describe("timed fallback", () => {
 });
 
 describe("starting fallback now", () => {
+  it("emails at once when the paged person has no phone that can take the push", async () => {
+    const group = await createGroup("Unreachable");
+    await db.update(schema.device).set({ active: false });
+    try {
+      const page = await raise(group.id);
+      await fallback.processFallbackWork({
+        now: inMinutes(page, 0),
+        channels: channelsModule.fallbackChannels(),
+      });
+      expect(sentVia("email").length).toBeGreaterThan(0);
+    } finally {
+      await db.update(schema.device).set({ active: true });
+    }
+  });
+
   it("sends the first channel at once and the rest at their rule's spacing, across restarts", async () => {
     await verifyPhone("user_a", "+14155550123");
     const group = await createGroup("Primary");
