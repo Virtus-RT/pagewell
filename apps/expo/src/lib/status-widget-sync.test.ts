@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   os: "ios",
   updates: [] as unknown[][],
+  watchSends: [] as unknown[][],
   fail: false,
 }));
 
@@ -11,6 +12,11 @@ vi.mock("react-native", () => ({
     get OS() {
       return state.os;
     },
+  },
+}));
+vi.mock("./watch-sync", () => ({
+  sendTimelineToWatch: (entries: unknown[]) => {
+    state.watchSends.push(entries);
   },
 }));
 vi.mock("../widgets/status/PagewellStatusWidget", () => ({
@@ -31,6 +37,7 @@ const directory = { unread: 2, waiting: 1, oncall: null };
 beforeEach(() => {
   state.os = "ios";
   state.updates = [];
+  state.watchSends = [];
   state.fail = false;
   resetStatusWidgetSync();
 });
@@ -40,6 +47,11 @@ describe("syncStatusWidget", () => {
     syncStatusWidget(directory, NOW);
     syncStatusWidget(directory, NOW + 5 * minute);
     expect(state.updates).toHaveLength(1);
+  });
+
+  it("sends the same timeline to the watch", () => {
+    syncStatusWidget(directory, NOW);
+    expect(state.watchSends).toEqual(state.updates);
   });
 
   it("writes again when a count changes", () => {

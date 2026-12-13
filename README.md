@@ -166,6 +166,19 @@ answering something); the on-call answer comes from your shift schedule, so it f
 end of a shift without the app. Counts older than six hours show a dash and "Open to refresh", because
 the app is the only thing that updates them. The data shaping is in `apps/expo/src/widgets/status/`.
 
+### Apple Watch
+
+Notifications already mirror to a paired Apple Watch with their action buttons. The app also includes a
+small watch app (`apps/expo/targets/watch-app`) and a watch face complication
+(`apps/expo/targets/watch-complication`) that show the same three facts as the widgets: unread
+notifications, prompts waiting, and on-call status. The complication comes in circular, rectangular,
+corner and inline shapes.
+
+The iPhone sends the widget's timeline to the watch over WatchConnectivity
+(`apps/expo/modules/pagewell-watch-sync`), so the watch shows what the iPhone last knew and flips the
+on-call answer at shift boundaries. Open Pagewell on the iPhone to refresh it. Set `PAGEWELL_WATCH=0` at
+build time to leave the watch app out.
+
 ## Web Apps
 
 Open any HTTPS site you control full-screen in the Pagewell iPhone app. Pagewell hands the page a

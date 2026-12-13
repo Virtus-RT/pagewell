@@ -6,10 +6,11 @@ import {
   signedOutTimeline,
   timelineSignature,
 } from "../widgets/status/summary";
+import { sendTimelineToWatch } from "./watch-sync";
 
 /**
  * Pushes the app's counts into the iOS Home Screen and Lock Screen widgets
- * (`widgets/status`). The directory snapshot is the one place every count is
+ * (`widgets/status`) and the paired Apple Watch (`watch-sync`). The directory snapshot is the one place every count is
  * known, so `publishDirectory` calls this on each load and sign-out clears it.
  *
  * WidgetKit limits how often a widget may reload, so an unchanged timeline is
@@ -29,6 +30,7 @@ export function syncStatusWidget(directory: StatusInput | null, now = Date.now()
   if (signature === lastSignature && now - lastWrittenAt < HEARTBEAT_MS) return;
   try {
     statusWidget.updateTimeline(entries);
+    sendTimelineToWatch(entries);
     lastSignature = signature;
     lastWrittenAt = now;
   } catch {
