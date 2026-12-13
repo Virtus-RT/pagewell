@@ -51,6 +51,7 @@ import { revokeOAuthGrant } from "../lib/oauth";
 import { idempotentPageConflict } from "../lib/oncall";
 import { resolveProjectForDelivery } from "../lib/projects";
 import { buildInteractionPushMessages, buildPushMessages, sendPushMessages } from "../lib/push";
+import { applyQuiet, quietReplayField } from "../lib/quiet";
 import { hashInteractionResponseToken } from "../lib/token";
 import {
   type AgentEnv,
@@ -448,6 +449,7 @@ export const agentRoute = new Hono<AgentEnv>()
           notification: toNotificationDto(existing),
           accepted: existing.acceptedCount,
           idempotent: true,
+          ...(await quietReplayField(existing.id)),
         });
       }
     }
@@ -531,6 +533,7 @@ export const agentRoute = new Hono<AgentEnv>()
         notification: toNotificationDto(outcome.row),
         accepted: outcome.row.acceptedCount,
         idempotent: true,
+        ...(await quietReplayField(outcome.row.id)),
       });
     }
     if (outcome.kind === "conflict") {
@@ -559,6 +562,27 @@ export const agentRoute = new Hono<AgentEnv>()
       );
     }
 
+    const quiet = await applyQuiet({
+      userId: token.userId,
+      serviceId: null,
+      projectId: projectResolution.projectId,
+      notification: {
+        kind: "agent_notification",
+        id: notificationId,
+        sourceName: parsed.data.title,
+      },
+    });
+    if (quiet.skipPush) {
+      return c.json(
+        {
+          notification: toNotificationDto(outcome.row),
+          accepted: 0,
+          quiet: quiet.outcome,
+          message: [quiet.message, projectResolution.message].filter(Boolean).join(" "),
+        },
+        201,
+      );
+    }
     const messages = buildPushMessages({
       to: selectedDevices.map((selected) => selected.expoPushToken),
       eventId: notificationId,
@@ -580,7 +604,7 @@ export const agentRoute = new Hono<AgentEnv>()
         ...(parsed.data.summary !== undefined ? { summary: parsed.data.summary } : {}),
       },
     });
-    const result = await sendPushMessages(messages);
+    const result = await sendPushMessages(quiet.shape(messages));
     if (result.staleTokens.length > 0) {
       await db
         .update(device)
@@ -624,6 +648,7 @@ export const agentRoute = new Hono<AgentEnv>()
       {
         notification: toNotificationDto({ ...outcome.row, acceptedCount: result.accepted }),
         accepted: result.accepted,
+        ...(quiet.outcome ? { quiet: quiet.outcome } : {}),
         ...(messageParts.length > 0 ? { message: messageParts.join(" ") } : {}),
       },
       201,

@@ -4,6 +4,7 @@ import {
   INBOUND_FORMATS,
   type InboundFormat,
   isPushPlatform,
+  QUIET_PUSH_OUTCOMES,
   type WebhookRequest,
   type WebhookResponse,
   webhookRequestSchema,
@@ -35,6 +36,7 @@ import {
   resolveNotification,
   sendPushMessages,
 } from "../lib/push";
+import { applyQuiet } from "../lib/quiet";
 import { encryptCallbackToken, hashWebhookToken } from "../lib/token";
 import { ingestRecognized, recordServiceAlert, resolveFromService } from "./hooks-inbound";
 import { raisePageFor } from "./oncall";
@@ -147,6 +149,7 @@ function replayResponse(row: EventRow): {
       status: 502,
     };
   }
+  const quiet = QUIET_PUSH_OUTCOMES.find((outcome) => outcome === row.status);
   return {
     body: {
       ok: true,
@@ -156,6 +159,7 @@ function replayResponse(row: EventRow): {
       ...(row.status === "no_devices"
         ? { message: "No active iOS devices are registered for this account." }
         : {}),
+      ...(quiet ? { quiet } : {}),
       ...notifiedAs(row.format),
     },
     status: 200,
@@ -566,6 +570,24 @@ export const hooksRoute = new Hono()
     }
 
     const interactionResponse = parsed.data.response;
+    const quiet = interactionResponse
+      ? undefined
+      : await applyQuiet({
+          userId: svc.userId,
+          serviceId: svc.id,
+          projectId: projectResolution.projectId,
+          notification: { kind: "event", id: eventId, sourceName: resolved.title },
+        });
+    if (quiet?.skipPush) {
+      return c.json<WebhookResponse>({
+        ok: true,
+        eventId,
+        delivered: 0,
+        quiet: quiet.outcome,
+        message: quiet.message,
+        ...notifiedAs(format),
+      });
+    }
     const messages = interactionResponse
       ? devices.flatMap((registeredDevice) =>
           buildInteractionPushMessages({
@@ -592,7 +614,7 @@ export const hooksRoute = new Hono()
           ...(parsed.data.appId ? { appId: parsed.data.appId } : {}),
           resolved,
         });
-    const result = await sendPushMessages(messages);
+    const result = await sendPushMessages(quiet ? quiet.shape(messages) : messages);
 
     if (result.staleTokens.length > 0) {
       await db
@@ -668,6 +690,7 @@ export const hooksRoute = new Hono()
           }
         : {}),
       ...(projectResolution.message ? { message: projectResolution.message } : {}),
+      ...(quiet?.outcome ? { quiet: quiet.outcome } : {}),
       ...notifiedAs(format),
     });
   })
