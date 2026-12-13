@@ -1930,12 +1930,15 @@ function processOncallWork(): Promise<void> {
   return ringing;
 }
 
-/** Every 5 s, so a 30 s repeat interval stays close to on time. */
-export function startOncallEscalationWorker(): () => void {
+/** Every 5 s, so a 30 s repeat interval stays close to on time. The stop function waits for the tick in flight. */
+export function startOncallEscalationWorker(): () => Promise<void> {
   void processOncallWork();
   const timer = setInterval(() => void processOncallWork(), 5_000);
   timer.unref();
-  return () => clearInterval(timer);
+  return () => {
+    clearInterval(timer);
+    return ringing ?? Promise.resolve();
+  };
 }
 
 /**

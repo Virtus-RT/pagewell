@@ -879,10 +879,13 @@ function runWorkerTick(): Promise<void> {
   return inFlight;
 }
 
-/** Polls every 5 s with a re-entrancy guard; alarm state lives in SQLite so restarts resume. */
-export function startAlarmWorker(): () => void {
+/** Polls every 5 s with a re-entrancy guard; alarm state lives in SQLite so restarts resume. The stop function waits for the tick in flight. */
+export function startAlarmWorker(): () => Promise<void> {
   void runWorkerTick();
   const timer = setInterval(() => void runWorkerTick(), WORKER_INTERVAL_MS);
   timer.unref();
-  return () => clearInterval(timer);
+  return () => {
+    clearInterval(timer);
+    return inFlight ?? Promise.resolve();
+  };
 }

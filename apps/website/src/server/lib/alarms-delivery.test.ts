@@ -6,6 +6,7 @@ process.env.DATABASE_URL = ":memory:";
 const expo = vi.hoisted(() => ({
   sent: [] as Array<Record<string, unknown>>,
   accept: true,
+  delayMs: 0,
 }));
 
 vi.mock("../auth", () => ({
@@ -20,6 +21,7 @@ vi.mock("expo-server-sdk", () => {
       return [messages];
     }
     async sendPushNotificationsAsync(chunk: Array<Record<string, unknown>>) {
+      if (expo.delayMs) await new Promise((resolve) => setTimeout(resolve, expo.delayMs));
       expo.sent.push(...chunk);
       return chunk.map(() =>
         expo.accept
@@ -82,6 +84,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   expo.sent.length = 0;
   expo.accept = true;
+  expo.delayMs = 0;
   await db.delete(schema.alarm);
   await db.delete(schema.device);
 });
@@ -199,5 +202,16 @@ describe("alarm delivery", () => {
     await alarms.processAlarmWork(start + 60_000);
     expect(alarmPushes(id)).toHaveLength(0);
     expect((await getAlarm(id)).status).toBe("dismissed");
+  });
+
+  it("lets a ring in flight finish when the worker stops for a shutdown", async () => {
+    await addPhone();
+    const id = await createAlarm(Date.now() + 20);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expo.delayMs = 100;
+    const stop = alarms.startAlarmWorker();
+    await stop();
+    expect(alarmPushes(id)).toHaveLength(1);
+    expect((await getAlarm(id)).lastRing?.status).toBe("accepted");
   });
 });

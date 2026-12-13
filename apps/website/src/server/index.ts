@@ -91,10 +91,12 @@ if (env.REVIEW_ACCOUNT_EMAIL && env.REVIEW_ACCOUNT_PASSWORD) {
 pruneAnalytics();
 sweepExpiredRows();
 setInterval(sweepExpiredRows, 24 * 60 * 60 * 1000).unref();
-startInteractionCallbackWorker();
-startOncallEscalationWorker();
-startAlarmWorker();
-startPushDeliveryWorker();
+const stopWorkers = [
+  startInteractionCallbackWorker(),
+  startOncallEscalationWorker(),
+  startAlarmWorker(),
+  startPushDeliveryWorker(),
+];
 
 /** Expires token-created prompts proactively, so ask.closed fires when they expire. */
 function sweepAsks(): void {
@@ -297,6 +299,8 @@ const server = serve(
  */
 /** When shutdown stops waiting for open requests: before Docker's 10-s stop timeout, leaving the checkpoint time. */
 const SHUTDOWN_HARD_CLOSE_MS = 7_000;
+/** The latest shutdown waits for worker ticks in flight; a send cut off later is resent once its lease expires. */
+const SHUTDOWN_DRAIN_DEADLINE_MS = 8_500;
 let shuttingDown = false;
 function shutdown(signal: NodeJS.Signals): void {
   if (shuttingDown) return;
@@ -308,10 +312,17 @@ function shutdown(signal: NodeJS.Signals): void {
   // MCP ask still waiting) is cut, so the WAL checkpoint below runs before
   // Docker's SIGKILL at 10 s (code review P2-8).
   closeAskStreams();
+  const drainUntil = Date.now() + SHUTDOWN_DRAIN_DEADLINE_MS;
+  // No worker tick starts from here; the ones in flight finish the sends they claimed.
+  const drained = Promise.all(stopWorkers.map((stop) => stop()));
   setTimeout(() => {
     (server as { closeAllConnections?: () => void }).closeAllConnections?.();
   }, SHUTDOWN_HARD_CLOSE_MS).unref();
-  server.close(() => {
+  server.close(async () => {
+    await Promise.race([
+      drained,
+      new Promise((resolve) => setTimeout(resolve, Math.max(0, drainUntil - Date.now()))),
+    ]);
     try {
       sqlite.pragma("wal_checkpoint(TRUNCATE)");
       sqlite.close();

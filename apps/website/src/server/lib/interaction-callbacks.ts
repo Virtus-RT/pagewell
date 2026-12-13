@@ -181,9 +181,13 @@ export function deliverInteractionCallbacks(): Promise<void> {
   return running;
 }
 
-export function startInteractionCallbackWorker(): () => void {
+/** The stop function waits for the delivery in flight. */
+export function startInteractionCallbackWorker(): () => Promise<void> {
   void deliverInteractionCallbacks();
   const timer = setInterval(() => void deliverInteractionCallbacks(), 30_000);
   timer.unref();
-  return () => clearInterval(timer);
+  return () => {
+    clearInterval(timer);
+    return running ?? Promise.resolve();
+  };
 }
