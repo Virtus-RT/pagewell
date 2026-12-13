@@ -3190,6 +3190,244 @@ export interface AlarmCreateResult {
   criticalAlertsAuthorizedCount: number;
 }
 
+// ---------------------------------------------------------------------------
+// Heartbeats (dead man's switch) and scheduled notifications
+// ---------------------------------------------------------------------------
+
+export const HEARTBEAT_MAX_PER_USER = 50;
+export const HEARTBEAT_MIN_PERIOD_SECONDS = 60;
+export const HEARTBEAT_MAX_PERIOD_SECONDS = 31 * 24 * 60 * 60;
+export const HEARTBEAT_MAX_GRACE_SECONDS = 7 * 24 * 60 * 60;
+export const HEARTBEAT_DEFAULT_GRACE_SECONDS = 300;
+export const HEARTBEAT_PING_MESSAGE_MAX_CHARS = 200;
+/** Pings accepted per heartbeat per rolling minute; more answer 429. */
+export const HEARTBEAT_PINGS_PER_MINUTE = 12;
+
+/** `waiting`: no ping yet and none required; `up`; `down`: overdue or reported failed; `paused`. */
+export const HEARTBEAT_STATUSES = ["waiting", "up", "down", "paused"] as const;
+export type HeartbeatStatus = (typeof HEARTBEAT_STATUSES)[number];
+
+const heartbeatNameSchema = z.string().trim().min(1).max(80);
+const heartbeatPeriodSchema = z
+  .number()
+  .int()
+  .min(HEARTBEAT_MIN_PERIOD_SECONDS)
+  .max(HEARTBEAT_MAX_PERIOD_SECONDS);
+const heartbeatGraceSchema = z.number().int().min(0).max(HEARTBEAT_MAX_GRACE_SECONDS);
+
+export const heartbeatCreateSchema = z
+  .object({
+    name: heartbeatNameSchema,
+    /** Seconds between pings the job is expected to make. */
+    periodSeconds: heartbeatPeriodSchema,
+    /** Extra seconds allowed past the period before Pagewell alerts. */
+    graceSeconds: heartbeatGraceSchema.default(HEARTBEAT_DEFAULT_GRACE_SECONDS),
+    /** Pages this on-call group instead of notifying the owner; needs `oncall:write`. */
+    oncall: oncallGroupIdSchema.nullable().optional(),
+    /** Page urgency with `oncall`. */
+    urgency: z.enum(ONCALL_PAGE_URGENCIES).optional(),
+    /** Alert when the first ping never arrives; default off, so a new heartbeat stays quiet until pinged. */
+    alertIfNeverPinged: z.boolean().optional(),
+    paused: z.boolean().optional(),
+  })
+  .strict();
+export type HeartbeatCreateInput = z.infer<typeof heartbeatCreateSchema>;
+
+export const heartbeatUpdateSchema = z
+  .object({
+    name: heartbeatNameSchema.optional(),
+    periodSeconds: heartbeatPeriodSchema.optional(),
+    graceSeconds: heartbeatGraceSchema.optional(),
+    oncall: oncallGroupIdSchema.nullable().optional(),
+    urgency: z.enum(ONCALL_PAGE_URGENCIES).nullable().optional(),
+    alertIfNeverPinged: z.boolean().optional(),
+    /** `true` pauses (no alerts, pings ignored); `false` resumes with a fresh deadline. */
+    paused: z.boolean().optional(),
+  })
+  .strict();
+export type HeartbeatUpdateInput = z.infer<typeof heartbeatUpdateSchema>;
+
+export interface HeartbeatDto {
+  id: string;
+  name: string;
+  periodSeconds: number;
+  graceSeconds: number;
+  oncallGroupId: string | null;
+  urgency: OncallPageUrgency | null;
+  alertIfNeverPinged: boolean;
+  status: HeartbeatStatus;
+  lastPingAt: string | null;
+  lastPingStatus: "ok" | "fail" | null;
+  lastPingMessage: string | null;
+  pingCount: number;
+  /** When Pagewell alerts if no ping arrives; null while waiting for a first ping or paused. */
+  deadlineAt: string | null;
+  downSince: string | null;
+  alertCount: number;
+  lastAlertAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Returned once, on create and rotate: the URLs carry the secret. */
+export interface HeartbeatSecretResult {
+  heartbeat: HeartbeatDto;
+  pingUrl: string;
+  failUrl: string;
+}
+
+export const SCHEDULED_SEND_MAX_ACTIVE_PER_USER = 100;
+export const SCHEDULE_INTERVAL_MIN_MINUTES = 15;
+export const SCHEDULE_INTERVAL_MAX_MINUTES = 30 * 24 * 60;
+export const SCHEDULE_MAX_RUNS_LIMIT = 1000;
+export const SCHEDULE_WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+export type ScheduleWeekday = (typeof SCHEDULE_WEEKDAYS)[number];
+
+const scheduleLocalTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM (24 hour)");
+const scheduleTimezoneSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .refine((value) => {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: value });
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Use an IANA time zone such as America/New_York");
+
+/**
+ * `interval` repeats from `sendAt` at a fixed spacing. `daily` and `weekly`
+ * fire at a local wall-clock time that follows daylight saving changes; the
+ * first send is always `sendAt`, later ones are the next matching local times.
+ */
+export const scheduleRecurrenceSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("interval"),
+    everyMinutes: z
+      .number()
+      .int()
+      .min(SCHEDULE_INTERVAL_MIN_MINUTES)
+      .max(SCHEDULE_INTERVAL_MAX_MINUTES),
+  }),
+  z.strictObject({
+    kind: z.literal("daily"),
+    at: scheduleLocalTimeSchema,
+    timezone: scheduleTimezoneSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("weekly"),
+    at: scheduleLocalTimeSchema,
+    timezone: scheduleTimezoneSchema,
+    days: z
+      .array(z.enum(SCHEDULE_WEEKDAYS))
+      .min(1)
+      .max(7)
+      .transform((days) => SCHEDULE_WEEKDAYS.filter((day) => days.includes(day))),
+  }),
+]);
+export type ScheduleRecurrence = z.infer<typeof scheduleRecurrenceSchema>;
+
+const scheduledSendMessageShape = {
+  body: notificationBodySchema,
+  title: z.string().trim().min(1).max(80),
+  imageUrl: publicHttpsUrlSchema,
+  url: tapDestinationUrlSchema,
+  deviceIds: agentNotificationCreateSchema.shape.deviceIds.unwrap(),
+  project: projectNameSchema,
+  summary: notificationSummarySchema,
+  bodyFormat: notificationBodyFormatSchema,
+  appId: appIdSchema,
+};
+
+const scheduledSendWhenShape = {
+  sendAt: z.iso.datetime({ offset: true }),
+  recurrence: scheduleRecurrenceSchema,
+  /** No sends after this instant. */
+  endsAt: z.iso.datetime({ offset: true }),
+  /** No more than this many sends in total. */
+  maxRuns: z.number().int().min(1).max(SCHEDULE_MAX_RUNS_LIMIT),
+};
+
+export const scheduledSendCreateSchema = z
+  .object({
+    ...scheduledSendMessageShape,
+    title: scheduledSendMessageShape.title.default("Pagewell"),
+    imageUrl: scheduledSendMessageShape.imageUrl.optional(),
+    url: scheduledSendMessageShape.url.optional(),
+    deviceIds: scheduledSendMessageShape.deviceIds.optional(),
+    project: scheduledSendMessageShape.project.optional(),
+    summary: scheduledSendMessageShape.summary.optional(),
+    bodyFormat: scheduledSendMessageShape.bodyFormat.optional(),
+    appId: scheduledSendMessageShape.appId.optional(),
+    sendAt: scheduledSendWhenShape.sendAt,
+    recurrence: scheduledSendWhenShape.recurrence.nullable().optional(),
+    endsAt: scheduledSendWhenShape.endsAt.nullable().optional(),
+    maxRuns: scheduledSendWhenShape.maxRuns.nullable().optional(),
+    /** Idempotent upsert key: a scheduled send with this key is replaced in place. */
+    key: z.string().trim().min(1).max(120).nullable().optional(),
+  })
+  .strict();
+export type ScheduledSendCreateInput = z.infer<typeof scheduledSendCreateSchema>;
+
+export const scheduledSendUpdateSchema = z
+  .object({
+    body: scheduledSendMessageShape.body.optional(),
+    title: scheduledSendMessageShape.title.optional(),
+    imageUrl: scheduledSendMessageShape.imageUrl.nullable().optional(),
+    url: scheduledSendMessageShape.url.nullable().optional(),
+    deviceIds: scheduledSendMessageShape.deviceIds.nullable().optional(),
+    project: scheduledSendMessageShape.project.nullable().optional(),
+    summary: scheduledSendMessageShape.summary.nullable().optional(),
+    bodyFormat: scheduledSendMessageShape.bodyFormat.nullable().optional(),
+    appId: scheduledSendMessageShape.appId.nullable().optional(),
+    sendAt: scheduledSendWhenShape.sendAt.optional(),
+    recurrence: scheduledSendWhenShape.recurrence.nullable().optional(),
+    endsAt: scheduledSendWhenShape.endsAt.nullable().optional(),
+    maxRuns: scheduledSendWhenShape.maxRuns.nullable().optional(),
+  })
+  .strict();
+export type ScheduledSendUpdateInput = z.infer<typeof scheduledSendUpdateSchema>;
+
+export const SCHEDULED_SEND_STATUSES = ["scheduled", "completed", "canceled", "failed"] as const;
+export type ScheduledSendStatus = (typeof SCHEDULED_SEND_STATUSES)[number];
+export const SCHEDULED_SEND_LIST_FILTERS = ["upcoming", "history", "all"] as const;
+export type ScheduledSendListFilter = (typeof SCHEDULED_SEND_LIST_FILTERS)[number];
+
+export interface ScheduledSendDto {
+  id: string;
+  key: string | null;
+  title: string;
+  body: string;
+  imageUrl: string | null;
+  url: string | null;
+  deviceIds: string[] | null;
+  project: string | null;
+  summary: string | null;
+  bodyFormat: "text" | "markdown" | null;
+  appId: string | null;
+  /** The first send. */
+  sendAt: string;
+  nextRunAt: string | null;
+  recurrence: ScheduleRecurrence | null;
+  endsAt: string | null;
+  maxRuns: number | null;
+  runCount: number;
+  status: ScheduledSendStatus;
+  lastRunAt: string | null;
+  lastNotificationId: string | null;
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ScheduledSendCreateResult {
+  scheduledSend: ScheduledSendDto;
+  upserted: boolean;
+}
+
 /** Silent command clearing an ask's notifications once it closes (answered anywhere, withdrawn, expired). */
 export const interactionClosedPushDataSchema = z.object({
   v: z.literal(PUSH_SCHEMA_VERSION),
