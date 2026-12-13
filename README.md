@@ -103,6 +103,34 @@ Pagewell sends a silent background command to each active device and cancels any
 response for the event. iOS treats background delivery as best effort, so a withdrawal can be
 delayed or skipped by the system.
 
+### Know When It Was Delivered and Opened
+
+A notification moves from `accepted` (Expo took it) to `delivered` (a device reported receiving it)
+to `opened` (its recipient opened it in the Pagewell app), each with a time. Poll it, or have
+Pagewell call you:
+
+```sh
+curl 'https://pagewell.xyz/hooks/whk_your_token/events/evt_your_event/delivery'
+pagewell notify delivery anot_...        # agent notifications
+```
+
+Add `"callback": { "url": "https://…", "token": "…" }` to a request, or set a default callback on a
+service (`pagewell services update <id> --callback-url https://…`, token in
+`PAGEWELL_CALLBACK_TOKEN`), and Pagewell POSTs `notification.delivered` (once per device) and
+`notification.opened` (once) with `Authorization: Bearer <token>`, using the same HTTPS-only,
+public-address-only, five-attempt delivery as prompt callbacks. Callbacks name only your own
+devices. Delivery receipts follow Expo's, so `delivered` can lag. iOS and Android report the same
+signals; tapping a notification that goes straight to a link does not count as opened.
+
+### Notify Teammates
+
+Add `"recipient": { "teamId": "team_…", "userId": "…" }` to a plain notification to send it to one
+member of a team you belong to, or (without `userId`) to every other member. It lands in their
+inbox named for you and the team, as an ordinary alert that never rings like a page. The response
+says how many members were reached. Both sides must be current members; prompts, pages, callbacks,
+and per-team and per-sender rate limits apply as described in the docs. On the agent API it needs
+`teams:write` as well as `notifications:send`: `pagewell notify "Deploy done" --team team_… --user …`.
+
 Tap destinations support HTTPS universal links, custom app schemes such as
 `your-app://incidents/INC-42`, and Apple Shortcuts:
 
@@ -305,6 +333,7 @@ list/revoke, teams, on-call groups, and pages.
 pagewell inbox list --unread
 pagewell interaction list
 pagewell notify withdraw anot_...
+pagewell notify delivery anot_...
 pagewell services rotate svc_...
 ```
 

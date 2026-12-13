@@ -87,7 +87,7 @@ scopes and take the API's JSON field names (`iconUrl`, `teamId`), not CLI flags:
 | Area | Tools |
 | --- | --- |
 | Account | `auth_status`, `devices_list`, `events_list`, `activity_feed`, `billing_get`, `tokens_list`, `feedback_submit` |
-| Notify and ask | `notify`, `notification_withdraw`, `ask` (waits up to 10 minutes), `interactions_*` |
+| Notify and ask | `notify` (`callback`, `recipient`), `notification_withdraw`, `notification_delivery`, `ask` (waits up to 10 minutes), `interactions_*` |
 | Asks (non-blocking, choices, files) | `asks_create`, `asks_upload_token`, `asks_get`, `asks_wait`, `asks_list`, `asks_withdraw`; event `ask.closed` |
 | Live Activities | `activities_start`, `activities_update`, `activities_end`, `activities_get`, `activities_list` |
 | Web apps | `apps_preview`, `apps_create`, `apps_list`, `apps_get`, `apps_update`, `apps_share`, `apps_revoke`, `apps_remove` |
@@ -678,6 +678,8 @@ pagewellctl inbox read-all --project unfiled
 pagewellctl interaction list
 pagewellctl activity feed --filter response
 pagewellctl notify withdraw anot_XXXX
+pagewellctl notify delivery anot_XXXX
+pagewellctl notify "Deploy done" --team team_XXXX --user user_XXXX
 pagewellctl services get svc_XXXX
 pagewellctl services update svc_XXXX --title "Release bot"
 pagewellctl apps update app_XXXXXXXXXXXXXXXX --name "Ops" --json
@@ -687,6 +689,15 @@ pagewellctl tokens list
 pagewellctl feedback "apps share returns 500" --context "pagewellctl apps share app_XXXX --team team_XXXX"
 ```
 
+- `notify delivery` (MCP `notification_delivery`) reports how far a notification you sent got:
+  `accepted`, `delivered` (a device received it) or `opened` (read in the Pagewell app), with times.
+  To be called instead of polling, send `callback` `{ "url": "https://…", "token": "…" }` (CLI:
+  `--callback-url`, token in `PAGEWELL_CALLBACK_TOKEN`, never on argv) for `notification.delivered`
+  and `notification.opened` POSTs. Plain notifications only; a bulk read does not count as opened.
+- `notify --team <team_id> [--user <user_id>]` (MCP `notify` with `recipient: { teamId, userId? }`)
+  sends a plain notification to one teammate or every other member, named for you and the team. It
+  needs `teams:write`, both sides must be current members, and it takes no prompt, page, callback,
+  device, app or project. The result's `reached` is how many members received it.
 - `feedback` (MCP `feedback_submit`) reports a problem with Pagewell itself to the Pagewell team: a 5xx,
   or behaviour that contradicts the docs. Tell the user what you are sending and send it only with
   their go-ahead. Include the command and the exact error; never include tokens, webhook URLs, or
