@@ -194,6 +194,7 @@ function personalBreadcrumbs(pathname: string): ReactNode[] {
   const labels: Record<string, string> = {
     asks: "Asks",
     alarms: "Alarms",
+    timers: "Timers",
     notifications: "Notifications",
     agents: "Agents",
     apps: "Apps",
@@ -292,6 +293,7 @@ export function AppFrame({ data, children }: { data: DashboardData | null; child
             ) : undefined,
           )}
           {item("/dashboard/alarms", "Alarms", <AlarmsIcon />)}
+          {item("/dashboard/timers", "Timers", <AlarmsIcon />)}
           {item("/dashboard/notifications", "Notifications", <NotificationsIcon />)}
           {item("/dashboard/agents", "Agents", <AgentsIcon />)}
           <SidebarDivider />

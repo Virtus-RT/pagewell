@@ -43,6 +43,7 @@ const STATIC_ROUTES = new Set([
   "/dashboard",
   "/dashboard/asks",
   "/dashboard/alarms",
+  "/dashboard/timers",
   "/dashboard/notifications",
   "/dashboard/agents",
   "/dashboard/apps",
