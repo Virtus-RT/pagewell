@@ -449,7 +449,7 @@ describe("scheduled send worker", () => {
   });
 
   it("fails a schedule whose token was revoked", async () => {
-    const { json } = await schedule({ sendAt: at(BASE + 10 * MIN) });
+    await schedule({ sendAt: at(BASE + 10 * MIN) });
     await db
       .update(schema.apiToken)
       .set({ revokedAt: new Date(BASE) })
