@@ -144,6 +144,12 @@ export function timelineLabel(event: OncallPageEventDto, resolvedVia?: string | 
   if (event.kind === "resolved") {
     return resolvedVia ? `Resolved by ${resolvedVia}` : `Resolved by ${names}`;
   }
+  if (event.kind === "fallback" && event.fallback) {
+    const way = { email: "an email", sms: "a text", voice: "a call" }[event.fallback.channel];
+    if (event.fallback.outcome === "sent") return `Sent ${way} to ${names}`;
+    if (event.fallback.outcome === "failed") return `Couldn’t send ${way} to ${names}`;
+    return `Skipped ${way} for ${names}`;
+  }
   const who = names || "nobody";
   const again = event.loop ? " again" : "";
   if (event.escalatedBy) return `${event.escalatedBy.name} escalated to ${who}${again}`;
