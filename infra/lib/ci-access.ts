@@ -10,6 +10,7 @@ import type { Construct } from "constructs";
 export const CI_SECRETS = {
   notifyWebhookUrl: "pagewell/ci/notify-webhook-url",
   expoToken: "pagewell/ci/expo-token",
+  jogToken: "pagewell/ci/jog-token",
 } as const;
 
 /** Secrets Manager appends six random characters to every secret's ARN. */
