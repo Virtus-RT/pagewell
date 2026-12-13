@@ -52,6 +52,7 @@ import {
 } from "../db/schema";
 import { env } from "../env";
 import { checkAppUrl, toAppSummaryDto } from "./apps";
+import { fallbackAttemptsFor } from "./fallback";
 import { newId } from "./id";
 import {
   currentShift,
@@ -276,7 +277,7 @@ export async function checkEscalation(
 export async function toPageDtos(rows: PageRow[]): Promise<OncallPageDto[]> {
   if (rows.length === 0) return [];
   const pageIds = rows.map((row) => row.id);
-  const [groups, recipients, apps, events] = await Promise.all([
+  const [groups, recipients, apps, events, fallbackAttempts] = await Promise.all([
     db
       .select({ id: oncallGroup.id, name: oncallGroup.name })
       .from(oncallGroup)
@@ -300,6 +301,7 @@ export async function toPageDtos(rows: PageRow[]): Promise<OncallPageDto[]> {
       .from(oncallPageEvent)
       .where(inArray(oncallPageEvent.pageId, pageIds))
       .orderBy(asc(oncallPageEvent.createdAt)),
+    fallbackAttemptsFor(pageIds),
   ]);
   const groupNames = new Map(groups.map((group) => [group.id, group.name]));
   const appsById = new Map(apps.map((row) => [row.id, row]));
@@ -309,6 +311,7 @@ export async function toPageDtos(rows: PageRow[]): Promise<OncallPageDto[]> {
       ...event.userIds,
       ...(event.actorUserId ? [event.actorUserId] : []),
     ]),
+    ...fallbackAttempts.map((attempt) => attempt.userId),
     ...rows
       .flatMap((row) => [row.acknowledgedByUserId, row.resolvedByUserId])
       .filter((id): id is string => typeof id === "string"),
@@ -343,12 +346,31 @@ export async function toPageDtos(rows: PageRow[]): Promise<OncallPageDto[]> {
                 }),
               )
           : [],
-      timeline: pageTimeline(
-        row,
-        events.filter((event) => event.pageId === row.id),
-        recipients.filter((recipient) => recipient.pageId === row.id),
-        map,
-      ),
+      timeline: [
+        ...pageTimeline(
+          row,
+          events.filter((event) => event.pageId === row.id),
+          recipients.filter((recipient) => recipient.pageId === row.id),
+          map,
+        ),
+        ...fallbackAttempts
+          .filter((attempt) => attempt.pageId === row.id)
+          .map(
+            (attempt): OncallPageEventDto => ({
+              at: attempt.at.toISOString(),
+              kind: "fallback",
+              level: null,
+              loop: null,
+              people: [personOrUnknown(map, attempt.userId)],
+              escalatedBy: null,
+              fallback: {
+                channel: attempt.channel,
+                outcome: attempt.outcome,
+                reason: attempt.reason,
+              },
+            }),
+          ),
+      ].sort((a, b) => a.at.localeCompare(b.at)),
       escalationStep: row.escalationStep,
       nextEscalationAt: row.nextEscalationAt?.toISOString() ?? null,
       acknowledgedBy: row.acknowledgedByUserId

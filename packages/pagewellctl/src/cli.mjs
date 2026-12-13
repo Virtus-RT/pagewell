@@ -899,6 +899,8 @@ function help() {
   pagewell quiet mute <service|project> <id> [--for <duration> | --until <iso>]
   pagewell quiet unmute <service|project> <id>
   pagewell quiet digest <service_id> <minutes|off>
+  pagewell oncall fallback
+  pagewell oncall fallback-coverage --team <team_id>
   pagewell oncall override <group_id> --user <user_id> --starts-at <iso> --ends-at <iso>
   pagewell oncall remove-override <group_id> <override_id>
   pagewell page <group_id> <title> [--body <text>] [--url <url>] [--app <app_id>]
@@ -1034,6 +1036,10 @@ Pages ring until acknowledged: whoever is being paged is re-alerted every
 oncall settings shows your own paging preferences and each iPhone's Critical Alerts
 status; oncall settings set turns ringing off for you or sets a personal interval
 (--ring-interval group goes back to each group's interval).
+oncall fallback shows how you are reached by email, SMS or call when a page's push goes
+unanswered: your rule and whether your phone is verified. Read only: a person verifies a
+phone and edits the rule in the app or dashboard. oncall fallback-coverage (team admins)
+lists which members have a verified fallback, never their numbers.
 
 quiet shows your noise controls for ordinary notifications; the others change them (scope
 quiet:write). A muted, snoozed or digested notification is still stored and in the inbox:
@@ -1608,6 +1614,14 @@ async function oncallCommand(config, args, options) {
         body: JSON.stringify(payload),
       });
     }
+    case "fallback":
+      return scopedRequest(config, "/api/agent/oncall/fallback");
+    case "fallback-coverage":
+      if (!options.team) throw new UsageError("oncall fallback-coverage requires --team <team_id>");
+      return scopedRequest(
+        config,
+        `/api/agent/teams/${encodeURIComponent(options.team)}/oncall-fallback`,
+      );
     case "get":
       return scopedRequest(config, groupPath());
     case "create": {

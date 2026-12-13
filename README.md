@@ -239,7 +239,10 @@ Sentry, CloudWatch (through SNS), or anything that sends PagerDuty events: an al
 the tool's recovery report resolves it. Other JSON, form posts, and plain text are read on a
 best-effort basis. Your own code pages by adding `"oncall": "ocg_..."` to the payload; add
 `"urgency": "low"` for a single quiet alert with no ringing or escalation (the default, `high`, rings
-until acknowledged). Acknowledging is human-only; agents can raise and resolve pages. See the
+until acknowledged). Acknowledging is human-only; agents can raise and resolve pages. If a high
+urgency page's push goes unanswered, Pagewell can also email the account address, text a verified
+phone and call it, on each person's own timing (see [docs/paging.md](docs/paging.md), "Fallback
+channels"). See the
 [Teams](https://pagewell.xyz/docs#teams) and [On-call](https://pagewell.xyz/docs#oncall) docs.
 
 ## Quiet Controls

@@ -28,6 +28,7 @@ import {
   sweepExpiredInteractions,
   UPLOAD_PACE,
 } from "./lib/asks";
+import { startFallbackWorker } from "./lib/fallback";
 import { startHeartbeatWorker } from "./lib/heartbeats";
 import { startInteractionCallbackWorker } from "./lib/interaction-callbacks";
 import { startFeedbackCallbackWorker } from "./lib/notification-feedback";
@@ -110,6 +111,7 @@ monitorWorker("heartbeats", startHeartbeatWorker);
 monitorWorker("scheduledSends", () =>
   startScheduledSendWorker(scheduledSendDispatcher((request, env) => app.fetch(request, env))),
 );
+monitorWorker("pageFallback", startFallbackWorker);
 startDbHeartbeat();
 
 /** Expires token-created prompts proactively, so ask.closed fires when they expire. */

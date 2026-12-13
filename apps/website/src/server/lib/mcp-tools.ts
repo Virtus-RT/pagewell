@@ -713,6 +713,22 @@ export const MCP_TOOLS: McpToolSpec[] = [
       "Quieting hides ordinary notifications from the user, so change it only when the user asked. Pages, alarms and questions are never quieted. A snooze or digest ends with one summary push.",
   },
   {
+    name: "oncall_fallback_get",
+    title: "How you are reached when a page's push goes unanswered",
+    operation: "GET /oncall/fallback",
+    kind: "read",
+    guidance:
+      "Read only. A person verifies their phone and edits the rule in the Pagewell app or dashboard; no tool can.",
+  },
+  {
+    name: "oncall_fallback_coverage",
+    title: "Which team members have a verified fallback",
+    operation: "GET /teams/{id}/oncall-fallback",
+    kind: "read",
+    path: { id: { arg: "teamId", description: "Team ID." } },
+    guidance: "Needs a team admin or owner. Shows channels per member, never phone numbers.",
+  },
+  {
     name: "oncall_get",
     title: "Get an on-call group",
     operation: "GET /oncall/{groupId}",

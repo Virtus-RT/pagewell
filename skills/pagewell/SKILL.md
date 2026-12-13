@@ -703,6 +703,14 @@ pagewell teams services team_XXXX
   Critical Alerts status: `authorized` rings through silent mode; otherwise pages are
   time-sensitive with an alarm sound. Ringing never acknowledges anything; acknowledging stays
   human-only.
+- If a high-urgency page's push goes unanswered, Pagewell can also email the person, then text and
+  call a verified phone, on their own rule (default 2, 5 and 10 minutes; each channel only when
+  the server has it set up). `pagewell oncall fallback` (MCP `oncall_fallback_get`) reads that
+  rule and whether a phone is verified; `oncall fallback-coverage --team <id>` (MCP
+  `oncall_fallback_coverage`, team admins) shows which members have a verified fallback, never
+  their numbers. They are read only: verifying a phone, adding a contact and editing the rule are
+  the signed-in person's own actions in the app or dashboard, so do not try to do them for them.
+  The page timeline shows each fallback attempt as a `fallback` entry.
 - Page only when the user asked for paging or configured an alert that should wake someone; a page
   is an interruption, not a log line.
 - `teams delete`, `teams remove-member`, `teams role ... owner`, and `oncall` changes affect other

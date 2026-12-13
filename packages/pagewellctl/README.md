@@ -20,7 +20,7 @@ pagewell
 ├─ teams        list · create · get · rename · delete · leave · members · role
 │               remove-member · invite · invites · revoke-invite · services
 ├─ oncall       list · me · get · create · update · override · remove-override
-│               settings · settings set
+│               settings · settings set · fallback · fallback-coverage
 ├─ page         <group_id> <title>                page whoever is on call
 ├─ pages        list · get · resolve
 ├─ alarms       list · create · get · update · cancel
@@ -349,6 +349,12 @@ default escalation (next person after 5 minutes, the whole group 10 minutes late
 puts someone on call for a window and `oncall remove-override <group_id> <override_id>` removes it.
 `oncall list --team <team_id>`, `oncall get <group_id>`, and `oncall me` show current and upcoming
 shifts.
+
+When a high-urgency page's push goes unanswered, Pagewell can also email the account address (2
+minutes by default), text a verified phone (5) and call it (10). `oncall fallback` shows your rule
+and whether your phone is verified; `oncall fallback-coverage --team <team_id>` (team admins) shows
+which members can be reached that way, never their numbers. Both are read only: a person verifies a
+phone and edits the rule in the app or dashboard.
 
 Pages ring until someone acknowledges: whoever is being paged gets the alert again every
 `--ring-interval <seconds>` (30–300, default 60) up to `--ring-repeats <n>` times (0–30, default

@@ -383,6 +383,12 @@ export default function OncallScreen() {
                   value={pageSoundLabel(settings.pageSound)}
                 />
                 <Row
+                  accessibilityHint="Chooses how email, text and calls reach you when a push goes unanswered"
+                  chevron
+                  onPress={() => router.push("/fallback")}
+                  title="If I Don’t Answer"
+                />
+                <Row
                   accessibilityHint={
                     criticalEnabled ? "Explains Critical Alerts and turns them on" : undefined
                   }

@@ -40,6 +40,7 @@ About **$23 per month**, on demand:
 | Route 53 HTTPS health check (non-AWS endpoint: $0.75 + $2.00 for HTTPS) | $2.75 |
 | 4 more CloudWatch alarms, 3 custom metrics | ~$1.30 |
 | 2 Secrets Manager secrets | $0.80 |
+| Page fallback email (SES, about $0.10 per 1,000 messages), SMS and calls (per message or minute, plus a monthly number fee; see "Page fallback") | cents for email; SMS and calls stay off until you set a sending number |
 | Ask attachments (S3 Standard, at most 2 GiB per account, kept 30 days after an ask closes) | cents at today's scale (about $0.023 per GiB-month; transfer goes through the instance and the tunnel) |
 
 A 1-year no-upfront reserved instance (or Savings Plan) roughly halves the
@@ -76,12 +77,71 @@ Optional, as in the root `compose.yaml`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECR
 `APPLE_SIGN_IN_PRIVATE_KEY`, `EXPO_ACCESS_TOKEN`, `APNS_KEY_ID`, `APPLE_TEAM_ID`,
 `APNS_PRIVATE_KEY`, `APNS_BUNDLE_ID`, `SERVICE_RATE_LIMIT_PER_MINUTE`,
 `ACCOUNT_RATE_LIMIT_PER_MINUTE`, `BETTER_AUTH_SECRET_FALLBACKS` and
-`APP_PASS_KEY_ROTATE_BEFORE` (both below). Unset
+`APP_PASS_KEY_ROTATE_BEFORE` (both below), and the page fallback settings below. Unset
 ones take the app defaults. `NODE_ENV`, `PORT` and `DATABASE_URL` are set by
 `host/compose.yaml`; `put-env.sh` skips them.
 
 Values are single-line: write PEM keys with literal `\n` (the app converts
 them), or base64. Values may not contain a single quote.
+
+## Page fallback
+
+When a high urgency page's push goes unanswered, the app emails the on-call person, then texts
+and calls a phone they verified (`docs/paging.md`, "Fallback channels"). Each channel stays off until
+its setting exists, so none of this runs until you do the steps below.
+
+The app container can't use the instance role (IMDSv2 hop limit 1 plus the DOCKER-USER drop rule),
+so, like attachments, it uses a dedicated IAM user, `pagewell-fallback` (output
+`FallbackUserName`). Opening the metadata service to the app container instead would hand it the
+role's SSM, ECR and backup access, which the design avoids. The user's statements, each only added
+once its context value is set:
+
+| Sid | Actions | Resource |
+| --- | --- | --- |
+| `SendFallbackEmail` | `ses:SendEmail` | `arn:aws:ses:us-east-1:<account>:identity/<fallbackEmailIdentity>` |
+| `SendFallbackSmsAndVoice` | `sms-voice:SendTextMessage`, `sms-voice:SendVoiceMessage` | each ARN in `fallbackSmsOriginationArns` (`arn:aws:sms-voice:us-east-1:<account>:phone-number/<id>`, `pool/<id>` or `sender-id/<id>`) |
+| `OnlyFromTheInstance` | Deny `*` | everything, unless `aws:SourceIp` is the instance's Elastic IP |
+
+Action names and resource types were checked against the Service Authorization Reference for
+`ses` and `sms-voice` (AWS End User Messaging SMS and Voice V2). Not verified against a real send.
+
+Setup, in order:
+
+1. Verify the sender in SES (us-east-1): a domain (add the DKIM CNAME records) or one address.
+   `aws sesv2 create-email-identity --email-identity <domain-or-address>`, then wait for
+   `VerifiedForSendingStatus` true (`aws sesv2 get-email-identity`).
+2. A new SES account is in the sandbox (verified recipients only). Request production access in the
+   SES console (Account dashboard, Request production access).
+3. Deploy the stack with the identity:
+   `pnpm --filter @pagewell/infra run deploy -- -c fallbackEmailIdentity=<domain-or-address>`.
+   Carry forward every `-c` you used before (`alertEmail`, `createGithubOidcProvider`).
+4. Create the user's key by hand and store it, never in CloudFormation:
+   `aws iam create-access-key --user-name pagewell-fallback`, then put
+   `FALLBACK_AWS_ACCESS_KEY_ID` and `FALLBACK_AWS_SECRET_ACCESS_KEY` with `put-env.sh` (the key
+   is shown once; do not paste it anywhere else).
+5. Put `FALLBACK_EMAIL_FROM` (for example `Pagewell <pages@example.com>`; must be on the verified
+   identity) with `put-env.sh`, then run **Production Update**. Email is live.
+
+SMS and calls, when you want them (they cost money per message and per minute, so each person and
+team is capped per day: `FALLBACK_DAILY_CAP_PER_USER` 10, `FALLBACK_DAILY_CAP_PER_TEAM` 50):
+
+6. In the AWS End User Messaging SMS console (us-east-1), request an origination number: a
+   toll-free number or a 10DLC number for US destinations, voice capable if you want calls. Start
+   its registration (toll-free verification, or a 10DLC brand and campaign); it can take days to
+   weeks. Note the number's ARN.
+7. A new account is in the SMS sandbox (verified destination numbers only). Open an AWS Support case
+   to move the account to production, and raise the monthly spend limits if needed.
+8. Redeploy with the ARN:
+   `-c fallbackSmsOriginationArns=arn:aws:sms-voice:us-east-1:<account>:phone-number/<id>`
+   (comma-separate several; a pool or sender ID ARN works too).
+9. Put `FALLBACK_SMS_ORIGINATION_IDENTITY` (the number, pool or sender ID id or ARN) and, for
+   calls, `FALLBACK_VOICE_ORIGINATION_IDENTITY`, then run Production Update.
+10. Check with your own account: add your phone in the app, enter the code, set the rule's email to
+    1 minute, raise a high urgency page to yourself with the app's push off, and read the page
+    timeline.
+
+Rotate the key like the attachments key: create a second one, put it, run Production Update, delete
+the old one (`aws iam delete-access-key --user-name pagewell-fallback --access-key-id <old>`).
 
 ## Ask attachments
 

@@ -7,6 +7,7 @@ import {
   SectionTitle,
 } from "../../components/DashboardKit";
 import { PhoneStrip } from "../../components/dashboard/GetTheApp";
+import { FallbackCoverage, FallbackSettings } from "../../components/team/FallbackSettings";
 import { LeaveOrDelete, MembersSection } from "../../components/team/Members";
 import { PagingSettings } from "../../components/team/Oncall";
 import { api } from "../../lib/api";
@@ -72,6 +73,8 @@ export function TeamPeople() {
       <Divider className="my-8" />
       <section aria-label="How pages reach you">
         <PagingSettings />
+        <FallbackSettings />
+        {team.manage ? <FallbackCoverage teamId={team.team.id} /> : null}
       </section>
     </div>
   );

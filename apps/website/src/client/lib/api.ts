@@ -27,6 +27,9 @@ import type {
   InteractionDto,
   InteractionResponseInput,
   LiveActivityDto,
+  OncallFallbackCoverageDto,
+  OncallFallbackDto,
+  OncallFallbackUpdateInput,
   OncallGroupCreateInput,
   OncallGroupDto,
   OncallGroupUpdateInput,
@@ -243,6 +246,20 @@ export const api = {
   getOncallSettings: () => request<{ settings: OncallSettingsDto }>("/api/oncall/settings"),
   updateOncallSettings: (input: OncallSettingsUpdateInput) =>
     send<{ settings: OncallSettingsDto }>("/api/oncall/settings", "PATCH", input),
+  getOncallFallback: () => request<{ fallback: OncallFallbackDto }>("/api/oncall/fallback"),
+  updateOncallFallback: (input: OncallFallbackUpdateInput) =>
+    send<{ fallback: OncallFallbackDto }>("/api/oncall/fallback", "PATCH", input),
+  startOncallFallbackPhone: (number: string) =>
+    request<{ fallback: OncallFallbackDto }>("/api/oncall/fallback/phone", {
+      method: "PUT",
+      body: JSON.stringify({ number }),
+    }),
+  verifyOncallFallbackPhone: (code: string) =>
+    send<{ fallback: OncallFallbackDto }>("/api/oncall/fallback/phone/verify", "POST", { code }),
+  removeOncallFallbackPhone: () =>
+    send<{ fallback: OncallFallbackDto }>("/api/oncall/fallback/phone", "DELETE"),
+  getTeamFallbackCoverage: (teamId: string) =>
+    request<OncallFallbackCoverageDto>(`/api/teams/${id(teamId)}/oncall-fallback`),
   addOncallOverride: (groupId: string, input: OncallOverrideCreateInput) =>
     send<{ group: OncallGroupDto }>(`/api/oncall/${id(groupId)}/overrides`, "POST", input),
   removeOncallOverride: (groupId: string, overrideId: string) =>
