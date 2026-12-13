@@ -19,14 +19,19 @@ test("the Pagewell skill and README name only the binary this package installs",
   const installed = new Set(Object.keys(packageJson.bin));
   const skillDir = join(repositoryRoot, "skills", "pagewell");
   const files = [
-    ...(await readdir(skillDir)).filter((name) => name.endsWith(".md")).map((name) => join(skillDir, name)),
+    ...(await readdir(skillDir))
+      .filter((name) => name.endsWith(".md"))
+      .map((name) => join(skillDir, name)),
     join(repositoryRoot, "README.md"),
   ];
   for (const file of files) {
     const text = await readFile(file, "utf8");
     const named = new Set(text.match(/(?<![\w./-])pagewell[a-z]*(?![\w.-])/g) ?? []);
     for (const name of named) {
-      assert.ok(installed.has(name), `${file} names \`${name}\`, but the package installs ${[...installed]}`);
+      assert.ok(
+        installed.has(name),
+        `${file} names \`${name}\`, but the package installs ${[...installed]}`,
+      );
     }
   }
 });
@@ -34,7 +39,13 @@ test("the Pagewell skill and README name only the binary this package installs",
 test("the Pagewell skill documents every alarm tool", async () => {
   const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
   const skill = await readFile(join(repositoryRoot, "skills", "pagewell", "SKILL.md"), "utf8");
-  for (const tool of ["alarms_create", "alarms_list", "alarms_get", "alarms_update", "alarms_cancel"]) {
+  for (const tool of [
+    "alarms_create",
+    "alarms_list",
+    "alarms_get",
+    "alarms_update",
+    "alarms_cancel",
+  ]) {
     assert.ok(skill.includes(`\`${tool}\``), `SKILL.md does not mention ${tool}`);
   }
 });

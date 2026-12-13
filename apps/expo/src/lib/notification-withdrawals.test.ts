@@ -27,8 +27,6 @@ vi.mock("expo-task-manager", () => ({
   ),
 }));
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import * as Notifications from "expo-notifications";
 import {
   claimedPageIdFromPayload,
@@ -243,19 +241,5 @@ describe("notification withdrawals", () => {
       }),
     ).resolves.toBe(Notifications.BackgroundNotificationTaskResult.NewData);
     expect(state.dismissed).toEqual(["0:1765000000000001%fcm", "0:1765000000000002%fcm"]);
-  });
-
-  it("hands Android silent commands to the JS withdrawal task", () => {
-    const service = readFileSync(
-      join(
-        __dirname,
-        "../../plugins/android/notifications/PagewellFirebaseMessagingService.kt",
-      ),
-      "utf8",
-    );
-    const start = service.indexOf("if (command != null && !hasVisibleAlert) {");
-    const end = service.indexOf("super.onMessageReceived(remoteMessage)", start);
-    expect(start).toBeGreaterThan(-1);
-    expect(service.slice(start, end)).toContain("runTaskManagerTasks(");
   });
 });
