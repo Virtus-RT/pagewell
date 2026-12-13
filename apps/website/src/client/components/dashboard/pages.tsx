@@ -75,6 +75,17 @@ export function pageTiming(page: OncallPageDto, now: number): string {
   return `Open for ${durationLabel(now - created)}`;
 }
 
+const FALLBACK_REASONS: Record<string, string> = {
+  no_verified_phone: "No verified phone",
+  no_email: "No email address",
+  channel_off: "Not set up on this server",
+  turned_off: "Turned off in their settings",
+  daily_cap_user: "Their daily limit was reached",
+  daily_cap_team: "The team's daily limit was reached",
+  provider_error: "The provider refused it",
+  interrupted: "Interrupted by a restart",
+};
+
 /** One line of a page's history: what happened, and the step it belongs to. */
 export function timelineEntry(
   event: OncallPageEventDto,
@@ -93,6 +104,19 @@ export function timelineEntry(
       };
     }
     return { title: who ? `${who} resolved it` : "Resolved", detail: null };
+  }
+  if (event.kind === "fallback" && event.fallback) {
+    const channel = { email: "email", sms: "text", voice: "call" }[event.fallback.channel];
+    const outcome = {
+      sent: `Sent a ${channel} to ${who || "them"}`,
+      failed: `Could not send a ${channel} to ${who || "them"}`,
+      skipped: `Skipped the ${channel} for ${who || "them"}`,
+    }[event.fallback.outcome];
+    const reason = event.fallback.reason ? FALLBACK_REASONS[event.fallback.reason] : undefined;
+    return {
+      title: event.fallback.channel === "email" ? outcome.replace("a email", "an email") : outcome,
+      detail: reason ?? "The push was not acknowledged",
+    };
   }
   const step = event.level === null ? null : `Step ${event.level + 1}`;
   const round = event.loop ? `round ${event.loop + 1}` : null;
