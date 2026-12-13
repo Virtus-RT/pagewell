@@ -29,6 +29,7 @@ import {
   UPLOAD_PACE,
 } from "./lib/asks";
 import { startInteractionCallbackWorker } from "./lib/interaction-callbacks";
+import { startFeedbackCallbackWorker } from "./lib/notification-feedback";
 import { startOncallEscalationWorker } from "./lib/oncall";
 import { startQuietWorker } from "./lib/quiet";
 import { ensureReviewAccount } from "./lib/review-account";
@@ -96,6 +97,7 @@ monitorWorker("callbacks", startInteractionCallbackWorker);
 monitorWorker("escalations", startOncallEscalationWorker);
 monitorWorker("alarms", startAlarmWorker);
 monitorWorker("quiet", startQuietWorker);
+monitorWorker("feedbackCallbacks", startFeedbackCallbackWorker);
 startDbHeartbeat();
 
 /** Expires token-created prompts proactively, so ask.closed fires when they expire. */

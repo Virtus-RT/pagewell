@@ -440,6 +440,115 @@ export const DOC_CONTENT: DocSection[] = [
         ],
       },
       {
+        id: "delivery-signals",
+        blocks: [
+          {
+            kind: "p",
+            text: "`delivered` in the send response counts the pushes Expo accepted. To learn what happened next, read the notification's delivery state, or have Pagewell call you. A notification moves through `accepted` (Expo took it), `delivered` (a device reported receiving it), and `opened` (its recipient opened it in the Pagewell app), each with a time.",
+          },
+          {
+            kind: "code",
+            language: "bash",
+            code: `curl '${EXAMPLE_ENDPOINT}/events/evt_Cxns2IdbF4H0TJYq/delivery'`,
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{
+  "ok": true,
+  "delivery": {
+    "id": "evt_Cxns2IdbF4H0TJYq",
+    "state": "opened",
+    "acceptedAt": "2026-09-01T12:00:00.000Z",
+    "acceptedCount": 2,
+    "deliveredCount": 2,
+    "firstDeliveredAt": "2026-09-01T12:00:05.000Z",
+    "lastDeliveredAt": "2026-09-01T12:00:09.000Z",
+    "openedAt": "2026-09-01T12:01:30.000Z",
+    "callback": true
+  }
+}`,
+          },
+          {
+            kind: "p",
+            text: "To be called instead of polling, send a `callback` with the notification, or set a default callback on the service (`feedbackCallback` on the services API, `pagewell services update --callback-url`). The `url` must be a public HTTPS address; `token` is sent back as `Authorization: Bearer <token>`, as for prompt callbacks, and is never returned by any read. A request's `callback` wins over the service default.",
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{
+  "body": "Build finished",
+  "callback": { "url": "https://hooks.example.com/pagewell", "token": "a-long-random-secret" }
+}`,
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{
+  "type": "notification.delivered",
+  "eventId": "evt_Cxns2IdbF4H0TJYq",
+  "at": "2026-09-01T12:00:05.000Z",
+  "deliveredDevices": 1,
+  "deviceId": "dev_abc123"
+}`,
+          },
+          {
+            kind: "bullets",
+            items: [
+              "`notification.delivered` is sent once per device that received it. `deviceId` names one of your own devices; the callback never names anyone else's.",
+              "`notification.opened` is sent once, the first time the notification is opened from the Pagewell inbox or its detail screen. Opening a notification whose tap goes straight to a link, and marking items read in bulk, do not count.",
+              "Callbacks use the prompt-callback delivery: a 10 second timeout, five attempts with backoff, no redirects, and addresses that resolve to private networks are refused.",
+              "A `callback` applies to plain notifications only. It cannot be combined with `response` (use `response.callback`), `oncall`, or `recipient`.",
+              "On iOS and Android alike, `delivered` follows the delivery receipt for the device, and `opened` follows the app's own read of the notification.",
+            ],
+          },
+          {
+            kind: "note",
+            text: "Delivery receipts depend on Expo and on the device being online, so `delivered` can lag behind or never arrive for a notification that was shown. Treat it as a signal, not proof.",
+          },
+        ],
+      },
+      {
+        id: "teammate-notifications",
+        blocks: [
+          {
+            kind: "p",
+            text: 'Add `recipient` to a plain notification to send it to one member of a team you belong to, or to every other member, instead of your own devices. `{ "teamId": "team_…" }` reaches the whole team except you; add `"userId"` to name one member.',
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{
+  "title": "Deploy",
+  "body": "v2.4 is live",
+  "recipient": { "teamId": "team_Ab3dEf9h1JkL" }
+}`,
+          },
+          {
+            kind: "code",
+            language: "json",
+            code: `{
+  "ok": true,
+  "eventId": "tnot_Zk3...",
+  "delivered": 2,
+  "team": { "id": "team_Ab3dEf9h1JkL", "name": "Platform" },
+  "reached": 2
+}`,
+          },
+          {
+            kind: "bullets",
+            items: [
+              "You and the named member must both be current members of the team. A webhook can send for a team when its service's owner is a member, or the service pages one of the team's on-call groups.",
+              "It arrives in each member's own inbox and banner as `<your name or service> in <team>`, as an ordinary notification. It never rings like a page and cannot be raised above active.",
+              "`reached` counts members whose inbox received it; `delivered` counts pushes Expo accepted for their devices.",
+              "It takes no prompt, page, `callback`, `deviceIds`, `appId`, `project`, or `imageUrl`, and you are not told whether teammates received or opened it.",
+              "Each team and each sender can start a limited number of these per minute; over it the response is 429 with `Retry-After`.",
+              "On the agent API it needs the `teams:write` scope as well as `notifications:send`.",
+            ],
+          },
+        ],
+      },
+      {
         id: "tap-destinations",
         blocks: [
           {
@@ -2146,13 +2255,20 @@ pagewell quiet digest svc_... 30`,
               {
                 method: "POST",
                 path: "/api/agent/notifications",
-                detail: "Send a push. `notifications:send`.",
+                detail:
+                  "Send a push. `callback` reports delivered and opened; `recipient` sends it to teammates and also needs `teams:write`. `notifications:send`.",
               },
               {
                 method: "POST",
                 path: "/api/agent/notifications/:id/withdraw",
                 detail:
                   "Remove a sent agent push from Notification Center and mark it read. `notifications:send`.",
+              },
+              {
+                method: "GET",
+                path: "/api/agent/notifications/:id/delivery",
+                detail:
+                  "How far a notification you sent got: accepted, delivered, opened, with times. `events:read`.",
               },
               {
                 method: "GET",
@@ -2377,6 +2493,8 @@ pagewell quiet digest svc_... 30`,
 pagewell inbox read-all --project unfiled
 pagewell interaction list
 pagewell notify withdraw anot_...
+pagewell notify delivery anot_...
+pagewell notify "Deploy done" --team team_... --user user_...
 pagewell services rotate svc_...
 pagewell apps update app_... --name "Ops board"
 pagewell billing
@@ -2514,7 +2632,7 @@ pagewell tokens list   # needs --scope tokens:manage at login`,
           {
             kind: "bullets",
             items: [
-              "`notify` sends a push; `notification_withdraw` removes it.",
+              "`notify` sends a push (to teammates with `recipient`); `notification_withdraw` removes it; `notification_delivery` reports whether it was delivered and opened.",
               "`ask` sends an approval, yes/no, or reply prompt and waits up to ten minutes for your answer, sending progress updates while it waits. `interactions_create`, `interactions_wait`, `interactions_get`, `interactions_list`, and `interactions_cancel` split that up.",
               "`activities_start`, `activities_update`, `activities_end`, `activities_get`, and `activities_list` drive Live Activities.",
               "`services_*`, `devices_*`, `events_list`, `activity_feed`, `inbox_*`, `apps_*`, `billing_get`, and `tokens_*` manage the account.",

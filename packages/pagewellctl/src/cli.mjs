@@ -232,6 +232,7 @@ export function parseArgs(argv) {
     "picture",
     "for",
     "until",
+    "callback-url",
   ]);
   const booleanFlags = new Set([
     "approval",
@@ -256,6 +257,7 @@ export function parseArgs(argv) {
     "no-oncall",
     "allow-custom-scheme",
     "timeline",
+    "no-callback",
   ]);
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
@@ -751,6 +753,25 @@ function priorityOption(options) {
   return options.priority;
 }
 
+/**
+ * `--callback-url <https://...>` with the bearer token taken from
+ * PAGEWELL_CALLBACK_TOKEN, so the secret never sits on argv or in shell history.
+ */
+function callbackOption(options, env) {
+  if (options["callback-url"] === undefined) return undefined;
+  const token = env.PAGEWELL_CALLBACK_TOKEN;
+  if (!token) {
+    throw new UsageError("--callback-url needs the bearer token in PAGEWELL_CALLBACK_TOKEN");
+  }
+  return { url: options["callback-url"], token };
+}
+
+/** `--team <team_id> [--user <user_id>]` sends to teammates; undefined when no --team. */
+function recipientOption(options) {
+  if (options.team === undefined) return undefined;
+  return { teamId: options.team, ...(options.user ? { userId: options.user } : {}) };
+}
+
 function help() {
   return `Usage:
   pagewell auth login [--client-name <name>] [--scope <scope>] [--expires-in <duration>]
@@ -761,7 +782,8 @@ function help() {
                  [--project <name>] [--summary <text>] [--markdown | --body-format <text|markdown>]
                  [--priority <now|soon|later>] [--key <text>] [--picture <url>]
                  [--app <app_id>] [--oncall <group_id> [--urgency <high|low>]]
-                 [--idempotency-key <key>]
+                 [--team <team_id> [--user <user_id>]]
+                 [--callback-url <https://...>] [--idempotency-key <key>]
                  [--stdin [--allow-custom-scheme]]
   pagewell notify ask <prompt> (--approval|--yes-no|--text) [--title <name>] [--image <url>]
                   [--url <url>] [--device <id>] [--expires-in <duration>]
@@ -770,6 +792,7 @@ function help() {
                   [--idempotency-key <key>] [--stdin [--allow-custom-scheme]]
                   [--wait [--timeout <duration>] | --poll]
   pagewell notify withdraw <notification_id>
+  pagewell notify delivery <notification_id>
   pagewell interaction list
   pagewell interaction get <id>
   pagewell interaction wait <id> [--timeout <duration>]
@@ -812,11 +835,12 @@ function help() {
   pagewell devices remove <device_id>
   pagewell services list
   pagewell services create --title <title> [--image <url>] [--url <url>]
-                          [--oncall <group_id>] [--stdin]
+                          [--oncall <group_id>] [--callback-url <https://...>] [--stdin]
   pagewell services get <service_id>
   pagewell services received <service_id> [--limit <n>]
   pagewell services update <service_id> [--title <title>] [--image <url>] [--url <url>]
-                            [--oncall <group_id> | --no-oncall] [--stdin]
+                            [--oncall <group_id> | --no-oncall]
+                            [--callback-url <https://...> | --no-callback] [--stdin]
   pagewell services rotate <service_id>
   pagewell services remove <service_id>
   pagewell inbox projects
@@ -947,6 +971,16 @@ notify withdraw removes an agent notification from your phones (a silent command
 it read; "pagewell notify -- withdraw" sends the literal body "withdraw". interaction list
 shows every pending prompt on the account; agents can read prompts but only a human on the
 phone can answer them. inbox read-all marks only notifications that existed when it ran.
+
+notify delivery reports how far a notification you sent got: accepted by Expo, delivered to
+a device, and opened in the Pagewell app, with times. --callback-url makes Pagewell POST
+notification.delivered and notification.opened to that HTTPS URL, with the bearer token in
+the PAGEWELL_CALLBACK_TOKEN environment variable (never on the command line); services
+create/update --callback-url sets the default for a service's notifications.
+notify --team <team_id> [--user <user_id>] sends a plain notification to one teammate or to
+every other member of a team (needs teams:write; you must both be members). It lands in
+their inbox named for you and the team, takes no prompt, page or callback, and the answer
+says how many members were reached.
 
 apps registers a web app (an HTTPS site you control) that opens full-screen in the Pagewell
 iPhone app, which hands the page a short-lived signed Pagewell pass. Creating an app with an
@@ -1691,6 +1725,7 @@ export async function execute(argv, env = process.env, overrides = {}) {
       ...(options.image ? { imageUrl: options.image } : {}),
       ...(options.url ? { url: options.url } : {}),
       ...(options.oncall ? { oncallGroupId: options.oncall } : {}),
+      ...(callbackOption(options, env) ? { feedbackCallback: callbackOption(options, env) } : {}),
     };
     return {
       body: await request(config, "/api/agent/services", {
@@ -1736,10 +1771,15 @@ export async function execute(argv, env = process.env, overrides = {}) {
       ...(options.url ? { url: options.url } : {}),
       ...(options.oncall ? { oncallGroupId: options.oncall } : {}),
       ...(options["no-oncall"] ? { oncallGroupId: null } : {}),
+      ...(callbackOption(options, env) ? { feedbackCallback: callbackOption(options, env) } : {}),
+      ...(options["no-callback"] ? { feedbackCallback: null } : {}),
     };
+    if (options["callback-url"] && options["no-callback"]) {
+      throw new UsageError("--callback-url and --no-callback cannot be used together");
+    }
     if (Object.keys(payload).length === 0) {
       throw new UsageError(
-        "services update requires --title, --image, --url, --oncall, --no-oncall, or --stdin",
+        "services update requires --title, --image, --url, --oncall, --no-oncall, --callback-url, --no-callback, or --stdin",
       );
     }
     return {
@@ -2154,6 +2194,16 @@ export async function execute(argv, env = process.env, overrides = {}) {
       const path = `/api/agent/notifications/${encodeURIComponent(positionals[2])}/withdraw`;
       return { body: await scopedRequest(config, path, { method: "POST" }), exitCode: 0 };
     }
+    // `delivery` only counts as the subcommand when it is followed by one notification ID.
+    if (
+      positionals[1] === "delivery" &&
+      isSubcommand &&
+      positionals.length === 3 &&
+      /^(?:(?:event|notification):)?(?:evt|anot)_/.test(positionals[2])
+    ) {
+      const path = `/api/agent/notifications/${encodeURIComponent(positionals[2])}/delivery`;
+      return { body: await scopedRequest(config, path), exitCode: 0 };
+    }
     const isAsk = positionals[1] === "ask" && isSubcommand;
     if (isAsk) {
       const selectors = [
@@ -2260,7 +2310,26 @@ export async function execute(argv, env = process.env, overrides = {}) {
       ...(options.picture ? { pictureUrl: options.picture } : {}),
       ...(options.oncall ? { oncall: options.oncall } : {}),
       ...(urgencyOption(options) ? { urgency: urgencyOption(options) } : {}),
+      ...(callbackOption(options, env) ? { callback: callbackOption(options, env) } : {}),
+      ...(recipientOption(options) ? { recipient: recipientOption(options) } : {}),
     };
+    if (options.user && !options.team) throw new UsageError("--user needs --team");
+    if (
+      options.team &&
+      (options.oncall ||
+        options.device.length > 0 ||
+        options.app ||
+        options.project ||
+        options.image ||
+        options["callback-url"])
+    ) {
+      throw new UsageError(
+        "--team cannot be combined with --oncall, --device, --app, --project, --image, or --callback-url",
+      );
+    }
+    if (options.oncall && options["callback-url"]) {
+      throw new UsageError("--callback-url cannot be combined with --oncall");
+    }
     if (options.oncall && options.device.length > 0) {
       throw new UsageError("--oncall cannot be combined with --device");
     }
@@ -2280,6 +2349,7 @@ export async function execute(argv, env = process.env, overrides = {}) {
       body: JSON.stringify(payload),
     });
     if (options.oncall) return { body, exitCode: pageExitCode(body) };
+    if (options.team) return { body, exitCode: body.reached === 0 ? 7 : 0 };
     return { body, exitCode: body.accepted === 0 && !body.quiet ? 7 : 0 };
   }
   throw new UsageError("Unknown command. Run pagewell --help.");

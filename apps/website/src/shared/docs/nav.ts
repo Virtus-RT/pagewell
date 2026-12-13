@@ -26,6 +26,8 @@ export const DOC_NAV = [
       { id: "notification-options", label: "Priority, updates and pictures" },
       { id: "notification-projects", label: "Projects and summaries" },
       { id: "notification-withdrawal", label: "Withdraw a notification" },
+      { id: "delivery-signals", label: "Delivered and opened" },
+      { id: "teammate-notifications", label: "Notify teammates" },
       { id: "tap-destinations", label: "Deep links and Shortcuts" },
       { id: "notification-idempotency", label: "Idempotency" },
       { id: "device-routing", label: "Device routing" },

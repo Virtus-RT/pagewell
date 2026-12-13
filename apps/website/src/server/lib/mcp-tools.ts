@@ -163,8 +163,17 @@ export const MCP_TOOLS: McpToolSpec[] = [
     openWorld: true,
     idempotency: true,
     guidance:
-      "Use `project` to file it in an inbox project and `summary` for a short banner when `body` is long. `priority` is now (time-sensitive, with a sound), soon (the default) or later (quiet); use now only when the user must see it immediately. `key` makes it updatable: a later notify with the same key replaces the earlier notification on the phone and in the inbox (not the Idempotency-Key, which only dedupes retries). `pictureUrl` shows a public HTTPS picture inside the notification (`imageUrl` stays the avatar); the phone downloads it, so a failed load just drops the picture. Returns the notification ID for `notification_withdraw`. " +
+      "Use `project` to file it in an inbox project and `summary` for a short banner when `body` is long. `priority` is now (time-sensitive, with a sound), soon (the default) or later (quiet); use now only when the user must see it immediately. `key` makes it updatable: a later notify with the same key replaces the earlier notification on the phone and in the inbox (not the Idempotency-Key, which only dedupes retries). `pictureUrl` shows a public HTTPS picture inside the notification (`imageUrl` stays the avatar); the phone downloads it, so a failed load just drops the picture. Returns the notification ID for `notification_withdraw` and `notification_delivery`. `callback` ({ url, token }, HTTPS) makes Pagewell POST `notification.delivered` and `notification.opened` to you. `recipient` ({ teamId, userId? }, needs teams:write) sends it to one teammate or the whole team as a plain notification named for you and the team; it takes no prompt, page, callback, device, app or project, and the result says how many members were reached. " +
       URL_GUIDANCE,
+  },
+  {
+    name: "notification_delivery",
+    title: "Check how far a notification got",
+    operation: "GET /notifications/{id}/delivery",
+    kind: "read",
+    path: { id: id("Notification ID (anot_… from notify, or evt_… from a webhook).") },
+    guidance:
+      "Reports accepted (Expo took it), delivered (a device received it) and opened (read in the Pagewell app), with times. A notification you sent to teammates is not tracked.",
   },
   {
     name: "notification_withdraw",

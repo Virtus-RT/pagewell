@@ -16,6 +16,7 @@ import {
   interactionResponseSchema,
   isPushPlatform,
   liveActivityInteractionResponseSchema,
+  type NotificationDeliveryResponse,
   normalizeProjectName,
 } from "@pagewell/contracts";
 import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
@@ -48,11 +49,13 @@ import { newId } from "../lib/id";
 import { deliverInteractionCallbacks } from "../lib/interaction-callbacks";
 import { verifyLiveActivityInteractionCredential } from "../lib/live-activity-interaction";
 import { supersedeEarlierAgentNotifications } from "../lib/notification-updates";
+import { notificationDelivery, registerFeedbackTarget } from "../lib/notification-feedback";
 import { revokeOAuthGrant } from "../lib/oauth";
 import { idempotentPageConflict } from "../lib/oncall";
 import { resolveProjectForDelivery } from "../lib/projects";
 import { buildInteractionPushMessages, buildPushMessages, sendPushMessages } from "../lib/push";
 import { applyQuiet, quietReplayField } from "../lib/quiet";
+import { sendTeamNotification, teamRecipientConflict } from "../lib/team-notifications";
 import { hashInteractionResponseToken } from "../lib/token";
 import {
   type AgentEnv,
@@ -394,6 +397,40 @@ export const agentRoute = new Hono<AgentEnv>()
         400,
       );
     }
+    if (parsed.data.callback && parsed.data.oncall) {
+      return c.json({ error: "callback cannot be combined with oncall" }, 400);
+    }
+    if (parsed.data.recipient) {
+      // Reaching teammates is a team action, like paging is an on-call one.
+      if (!token.scopes.includes("teams:write")) {
+        return c.json({ error: "Insufficient scope", required: ["teams:write"] }, 403);
+      }
+      const conflict = teamRecipientConflict(parsed.data);
+      if (conflict) return c.json({ error: conflict }, 400);
+      const sent = await sendTeamNotification({
+        sender: { userId: token.userId, ref: token.id },
+        recipient: parsed.data.recipient,
+        content: {
+          title: parsed.data.title,
+          body: parsed.data.body,
+          ...(parsed.data.url ? { url: parsed.data.url } : {}),
+          ...(parsed.data.summary !== undefined ? { summary: parsed.data.summary } : {}),
+          ...(parsed.data.bodyFormat ? { bodyFormat: parsed.data.bodyFormat } : {}),
+        },
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+      });
+      if (!sent.ok) {
+        if (sent.retryAfterSeconds) c.header("Retry-After", String(sent.retryAfterSeconds));
+        return c.json(
+          {
+            error: sent.error,
+            ...(sent.retryAfterSeconds ? { retryAfterSeconds: sent.retryAfterSeconds } : {}),
+          },
+          sent.status,
+        );
+      }
+      return c.json(sent.body, sent.status);
+    }
     if (parsed.data.oncall) {
       // Paging reaches other people, so it needs the on-call scope as well.
       if (!token.scopes.includes("oncall:write")) {
@@ -551,6 +588,13 @@ export const agentRoute = new Hono<AgentEnv>()
     if (outcome.kind === "conflict") {
       return c.json({ error: "Idempotency-Key was already used with a different payload" }, 409);
     }
+    if (parsed.data.callback) {
+      await registerFeedbackTarget({
+        notificationId: notificationId,
+        userId: token.userId,
+        callback: parsed.data.callback,
+      });
+    }
 
     if (selectedDevices.length === 0) {
       if (parsed.data.key) {
@@ -682,6 +726,11 @@ export const agentRoute = new Hono<AgentEnv>()
       },
       201,
     );
+  })
+  .get("/notifications/:id/delivery", requireScopes("events:read"), async (c) => {
+    const delivery = await notificationDelivery(c.get("apiToken").userId, c.req.param("id"));
+    if (!delivery) return c.json({ error: "Notification not found" }, 404);
+    return c.json<NotificationDeliveryResponse>({ delivery });
   })
   // Withdrawal mirrors the webhook route: a silent command removes the push
   // from Notification Center and the inbox copy is marked read. Agent

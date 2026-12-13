@@ -18,6 +18,7 @@ import {
   interaction,
   liveActivity,
   liveActivityOperation,
+  oncallGroup,
   service as serviceTable,
   user as userTable,
 } from "../db/schema";
@@ -28,6 +29,7 @@ import { getBilling } from "../lib/billing";
 import { newId } from "../lib/id";
 import { looksNative, recognizeGeneric, recognizeVendor, toInboundRequest } from "../lib/inbound";
 import { supersedeEarlierEvents } from "../lib/notification-updates";
+import { notificationDelivery, registerFeedbackTarget } from "../lib/notification-feedback";
 import { idempotentPageConflict, memberGroup } from "../lib/oncall";
 import { resolveProjectForDelivery } from "../lib/projects";
 import {
@@ -38,6 +40,7 @@ import {
   sendPushMessages,
 } from "../lib/push";
 import { applyQuiet } from "../lib/quiet";
+import { sendTeamNotification, teamRecipientConflict } from "../lib/team-notifications";
 import { encryptCallbackToken, hashWebhookToken } from "../lib/token";
 import { ingestRecognized, recordServiceAlert, resolveFromService } from "./hooks-inbound";
 import { raisePageFor } from "./oncall";
@@ -233,7 +236,10 @@ export const hooksRoute = new Hono()
 
     // A request pages when it names a group or its service pages one. (A
     // recognised tool's request to such a service was handled above.)
-    const groupId = parsed.data.oncall ?? (format === "pagewell" ? svc.oncallGroupId : null);
+    // An explicit `recipient` overrides the service's paging default.
+    const groupId =
+      parsed.data.oncall ??
+      (format === "pagewell" && !parsed.data.recipient ? svc.oncallGroupId : null);
     if (parsed.data.urgency && !groupId) {
       return c.json<WebhookResponse>({ ok: false, error: "urgency needs oncall" }, 400);
     }
@@ -250,6 +256,65 @@ export const hooksRoute = new Hono()
           error: "priority, key and pictureUrl apply to plain notifications, not pages or prompts",
         },
         400,
+      );
+    }
+    if (parsed.data.callback && (groupId || parsed.data.response)) {
+      return c.json<WebhookResponse>(
+        {
+          ok: false,
+          error: groupId
+            ? "callback cannot be combined with oncall"
+            : "callback is for plain notifications; use response.callback on a prompt",
+        },
+        400,
+      );
+    }
+    if (parsed.data.recipient) {
+      const conflict = teamRecipientConflict(parsed.data);
+      if (conflict) return c.json<WebhookResponse>({ ok: false, error: conflict }, 400);
+      let serviceTeamId: string | null = null;
+      if (svc.oncallGroupId) {
+        const [group] = await db
+          .select({ teamId: oncallGroup.teamId })
+          .from(oncallGroup)
+          .where(eq(oncallGroup.id, svc.oncallGroupId))
+          .limit(1);
+        serviceTeamId = group?.teamId ?? null;
+      }
+      const sent = await sendTeamNotification({
+        sender: { userId: svc.userId, ref: svc.id, serviceTitle: svc.title, serviceTeamId },
+        recipient: parsed.data.recipient,
+        content: {
+          title: parsed.data.title ?? svc.title,
+          body: parsed.data.body,
+          ...(parsed.data.url ? { url: parsed.data.url } : {}),
+          ...(parsed.data.summary !== undefined ? { summary: parsed.data.summary } : {}),
+          ...(parsed.data.bodyFormat ? { bodyFormat: parsed.data.bodyFormat } : {}),
+        },
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+      });
+      if (!sent.ok) {
+        if (sent.retryAfterSeconds) c.header("Retry-After", String(sent.retryAfterSeconds));
+        return c.json<WebhookResponse>(
+          {
+            ok: false,
+            error: sent.error,
+            ...(sent.retryAfterSeconds ? { retryAfterSeconds: sent.retryAfterSeconds } : {}),
+          },
+          sent.status,
+        );
+      }
+      return c.json<WebhookResponse>(
+        {
+          ok: true,
+          eventId: sent.body.id,
+          delivered: sent.body.accepted,
+          team: sent.body.team,
+          reached: sent.body.reached,
+          ...(sent.body.idempotent ? { idempotent: true } : {}),
+          ...(sent.body.message ? { message: sent.body.message } : {}),
+        },
+        sent.status,
       );
     }
     if (groupId) {
@@ -489,6 +554,18 @@ export const hooksRoute = new Hono()
         },
         429,
       );
+    }
+
+    if (!parsed.data.response) {
+      await registerFeedbackTarget({
+        notificationId: eventId,
+        userId: svc.userId,
+        ...(parsed.data.callback ? { callback: parsed.data.callback } : {}),
+        fallback:
+          svc.feedbackCallbackUrl && svc.feedbackCallbackTokenCiphertext
+            ? { url: svc.feedbackCallbackUrl, tokenCiphertext: svc.feedbackCallbackTokenCiphertext }
+            : null,
+      });
     }
 
     let devices: (typeof device.$inferSelect)[];
@@ -748,6 +825,22 @@ export const hooksRoute = new Hono()
         },
       },
     });
+  })
+  .get("/:token/events/:eventId/delivery", async (c) => {
+    const [owner] = await db
+      .select({ userId: serviceTable.userId })
+      .from(event)
+      .innerJoin(serviceTable, eq(event.serviceId, serviceTable.id))
+      .where(
+        and(
+          eq(event.id, c.req.param("eventId")),
+          eq(serviceTable.tokenHash, hashWebhookToken(c.req.param("token"))),
+        ),
+      )
+      .limit(1);
+    const delivery = owner && (await notificationDelivery(owner.userId, c.req.param("eventId")));
+    if (!delivery) return c.json({ ok: false, error: "Event not found" }, 404);
+    return c.json({ ok: true, delivery });
   })
   .post("/:token/events/:eventId/cancel", async (c) => {
     const [row] = await db

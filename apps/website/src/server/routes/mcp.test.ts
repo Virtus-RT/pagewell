@@ -412,6 +412,32 @@ describe("MCP tools", () => {
     await client.close();
   });
 
+  it("reads delivery state and sends to a team through notify", async () => {
+    const client = await connect(FULL);
+    const sent = json(await client.callTool({ name: "notify", arguments: { body: "Hello" } })) as {
+      notification: { id: string };
+    };
+    const state = await client.callTool({
+      name: "notification_delivery",
+      arguments: { id: sent.notification.id },
+    });
+    expect(state.isError, text(state)).toBeFalsy();
+    expect(json(state).delivery).toMatchObject({ id: sent.notification.id, callback: false });
+
+    const team = (
+      json(await client.callTool({ name: "teams_create", arguments: { name: "Notify team" } })) as {
+        team: { id: string };
+      }
+    ).team;
+    const teamSend = await client.callTool({
+      name: "notify",
+      arguments: { body: "Hi team", recipient: { teamId: team.id } },
+    });
+    expect(teamSend.isError, text(teamSend)).toBeFalsy();
+    expect(json(teamSend)).toMatchObject({ team: { id: team.id }, reached: 0, accepted: 0 });
+    await client.close();
+  });
+
   it("asks and times out without an answer, then cancels", async () => {
     const client = await connect(FULL);
     const progress: string[] = [];
