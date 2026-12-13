@@ -288,6 +288,16 @@ export const oncallGroupIdSchema = z
 // Services
 // ---------------------------------------------------------------------------
 
+/**
+ * Where Pagewell POSTs a sender's callbacks (prompt answers, and the delivered
+ * and opened signals of a plain notification). HTTPS only, public hosts only;
+ * `token` is sent back as the bearer credential.
+ */
+export const notificationCallbackSchema = z.object({
+  url: publicHttpsUrlSchema,
+  token: z.string().min(16).max(512),
+});
+
 export const serviceCreateSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(80),
   imageUrl: publicHttpsUrlSchema.nullish(),
@@ -298,6 +308,12 @@ export const serviceCreateSchema = z.object({
    * (on update) goes back to notifying the owner.
    */
   oncallGroupId: oncallGroupIdSchema.nullish(),
+  /**
+   * Default callback for the delivered and opened signals of this service's
+   * plain notifications; a request's own `callback` wins. `null` (on update)
+   * removes it.
+   */
+  feedbackCallback: notificationCallbackSchema.nullish(),
 });
 export type ServiceCreateInput = z.infer<typeof serviceCreateSchema>;
 
@@ -317,6 +333,8 @@ export interface ServiceDto {
   updatedAt: string;
   /** The on-call group this service pages; null when it notifies its owner. Absent on older servers. */
   oncallGroup?: ServiceOncallGroupDto | null;
+  /** Where delivered and opened signals are sent; the token is never returned. Absent on older servers. */
+  feedbackCallbackUrl?: string | null;
   /** The latest request received on the webhook URL; null when none. Absent on older servers. */
   lastReceived?: ServiceReceivedDto | null;
   /** Who owns the service. Set on team listings only. */
@@ -421,10 +439,19 @@ export interface ServiceOncallGroupDto {
 // Webhook ingestion
 // ---------------------------------------------------------------------------
 
-const webhookCallbackSchema = z.object({
-  url: publicHttpsUrlSchema,
-  token: z.string().min(16).max(512),
+const webhookCallbackSchema = notificationCallbackSchema;
+
+export const TEAM_RECIPIENT_USER_ID_MAX_CHARS = 100 as const;
+
+/**
+ * Sends a plain notification to teammates instead of the sender's own devices:
+ * one member of the team when `userId` is given, every other member otherwise.
+ */
+export const teamRecipientSchema = z.object({
+  teamId: teamIdSchema,
+  userId: z.string().trim().min(1).max(TEAM_RECIPIENT_USER_ID_MAX_CHARS).optional(),
 });
+export type TeamRecipient = z.infer<typeof teamRecipientSchema>;
 
 const webhookResponseRequestSchema = z.discriminatedUnion("type", [
   z.object({
@@ -483,6 +510,10 @@ export const webhookRequestSchema = z
     action: z.enum(["trigger", "resolve"]).optional(),
     /** When the request pages a group: requests with the same key merge while a page is open. */
     dedupKey: z.string().trim().min(1).max(200).optional(),
+    /** Plain notifications only: where to report the delivered and opened signals. */
+    callback: notificationCallbackSchema.optional(),
+    /** Notifies teammates instead of the owner's devices; see `teamRecipientSchema`. */
+    recipient: teamRecipientSchema.optional(),
   })
   .superRefine((value, context) => {
     // Interactive bodies become interaction prompts, whose limit is unchanged.
@@ -514,6 +545,9 @@ export type WebhookResponse =
       action?: ServiceReceivedAction;
       /** With `action: "resolve"`: whether an open page was found and resolved. */
       resolved?: boolean;
+      /** With `recipient`: the team notified and how many members' inboxes received it. */
+      team?: { id: string; name: string };
+      reached?: number;
     }
   | { ok: false; error: string; issues?: unknown; retryAfterSeconds?: number };
 
@@ -2160,6 +2194,13 @@ export const agentNotificationCreateSchema = z.object({
   oncall: oncallGroupIdSchema.optional(),
   /** Page urgency with `oncall`: `high` (default) rings and escalates, `low` alerts once. */
   urgency: z.enum(ONCALL_PAGE_URGENCIES).optional(),
+  /** Where to report this notification's delivered and opened signals. */
+  callback: notificationCallbackSchema.optional(),
+  /**
+   * Notifies teammates instead of the token owner's devices: one member of
+   * the team, or every other member. The response is a `TeamNotificationResponse`.
+   */
+  recipient: teamRecipientSchema.optional(),
 });
 export type AgentNotificationCreateInput = z.infer<typeof agentNotificationCreateSchema>;
 
@@ -2196,6 +2237,60 @@ export interface AgentNotificationWithdrawResponse {
   status: "withdrawn" | "withdraw_partial";
   /** Silent commands accepted by Expo, not proof of removal on a device. */
   accepted: number;
+}
+
+/** Signals a sender can receive about a plain notification, as callbacks or by polling. */
+export const NOTIFICATION_FEEDBACK_KINDS = ["delivered", "opened"] as const;
+export type NotificationFeedbackKind = (typeof NOTIFICATION_FEEDBACK_KINDS)[number];
+
+/** Body of a callback Pagewell POSTs to a sender's `callback.url`. */
+export interface NotificationFeedbackCallbackPayload {
+  type: `notification.${NotificationFeedbackKind}`;
+  /** The `evt_…` or `anot_…` ID the send returned. */
+  eventId: string;
+  at: string;
+  /** Devices that have received the notification so far. */
+  deliveredDevices: number;
+  /** `notification.delivered` only, and only for the sender's own devices. */
+  deviceId?: string;
+}
+
+/**
+ * How far a notification got. `accepted` means Expo took it, `delivered` that
+ * a device reported receiving it, `opened` that its recipient opened it in the app.
+ */
+export const NOTIFICATION_DELIVERY_STATES = ["not_accepted", "accepted", "delivered", "opened"] as const;
+export type NotificationDeliveryState = (typeof NOTIFICATION_DELIVERY_STATES)[number];
+
+export interface NotificationDeliveryDto {
+  /** The `evt_…` or `anot_…` ID the send returned. */
+  id: string;
+  state: NotificationDeliveryState;
+  /** When the send was recorded; Expo accepted it in the same request. */
+  acceptedAt: string;
+  /** Devices Expo accepted the push for; not proof that any arrived. */
+  acceptedCount: number;
+  deliveredCount: number;
+  firstDeliveredAt: string | null;
+  lastDeliveredAt: string | null;
+  openedAt: string | null;
+  /** Whether a callback was configured for this notification. */
+  callback: boolean;
+}
+
+export interface NotificationDeliveryResponse {
+  delivery: NotificationDeliveryDto;
+}
+
+/** Answer to an agent or webhook send addressed to teammates with `recipient`. */
+export interface TeamNotificationResponse {
+  team: { id: string; name: string };
+  /** Members whose inbox received it. */
+  reached: number;
+  /** Pushes Expo accepted for their devices; not proof of delivery. */
+  accepted: number;
+  idempotent?: boolean;
+  message?: string;
 }
 
 // ---------------------------------------------------------------------------

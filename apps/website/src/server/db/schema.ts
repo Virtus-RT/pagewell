@@ -151,6 +151,9 @@ export const service = sqliteTable(
     oncallGroupId: text("oncall_group_id").references((): AnySQLiteColumn => oncallGroup.id, {
       onDelete: "set null",
     }),
+    /** Default callback for the delivered and opened signals of plain notifications. */
+    feedbackCallbackUrl: text("feedback_callback_url"),
+    feedbackCallbackTokenCiphertext: text("feedback_callback_token_ciphertext"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
@@ -322,6 +325,11 @@ export const agentNotification = sqliteTable(
     summary: text("summary"),
     /** Optional web app opened on tap; delivery survives app deletion. */
     appId: text("app_id").references((): AnySQLiteColumn => app.id, { onDelete: "set null" }),
+    /** Set when a teammate sent it: the send it belongs to, which names the sender and team. */
+    teamNotificationId: text("team_notification_id").references(
+      (): AnySQLiteColumn => teamNotification.id,
+      { onDelete: "set null" },
+    ),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [
@@ -335,6 +343,87 @@ export const agentNotification = sqliteTable(
     index("agent_notification_unread_idx")
       .on(table.userId, table.createdAt)
       .where(sql`"read_at" is null`),
+  ],
+);
+
+/**
+ * One plain notification a member sent to teammates (one row per send, however
+ * many members it reached). Backs the per-team and per-sender rate limits and
+ * idempotent replays; each recipient's inbox row is an `agent_notification`.
+ */
+export const teamNotification = sqliteTable(
+  "team_notification",
+  {
+    id: text("id").primaryKey(),
+    teamId: text("team_id")
+      .notNull()
+      .references(() => team.id, { onDelete: "cascade" }),
+    senderUserId: text("sender_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The API token (`tok_…`) or service (`svc_…`) that sent it; scopes idempotency keys. */
+    senderRef: text("sender_ref").notNull(),
+    /** The one member it was addressed to; null when it went to the whole team. */
+    recipientUserId: text("recipient_user_id"),
+    idempotencyKey: text("idempotency_key"),
+    requestHash: text("request_hash"),
+    reached: integer("reached").notNull().default(0),
+    accepted: integer("accepted").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("team_notification_sender_idempotency_unique").on(
+      table.senderRef,
+      table.idempotencyKey,
+    ),
+    index("team_notification_team_created_at_idx").on(table.teamId, table.createdAt),
+    index("team_notification_sender_created_at_idx").on(table.senderUserId, table.createdAt),
+  ],
+);
+
+/**
+ * Where the delivered and opened signals of one plain notification go.
+ * `notification_id` is an `evt_…` or `anot_…` ID, so it carries no foreign key.
+ */
+export const notificationFeedbackTarget = sqliteTable(
+  "notification_feedback_target",
+  {
+    notificationId: text("notification_id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    tokenCiphertext: text("token_ciphertext").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("notification_feedback_target_user_idx").on(table.userId)],
+);
+
+/**
+ * A fact about a notification (`delivered` to one device, `opened` once) and,
+ * when its sender asked for callbacks, the outbox entry that reports it.
+ * `device_id` is empty for `opened`.
+ */
+export const notificationSignal = sqliteTable(
+  "notification_signal",
+  {
+    id: text("id").primaryKey(),
+    notificationId: text("notification_id").notNull(),
+    kind: text("kind").notNull(),
+    deviceId: text("device_id").notNull().default(""),
+    at: integer("at", { mode: "timestamp_ms" }).notNull(),
+    callbackStatus: text("callback_status"),
+    callbackAttempts: integer("callback_attempts").notNull().default(0),
+    callbackNextAttemptAt: integer("callback_next_attempt_at", { mode: "timestamp_ms" }),
+    callbackLastError: text("callback_last_error"),
+    callbackDeliveredAt: integer("callback_delivered_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    uniqueIndex("notification_signal_unique").on(table.notificationId, table.kind, table.deviceId),
+    index("notification_signal_callback_due_idx").on(
+      table.callbackStatus,
+      table.callbackNextAttemptAt,
+    ),
   ],
 );
 
