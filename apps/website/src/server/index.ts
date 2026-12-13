@@ -28,6 +28,7 @@ import {
   sweepExpiredInteractions,
   UPLOAD_PACE,
 } from "./lib/asks";
+import { startFallbackWorker } from "./lib/fallback";
 import { startInteractionCallbackWorker } from "./lib/interaction-callbacks";
 import { startOncallEscalationWorker } from "./lib/oncall";
 import { ensureReviewAccount } from "./lib/review-account";
@@ -93,6 +94,7 @@ setInterval(sweepExpiredRows, 24 * 60 * 60 * 1000).unref();
 startInteractionCallbackWorker();
 startOncallEscalationWorker();
 startAlarmWorker();
+startFallbackWorker();
 
 /** Expires token-created prompts proactively, so ask.closed fires when they expire. */
 function sweepAsks(): void {

@@ -45,6 +45,12 @@ import {
   pagesAgentRoute,
   pagesSessionRoute,
 } from "./routes/oncall";
+import {
+  fallbackAgentRoute,
+  fallbackSessionRoute,
+  teamFallbackAgentRoute,
+  teamFallbackSessionRoute,
+} from "./routes/oncall-fallback";
 import { opsMiniAppRoute } from "./routes/ops-mini-app";
 import { servicesAgentRoute, servicesRoute } from "./routes/services";
 import { teamInvitesRoute, teamsAgentRoute, teamsSessionRoute } from "./routes/teams";
@@ -374,9 +380,11 @@ app.route("/api/agent/billing", billingAgentRoute);
 app.route("/api/agent/devices", devicesAgentRoute);
 app.route("/api/agent/feedback", feedbackAgentRoute);
 app.route("/api/agent/inbox", inboxAgentRoute);
+app.route("/api/agent/oncall/fallback", fallbackAgentRoute);
 app.route("/api/agent/oncall", oncallAgentRoute);
 app.route("/api/agent/pages", pagesAgentRoute);
 app.route("/api/agent/services", servicesAgentRoute);
+app.route("/api/agent/teams", teamFallbackAgentRoute);
 app.route("/api/agent/teams", teamsAgentRoute);
 app.route("/api/agent/tokens", apiTokensAgentRoute);
 app.route("/api/agent", agentRoute);
@@ -392,8 +400,10 @@ app.route("/api/interaction-responses", interactionCredentialResponseRoute);
 app.route("/api/live-activity-interactions", liveActivityInteractionResponseRoute);
 app.route("/api/live-activity", liveActivityRegistrationRoute);
 app.route("/api/billing", billingRoute);
+app.route("/api/teams", teamFallbackSessionRoute);
 app.route("/api/teams", teamsSessionRoute);
 app.route("/api/team-invites", teamInvitesRoute);
+app.route("/api/oncall/fallback", fallbackSessionRoute);
 app.route("/api/oncall", oncallSessionRoute);
 app.route("/api/pages", pagesSessionRoute);
 app.route("/api/page-responses", pageResponsesRoute);
