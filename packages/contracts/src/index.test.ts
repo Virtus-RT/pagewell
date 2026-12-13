@@ -1157,6 +1157,7 @@ describe("OAuth scopes", () => {
         "billing:read",
         "teams:read",
         "oncall:read",
+        "quiet:read",
         "offline_access",
       ].sort(),
     );
