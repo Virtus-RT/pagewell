@@ -5,6 +5,7 @@ import { homedir, platform } from "node:os";
 import { dirname, join } from "node:path";
 import { askCommand, askExitCode } from "./ask.mjs";
 import { main as permissionsMain } from "./permissions/cli.mjs";
+import { TIMER_BOOLEAN_FLAGS, TIMER_VALUE_FLAGS, timerCommands } from "./timers.mjs";
 
 export const DEFAULT_API_URL = "https://pagewell.xyz";
 const DEFAULT_SCOPES = [
@@ -268,10 +269,12 @@ export function parseArgs(argv) {
     const inline = equals === -1 ? undefined : flag.slice(equals + 1);
     const askFlags = positionals[0] === "ask";
     const alarmFlags = positionals[0] === "alarms";
+    const timerFlags = positionals[0] === "heartbeats" || positionals[0] === "scheduled";
     if (
       valueFlags.has(rawName) ||
       (askFlags && ASK_VALUE_FLAGS.has(rawName)) ||
-      (alarmFlags && ALARM_VALUE_FLAGS.has(rawName))
+      (alarmFlags && ALARM_VALUE_FLAGS.has(rawName)) ||
+      (timerFlags && TIMER_VALUE_FLAGS.has(rawName))
     ) {
       const value = inline ?? argv[++index];
       if (!value || value.startsWith("--")) throw new UsageError(`--${rawName} requires a value`);
@@ -280,7 +283,9 @@ export function parseArgs(argv) {
         options[rawName].push(value);
       } else options[rawName] = value;
     } else if (
-      (booleanFlags.has(rawName) || (askFlags && ASK_BOOLEAN_FLAGS.has(rawName))) &&
+      (booleanFlags.has(rawName) ||
+        (askFlags && ASK_BOOLEAN_FLAGS.has(rawName)) ||
+        (timerFlags && TIMER_BOOLEAN_FLAGS.has(rawName))) &&
       inline === undefined
     ) {
       options[rawName] = true;
@@ -878,6 +883,25 @@ function help() {
                          [--volume <0.2..1>] [--repeat <1|2|3|5|10|15|none>] [--max-rings <1..12>]
                          [--source <label>] [--json]
   pagewell alarms cancel <alarm_id> [--json]
+  pagewell heartbeats list [--json]
+  pagewell heartbeats create <name> --period <duration> [--grace <duration>] [--oncall <group_id>]
+                             [--urgency <high|low>] [--alert-if-never-pinged] [--json]
+  pagewell heartbeats get <heartbeat_id> [--json]
+  pagewell heartbeats update <heartbeat_id> [--name <text>] [--period <duration>] [--grace <duration>]
+                             [--oncall <group_id|none>] [--urgency <high|low|none>] [--json]
+  pagewell heartbeats pause|resume <heartbeat_id> [--json]
+  pagewell heartbeats rotate <heartbeat_id> [--json]
+  pagewell heartbeats delete <heartbeat_id> [--json]
+  pagewell scheduled list [--status <upcoming|history|all>] [--limit <n>] [--json]
+  pagewell scheduled create <body> (--at <iso> | --in <duration>) [--title <text>] [--url <https://...>]
+                            [--project <name>] [--summary <text>] [--markdown] [--device <id>]
+                            [--every <duration> | --daily <HH:MM> --timezone <zone> |
+                             --weekly <HH:MM> --days <mon,thu> --timezone <zone>]
+                            [--ends-at <iso>] [--max-runs <n>] [--key <key>] [--json]
+  pagewell scheduled get <scheduled_id> [--json]
+  pagewell scheduled update <scheduled_id> [--body <text>] [--title <text>] [--at <iso> | --in <duration>]
+                            [recurrence flags as above | --no-repeat] [--ends-at <iso>] [--max-runs <n>] [--json]
+  pagewell scheduled cancel <scheduled_id> [--json]
   pagewell billing
   pagewell feedback <message> [--kind <bug|feature|question|other>] [--context <text>]
   pagewell tokens list
@@ -1431,6 +1455,14 @@ async function alarmsCommand(config, args, options, runtime) {
   }
 }
 
+const timerCmds = timerCommands({
+  UsageError,
+  scopedRequest,
+  requireId,
+  parseIntegerFlag,
+  parseDuration,
+});
+
 async function oncallCommand(config, args, options) {
   const [action, groupId, ...rest] = args;
   const groupPath = () => `/api/agent/oncall/${requireId(groupId, `oncall ${action}`)}`;
@@ -1714,6 +1746,12 @@ export async function execute(argv, env = process.env, overrides = {}) {
   }
   if (group === "alarms") {
     return alarmsCommand(config, positionals.slice(1), options, runtime);
+  }
+  if (group === "heartbeats") {
+    return timerCmds.heartbeats(config, positionals.slice(1), options);
+  }
+  if (group === "scheduled") {
+    return timerCmds.scheduled(config, positionals.slice(1), options, runtime);
   }
   if (group === "billing" && action === undefined) {
     return { body: await scopedRequest(config, "/api/agent/billing"), exitCode: 0 };
