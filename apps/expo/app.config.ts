@@ -243,6 +243,24 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
         groupIdentifier: `group.${bundleIdentifier}`,
         enablePushNotifications: true,
         frequentUpdates: true,
+        // Home Screen and Lock Screen counts (`src/widgets/status`). Same
+        // extension and app group as the Live Activity; the name must match
+        // `STATUS_WIDGET_NAME` in `src/widgets/status/summary.ts`.
+        widgets: [
+          {
+            name: "PagewellStatus",
+            displayName: "Pagewell",
+            description:
+              "Unread notifications, prompts waiting for you, and whether you are on call.",
+            supportedFamilies: [
+              "systemSmall",
+              "systemMedium",
+              "accessoryCircular",
+              "accessoryRectangular",
+            ],
+            contentMarginsDisabled: false,
+          },
+        ],
       },
     ],
     [
