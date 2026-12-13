@@ -17,6 +17,8 @@ import * as sns from "aws-cdk-lib/aws-sns";
 import * as subscriptions from "aws-cdk-lib/aws-sns-subscriptions";
 import * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
+import { CI_SECRETS, githubWorkflowRole, grantSecretRead } from "./ci-access";
+import { Monitoring } from "./monitoring";
 
 const GITHUB_OWNER = "Virtus-RT";
 const GITHUB_REPO_NAME = "pagewell";
@@ -42,8 +44,8 @@ export interface PagewellStackProps extends cdk.StackProps {
   readonly githubRepositoryId: string;
   /** Numeric GitHub id of the repository owner. */
   readonly githubRepositoryOwnerId: string;
-  /** Enables the SNS alarm topic and the monthly cost budget. */
-  readonly alertEmail?: string;
+  /** Receives every alarm, the image scan findings and the monthly cost budget. */
+  readonly alertEmail: string;
   /** AZ for the single subnet; t4g is not offered in every us-east-1 AZ. */
   readonly availabilityZone: string;
 }
@@ -528,6 +530,18 @@ export class PagewellStack extends cdk.Stack {
         resources: ["*"],
       }),
     );
+    grantSecretRead(deployRole, CI_SECRETS.notifyWebhookUrl);
+
+    const mobileReleaseRole = githubWorkflowRole(this, "GithubMobileReleaseRole", {
+      roleName: "pagewell-github-mobile-release",
+      description: "GitHub Actions mobile release for Pagewell: reads the Expo token",
+      oidcProviderArn: githubProvider.oidcProviderArn,
+      subject: `repo:${GITHUB_OWNER}@${props.githubRepositoryOwnerId}/${GITHUB_REPO_NAME}@${props.githubRepositoryId}:environment:production`,
+      jobWorkflowRef: `${GITHUB_REPO}/.github/workflows/production-deployment.yml@refs/heads/main`,
+      repositoryId: props.githubRepositoryId,
+      repositoryOwnerId: props.githubRepositoryOwnerId,
+    });
+    grantSecretRead(mobileReleaseRole, CI_SECRETS.expoToken);
 
     // EC2 auto-recovery when the underlying host fails its status check.
     const systemCheckAlarm = new cloudwatch.Alarm(this, "SystemStatusCheckAlarm", {
@@ -550,6 +564,7 @@ export class PagewellStack extends cdk.Stack {
       const topic = new sns.Topic(this, "AlertTopic", { displayName: "Pagewell alerts" });
       topic.addSubscription(new subscriptions.EmailSubscription(props.alertEmail));
       systemCheckAlarm.addAlarmAction(new cwActions.SnsAction(topic));
+      new Monitoring(this, "Monitoring", { instance, instanceRole, alertTopic: topic });
 
       // Basic scan-on-push results with any HIGH or CRITICAL finding.
       new events.Rule(this, "ImageScanFindingsRule", {
@@ -649,6 +664,7 @@ export class PagewellStack extends cdk.Stack {
     new cdk.CfnOutput(this, "BackupsBucketName", { value: backupsBucket.bucketName });
     new cdk.CfnOutput(this, "DeployDocumentName", { value: deployDocumentName });
     new cdk.CfnOutput(this, "GithubDeployRoleArn", { value: deployRole.roleArn });
+    new cdk.CfnOutput(this, "GithubMobileReleaseRoleArn", { value: mobileReleaseRole.roleArn });
     new cdk.CfnOutput(this, "AttachmentsBucketName", { value: attachmentsBucket.bucketName });
     new cdk.CfnOutput(this, "AttachmentsUserName", { value: attachmentsUser.userName });
   }
