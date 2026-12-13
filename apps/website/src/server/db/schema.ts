@@ -1345,3 +1345,92 @@ export const alarm = sqliteTable(
     index("alarm_user_key_idx").on(table.userId, table.key),
   ],
 );
+
+/**
+ * A person's own noise controls for ordinary notifications (snooze, quiet
+ * hours). Rows are created on first change; no row means no controls. Mutes
+ * and digests live in their own tables because there are many per person.
+ */
+export const quietPreference = sqliteTable("quiet_preference", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** Ordinary pushes are held until this time; null or past means not snoozed. */
+  snoozedUntil: integer("snoozed_until", { mode: "timestamp_ms" }),
+  /** `HH:MM` local to `quietTimezone`; all three are set together or all null. */
+  quietStart: text("quiet_start"),
+  quietEnd: text("quiet_end"),
+  quietTimezone: text("quiet_timezone"),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+/** Mutes one service or one project, forever (`until` null) or until a time. */
+export const quietMute = sqliteTable(
+  "quiet_mute",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** `service` or `project`. */
+    kind: text("kind").notNull(),
+    targetId: text("target_id").notNull(),
+    until: integer("until", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [uniqueIndex("quiet_mute_target_unique").on(table.userId, table.kind, table.targetId)],
+);
+
+/** At most one push per `intervalMinutes` for one service; later ones are held. */
+export const quietDigest = sqliteTable(
+  "quiet_digest",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    serviceId: text("service_id")
+      .notNull()
+      .references(() => service.id, { onDelete: "cascade" }),
+    intervalMinutes: integer("interval_minutes").notNull(),
+    /** Closes the open window; the first push after it delivers and opens the next. */
+    windowEndsAt: integer("window_ends_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [uniqueIndex("quiet_digest_service_unique").on(table.userId, table.serviceId)],
+);
+
+/**
+ * Notifications whose push the recipient's quiet controls changed. The
+ * notification itself is stored in `event` or `agent_notification` and is in
+ * the inbox either way. `muted` rows only record why nothing was pushed;
+ * `snooze` and `digest` rows are the queue the summary worker drains.
+ */
+export const quietHeld = sqliteTable(
+  "quiet_held",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** `muted`, `snooze` or `digest`. */
+    reason: text("reason").notNull(),
+    /** `event` or `agent_notification`. */
+    notificationKind: text("notification_kind").notNull(),
+    notificationId: text("notification_id").notNull(),
+    /** The webhook service; null for agent notifications. */
+    serviceId: text("service_id"),
+    /** Sender name shown in the summary. */
+    sourceName: text("source_name").notNull(),
+    /** When the summary is due; null for `muted`. */
+    releaseAt: integer("release_at", { mode: "timestamp_ms" }),
+    /** Set by the worker that won the claim; the row is deleted once sent. */
+    claimedAt: integer("claimed_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("quiet_held_notification_unique").on(table.notificationKind, table.notificationId),
+    index("quiet_held_due_idx").on(table.releaseAt, table.claimedAt),
+    index("quiet_held_user_idx").on(table.userId, table.reason),
+  ],
+);
