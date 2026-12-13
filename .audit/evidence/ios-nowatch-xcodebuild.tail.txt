@@ -1,0 +1,40 @@
+2026-12-13 01:24:38.775 appintentsmetadataprocessor[86731:49361338] Writing Metadata.appintents
+2026-12-13 01:24:38.776 appintentsmetadataprocessor[86731:49361338] Metadata root: ~/Library/Developer/Xcode/DerivedData/Pagewell-bbzgzgbncdivfifkplayeidjfqxd/Build/Products/Debug-iphonesimulator/Pagewell.app/Metadata.appintents
+
+AppIntentsSSUTraining (in target 'Pagewell' from project 'Pagewell')
+    cd <build worktree>/apps/expo/ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path ~/Library/Developer/Xcode/DerivedData/Pagewell-bbzgzgbncdivfifkplayeidjfqxd/Build/Products/Debug-iphonesimulator/Pagewell.app/Info.plist --temp-dir-p
+2026-12-13 01:24:38.799 appintentsnltrainingprocessor[86733:49361343] Parsing options for appintentsnltrainingprocessor
+2026-12-13 01:24:38.799 appintentsnltrainingprocessor[86733:49361343] Starting AppIntents SSU YAML Generation
+2026-12-13 01:24:38.808 appintentsnltrainingprocessor[86733:49361343] No AppShortcuts found - Skipping.
+
+PruneExplicitPrecompiledModules ~/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules ~/Library/Developer/Xcode/DerivedData/Pagewell-bbzgzgbncdivfifkplayeidjfqxd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules ~/Library/Developer/Xcode/DerivedData/Pagewell-bbzgzgbncdivfifkplayeidjfqxd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+note: Removed stale file '~/Library/Developer/Xcode/DerivedData/Pagewell-bbzgzgbncdivfifkplayeidjfqxd/Build/Intermediates.noindex/Pagewell.build/Debug-iphonesimulator/Pagewell.build/Script-1DCE0A7243C34CC5BF43FEC0.sh'
+
+note: Removed stale file '~/Library/Developer/Xcode/DerivedData/Pagewell-bbzgzgbncdivfifkplayeidjfqxd/Build/Intermediates.noindex/Pagewell.build/Debug-iphonesimulator/Pagewell.build/Script-2CC4F2872FB3A151939F15F4.sh'
+
+note: Removed stale file '~/Library/Developer/Xcode/DerivedData/Pagewell-bbzgzgbncdivfifkplayeidjfqxd/Build/Intermediates.noindex/Pagewell.build/Debug-iphonesimulator/Pagewell.build/Script-724541B867299BFC459000BE.sh'
+
+warning: Run script build phase '[CP-User] [Hermes] Replace Hermes for the right configuration, if needed' will be run during every build because it does not specify any outputs. To address this issue, either add output dependencies to the script phase, or configure it to run in every build by unche
+note: Run script build phase '[CP-User] [RNDeps] Replace React Native Dependencies for the right configuration, if needed' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'ReactNativeDependencies' from project 'Pods')
+note: Run script build phase 'Bundle React Native code and images' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'Pagewell' from project 'Pagewell')
+note: Run script build phase '[Expo] Configure project' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'Pagewell' from project 'Pagewell')
+warning: Run script build phase '[Expo Dev Launcher] Strip Local Network Keys for Release' will be run during every build because it does not specify any outputs. To address this issue, either add output dependencies to the script phase, or configure it to run in every build by unchecking "Based on 
+note: Run script build phase '[Expo] Configure project' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'ExpoWidgetsTarget' from project 'Pagewell')
+note: Run script build phase '[CP-User] [RNCore] Replace React Native Core for the right configuration, if needed' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'React-Core-prebuilt' from project 'Pods')
+note: Run script build phase '[CP-User] [RN]Check FBReactNativeSpec' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'React-RCTFBReactNativeSpec' from project 'Pods')
+note: Run script build phase '[CP-User] Build ExpoModulesJSI xcframework' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'ExpoModulesJSI' from project 'Pods')
+note: Run script build phase '[CP-User] [Expo] Switch ExpoModulesCore XCFramework for build configuration' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'ExpoModulesCore' from project 'Pods')
+note: Run script build phase '[CP-User] [Expo] Switch ExpoVideo XCFramework for build configuration' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'ExpoVideo' from project 'Pods')
+note: Run script build phase '[CP-User] [Expo] Switch ExpoModulesWorklets XCFramework for build configuration' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'ExpoModulesWorklets' from project 'Pods')
+note: Run script build phase '[CP-User] [Expo] Switch ExpoFont XCFramework for build configuration' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'ExpoFont' from project 'Pods')
+note: Run script build phase '[CP-User] [Expo] Switch ExpoFileSystem XCFramework for build configuration' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'ExpoFileSystem' from project 'Pods')
+note: Run script build phase '[CP-User] Generate app.config for prebuilt Constants.manifest' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'EXConstants' from project 'Pods')
+note: Run script build phase '[CP-User] Prepare ExpoWidgets Resources' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'ExpoWidgets' from project 'Pods')
+** BUILD SUCCEEDED **
+

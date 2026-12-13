@@ -1,0 +1,12 @@
+apps/expo test:    Duration  506ms (transform 1.38s, setup 0ms, import 2.37s, tests 353ms, environment 1ms)
+apps/expo test: Done
+apps/website test:  Test Files  53 passed (53)
+apps/website test:       Tests  663 passed (663)
+apps/website test:    Start at  01:31:27
+apps/website test:    Duration  11.53s (transform 8.98s, setup 0ms, import 8.38s, tests 62.20s, environment 2ms)
+apps/website test: Done
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.002s
+
+OK

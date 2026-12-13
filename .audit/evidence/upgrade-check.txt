@@ -1,0 +1,12 @@
+seeded 38 of 44 base tables with one row each
+ok   built server boots on the upgraded database
+ok   this branch's migration kept every base table's rows (none lost)
+ok   no foreign-key violations after the migration
+ok   migration added tables (44 before, 61 after)
+ok   /api/health/deep is 200 with 11 of 11 workers: escalations, alarms, callbacks, askExpiry, quiet, feedbackCallbacks, heartbeats, scheduledSends, pageFallback, pushDelivery, dbWrite
+ok   OpenAPI serves a path containing /quiet
+ok   OpenAPI serves a path containing /heartbeats
+ok   OpenAPI serves a path containing /scheduled-sends
+ok   OpenAPI serves a path containing /oncall/fallback
+ok   OpenAPI serves a path containing /delivery
+ok   the server drains its workers and exits 0 on SIGTERM (exit 0)
