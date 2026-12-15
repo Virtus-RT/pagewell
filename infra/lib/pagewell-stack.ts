@@ -18,6 +18,7 @@ import * as subscriptions from "aws-cdk-lib/aws-sns-subscriptions";
 import * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
 import { CI_SECRETS, githubWorkflowRole, grantSecretRead } from "./ci-access";
+import { WORKLOAD_BOUNDARY_NAME } from "./deploy-access-stack";
 import { Monitoring } from "./monitoring";
 
 const GITHUB_OWNER = "Virtus-RT";
@@ -66,6 +67,11 @@ export class PagewellStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: PagewellStackProps) {
     super(scope, id, { ...props, terminationProtection: true });
     this.availabilityZone = props.availabilityZone;
+    // Every role and user here, the custom resource role too. The execution role
+    // creates or widens them only with this boundary (deploy-access-stack.ts).
+    iam.PermissionsBoundary.of(this).apply(
+      iam.ManagedPolicy.fromManagedPolicyName(this, "WorkloadBoundary", WORKLOAD_BOUNDARY_NAME),
+    );
 
     // One public subnet in one AZ and no NAT: the instance needs only outbound
     // traffic (Cloudflare Tunnel, ECR, S3, SSM), which its public IPv4 provides.
