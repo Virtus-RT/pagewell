@@ -1,0 +1,147 @@
+name: Infra Deploy
+
+# The Pagewell CDK stack ships from main with no human step. Every push to main
+# runs `cdk diff Pagewell`. A push that changes infra/ or this file, and a manual
+# run, then deploy it. The role pagewell-infra-deploy (stack PagewellDeployAccess)
+# trusts only this file on main, and CloudFormation acts as pagewell-infra-cfn-exec.
+# The deploy refuses a change that replaces a resource unless a manual run says
+# allow_replacement: the stack holds one instance and its data volume.
+# Host files still reach /opt/pagewell only through PagewellUpdateHost
+# (infra/README.md, "Operations").
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Reason for this stack deploy
+        required: false
+        type: string
+      allow_replacement:
+        description: Deploy even when the diff replaces a resource (read the diff first)
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pagewell-infra-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Diff and deploy the Pagewell stack
+    runs-on: ${{ contains(fromJSON('["jog-16vcpu","jog-8vcpu","jog-max-8vcpu"]'), vars.CI_RUNNER) && vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_REGION: us-east-1
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install the infra dependencies
+        run: pnpm install --frozen-lockfile --filter @pagewell/infra
+
+      - name: Decide whether to deploy
+        id: plan
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          deploy=false
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            deploy=true
+          elif [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            deploy=true
+          elif [ -n "$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- infra .github/workflows/infra-deploy.yml)" ]; then
+            deploy=true
+          fi
+          echo "deploy=$deploy" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_INFRA_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      # The context values (alertEmail and the optional fallback keys) live in
+      # Secrets Manager, not in the public repository.
+      - name: Read the cdk context from Secrets Manager
+        run: |
+          context=$(aws secretsmanager get-secret-value --secret-id pagewell/ci/cdk-context \
+            --query SecretString --output text)
+          args=()
+          for key in alertEmail fallbackEmailIdentity fallbackSmsOriginationArns; do
+            value=$(jq -r --arg k "$key" '.[$k] // empty' <<<"$context")
+            if [ -n "$value" ]; then
+              echo "::add-mask::$value"
+              args+=("-c" "$key=$value")
+            fi
+          done
+          if [ "${#args[@]}" -eq 0 ]; then
+            echo "pagewell/ci/cdk-context has no alertEmail" >&2
+            exit 1
+          fi
+          {
+            echo "CDK_CONTEXT_ARGS<<EOF"
+            printf '%s\n' "${args[@]}"
+            echo "EOF"
+          } >> "$GITHUB_ENV"
+          role=$(aws sts get-caller-identity --query Arn --output text)
+          account=$(aws sts get-caller-identity --query Account --output text)
+          echo "CFN_EXEC_ROLE_ARN=arn:aws:iam::$account:role/pagewell-infra-cfn-exec" >> "$GITHUB_ENV"
+          echo "Signed in as ${role##*/}"
+
+      - name: cdk diff
+        working-directory: infra
+        run: |
+          mapfile -t context <<<"$CDK_CONTEXT_ARGS"
+          pnpm exec cdk diff Pagewell --no-color --role-arn "$CFN_EXEC_ROLE_ARN" "${context[@]}" 2>&1 \
+            | tee "$RUNNER_TEMP/diff.txt"
+          # A replaced or removed resource ([-] AWS::...); a removed parameter or rule is fine.
+          if grep -Eq 'requires replacement|may be replaced|^[[:space:]]*\[-\] AWS::' "$RUNNER_TEMP/diff.txt"; then
+            echo "REPLACES_OR_REMOVES=true" >> "$GITHUB_ENV"
+            echo "::warning::The diff replaces or removes a resource."
+          fi
+
+      - name: Refuse a replacement
+        if: steps.plan.outputs.deploy == 'true' && env.REPLACES_OR_REMOVES == 'true' && inputs.allow_replacement != true
+        run: |
+          echo "The diff replaces or removes a resource. Read it, then run this workflow by hand with allow_replacement." >&2
+          exit 1
+
+      - name: cdk deploy
+        if: steps.plan.outputs.deploy == 'true'
+        working-directory: infra
+        run: |
+          mapfile -t context <<<"$CDK_CONTEXT_ARGS"
+          pnpm exec cdk deploy Pagewell --no-color --role-arn "$CFN_EXEC_ROLE_ARN" --require-approval never \
+            --progress events "${context[@]}"
+
+      - name: Verify public deployment
+        if: steps.plan.outputs.deploy == 'true'
+        run: |
+          curl --fail --show-error --silent --retry 12 --retry-all-errors \
+            https://pagewell.xyz/api/health >/dev/null
+          curl --fail --show-error --silent --retry 6 --retry-all-errors \
+            https://pagewell.xyz/api/health/deep >/dev/null
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' https://pagewell.xyz/mcp)" = "401"

@@ -11,6 +11,8 @@ export const CI_SECRETS = {
   notifyWebhookUrl: "pagewell/ci/notify-webhook-url",
   expoToken: "pagewell/ci/expo-token",
   jogToken: "pagewell/ci/jog-token",
+  /** JSON of the cdk context the infra deploy passes (alertEmail and the optional fallback keys). */
+  cdkContext: "pagewell/ci/cdk-context",
 } as const;
 
 /** Secrets Manager appends six random characters to every secret's ARN. */
