@@ -290,6 +290,33 @@ check with `sudo cat /var/log/cloud-init-output.log` in a session.
 3. Run the **Production Update** workflow so the containers pick up the new
    compose file.
 
+## Stack deploys
+
+The **Infra Deploy** workflow (`.github/workflows/infra-deploy.yml`) ships the
+`Pagewell` stack from `main` with no human step. Every push to `main` runs
+`cdk diff Pagewell`; a push that changes `infra/` or the workflow, and a manual
+run, then deploy. It refuses a diff that replaces or removes a resource, unless a
+manual run sets `allow_replacement` (the stack holds the one instance and its
+volume). After the deploy it checks `/api/health`, `/api/health/deep` and that
+`/mcp` answers 401. Host files still need `PagewellUpdateHost` (Operations).
+
+- The workflow signs in as `pagewell-infra-deploy` (GitHub OIDC; it trusts only
+  this workflow on `main`). It uploads the assets to the CDK assets bucket with its
+  own rights (`CliCredentialsStackSynthesizer`, no bootstrap role) and passes
+  `pagewell-infra-cfn-exec`, the CloudFormation role of the stack. That role has the
+  registry handler permissions of the stack's resource types, on the stack's names.
+  It cannot create an access key or a login profile, disable or delete a KMS key,
+  or change the two roles or their boundary `pagewell-infra-boundary`.
+- The cdk context comes from the secret `pagewell/ci/cdk-context`, a JSON object
+  with `alertEmail` and, when set, `fallbackEmailIdentity` and
+  `fallbackSmsOriginationArns`. When you add a `-c` value, add it to the secret:
+  `aws secretsmanager put-secret-value --region us-east-1 --secret-id pagewell/ci/cdk-context --secret-string file:///dev/stdin`.
+- The roles live in the stack `PagewellDeployAccess`. The workflow cannot change
+  it. Deploy it signed in with `aws login` as root (it changes IAM):
+  `pnpm --filter @pagewell/infra exec cdk deploy PagewellDeployAccess -c alertEmail=<any address>`,
+  then `gh variable set AWS_INFRA_DEPLOY_ROLE_ARN --repo Virtus-RT/pagewell --body <InfraDeployRoleArn output>`.
+- `PagewellJogBilling` still deploys by hand as root (below).
+
 ## Migrating from exe.dev
 
 Done on 2026-10-22. The database was copied into the volume before the first
@@ -363,8 +390,7 @@ Run in this order, from the repo root, after the change is on `main`:
    `aws secretsmanager create-secret --region us-east-1 --name pagewell/ci/notify-webhook-url --secret-string file:///dev/stdin`
 3. Store the Expo access token the same way:
    `aws secretsmanager create-secret --region us-east-1 --name pagewell/ci/expo-token --secret-string file:///dev/stdin`
-4. Deploy the stack, signed in with `aws login` as root (it changes IAM):
-   `pnpm --filter @pagewell/infra run deploy -- -c alertEmail=<address>`
+4. Deploy the stack: run the **Infra Deploy** workflow ("Stack deploys").
 5. Confirm the SNS subscription in the email AWS sends to that address.
 6. Install the new host files (`monitor.sh`, the timer, `restore.sh --drill`):
    `aws ssm send-command --region us-east-1 --document-name PagewellUpdateHost --document-version '$LATEST' --instance-ids <InstanceId>`
@@ -508,6 +534,6 @@ either direction.
 
 `pnpm --filter @pagewell/infra synth` works offline for the production account (the
 AMI id is cached in `cdk.context.json`):
-`CDK_DEFAULT_ACCOUNT=640423781781 pnpm --filter @pagewell/infra synth`.
+`CDK_DEFAULT_ACCOUNT=<account-id> pnpm --filter @pagewell/infra synth`.
 If `us-east-1a` cannot launch `t4g.small` for this account, pass
 `-c availabilityZone=us-east-1b` (this replaces the VPC subnet and the instance).

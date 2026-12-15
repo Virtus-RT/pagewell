@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import * as cdk from "aws-cdk-lib";
+import { DeployAccessStack } from "../lib/deploy-access-stack";
 import { JogBillingStack } from "../lib/jog-billing-stack";
 import { PagewellStack } from "../lib/pagewell-stack";
 
@@ -21,6 +22,9 @@ function requiredContext(key: string): string {
 
 new PagewellStack(app, "Pagewell", {
   env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: "us-east-1" },
+  // The infra deploy workflow's credentials upload the assets and make the change
+  // set, and it passes pagewell-infra-cfn-exec (--role-arn). No CDK bootstrap role.
+  synthesizer: new cdk.CliCredentialsStackSynthesizer(),
   // CLI context values arrive as strings (`-c createGithubOidcProvider=false`).
   createGithubOidcProvider: flag === undefined ? true : flag === true || flag === "true",
   githubOidcProviderArn: app.node.tryGetContext("githubOidcProviderArn"),
@@ -37,6 +41,14 @@ new PagewellStack(app, "Pagewell", {
     typeof fallbackSmsOriginationArns === "string" && fallbackSmsOriginationArns !== ""
       ? fallbackSmsOriginationArns.split(",").map((arn) => arn.trim())
       : undefined,
+});
+
+// The roles of .github/workflows/infra-deploy.yml. The root sign-in deploys it.
+new DeployAccessStack(app, "PagewellDeployAccess", {
+  env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: "us-east-1" },
+  oidcProviderArn: requiredContext("githubOidcProviderArn"),
+  githubRepositoryId: requiredContext("githubRepositoryId"),
+  githubRepositoryOwnerId: requiredContext("githubRepositoryOwnerId"),
 });
 
 new JogBillingStack(app, "PagewellJogBilling", {
