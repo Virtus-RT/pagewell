@@ -10,6 +10,8 @@ export const DEPLOYED_STACK = "Pagewell";
 export const INFRA_DEPLOY_ROLE = "pagewell-infra-deploy";
 export const INFRA_CFN_EXEC_ROLE = "pagewell-infra-cfn-exec";
 const BOUNDARY_NAME = "pagewell-infra-boundary";
+/** The boundary of every role and user of the Pagewell stack (pagewell-stack.ts applies it). */
+export const WORKLOAD_BOUNDARY_NAME = "pagewell-workload-boundary";
 /** The CDK bootstrap qualifier; the Pagewell stack uploads its assets to that bucket. */
 const QUALIFIER = "hnb659fds";
 
@@ -53,8 +55,13 @@ export class DeployAccessStack extends cdk.Stack {
       iamArn("role/pagewell-github-deploy"),
       iamArn("role/pagewell-github-mobile-release"),
     ];
+    const stackUsers = [iamArn("user/pagewell-attachments"), iamArn("user/pagewell-fallback")];
     const ownRoles = [iamArn(`role/${INFRA_DEPLOY_ROLE}`), iamArn(`role/${INFRA_CFN_EXEC_ROLE}`)];
     const boundaryArn = iamArn(`policy/${BOUNDARY_NAME}`);
+    const workloadBoundaryArn = iamArn(`policy/${WORKLOAD_BOUNDARY_NAME}`);
+    const onlyWithTheWorkloadBoundary = {
+      StringEquals: { "iam:PermissionsBoundary": workloadBoundaryArn },
+    };
 
     // The registry handler permissions (create, read, update, delete) of each
     // resource type in the Pagewell template, cfn-lint 1.61.0 us-east-1 schemas.
@@ -155,8 +162,6 @@ export class DeployAccessStack extends cdk.Stack {
       new iam.PolicyStatement({
         sid: "IamRolesOfTheStack",
         actions: [
-          "iam:AttachRolePolicy",
-          "iam:CreateRole",
           "iam:DeleteRole",
           "iam:DeleteRolePolicy",
           "iam:DetachRolePolicy",
@@ -164,7 +169,6 @@ export class DeployAccessStack extends cdk.Stack {
           "iam:GetRolePolicy",
           "iam:ListAttachedRolePolicies",
           "iam:ListRolePolicies",
-          "iam:PutRolePolicy",
           "iam:TagRole",
           "iam:UntagRole",
           "iam:UpdateAssumeRolePolicy",
@@ -172,6 +176,18 @@ export class DeployAccessStack extends cdk.Stack {
           "iam:UpdateRoleDescription",
         ],
         resources: stackRoles,
+      }),
+      new iam.PolicyStatement({
+        sid: "IamRolesOnlyWithTheWorkloadBoundary",
+        // A merge to main cannot give a role of the stack more than the workload boundary.
+        actions: [
+          "iam:AttachRolePolicy",
+          "iam:CreateRole",
+          "iam:PutRolePermissionsBoundary",
+          "iam:PutRolePolicy",
+        ],
+        resources: stackRoles,
+        conditions: onlyWithTheWorkloadBoundary,
       }),
       new iam.PolicyStatement({
         sid: "PassRolesOfTheStack",
@@ -203,7 +219,6 @@ export class DeployAccessStack extends cdk.Stack {
         sid: "IamUsersOfTheStack",
         // No access key and no login profile: an operator makes the keys by hand.
         actions: [
-          "iam:CreateUser",
           "iam:DeleteUser",
           "iam:DeleteUserPolicy",
           "iam:GetUser",
@@ -213,11 +228,22 @@ export class DeployAccessStack extends cdk.Stack {
           "iam:ListGroupsForUser",
           "iam:ListUserPolicies",
           "iam:ListUserTags",
-          "iam:PutUserPolicy",
           "iam:TagUser",
           "iam:UntagUser",
         ],
-        resources: [iamArn("user/pagewell-attachments"), iamArn("user/pagewell-fallback")],
+        resources: stackUsers,
+      }),
+      new iam.PolicyStatement({
+        sid: "IamUsersOnlyWithTheWorkloadBoundary",
+        actions: ["iam:CreateUser", "iam:PutUserPermissionsBoundary", "iam:PutUserPolicy"],
+        resources: stackUsers,
+        conditions: onlyWithTheWorkloadBoundary,
+      }),
+      new iam.PolicyStatement({
+        sid: "DenyBoundaryRemoval",
+        effect: iam.Effect.DENY,
+        actions: ["iam:DeleteRolePermissionsBoundary", "iam:DeleteUserPermissionsBoundary"],
+        resources: ["*"],
       }),
       new iam.PolicyStatement({
         sid: "ParameterKeyCreate",
@@ -466,7 +492,11 @@ export class DeployAccessStack extends cdk.Stack {
         resources: [arn("lambda", `function:${DEPLOYED_STACK}-*`)],
       }),
     ];
-    const execActions = [...new Set(execStatements.flatMap((s) => s.actions))].sort();
+    const execActions = [
+      ...new Set(
+        execStatements.filter((s) => s.effect === iam.Effect.ALLOW).flatMap((s) => s.actions),
+      ),
+    ].sort();
 
     // Both roles' boundary: the verbs of the actions they are given (named
     // actions do not fit the 6,144-character limit of a managed policy), and no
@@ -515,7 +545,7 @@ export class DeployAccessStack extends cdk.Stack {
             "iam:DeletePolicyVersion",
             "iam:SetDefaultPolicyVersion",
           ],
-          resources: [...ownRoles, boundaryArn],
+          resources: [...ownRoles, boundaryArn, workloadBoundaryArn],
         }),
         new iam.PolicyStatement({
           sid: "DenyKeysAndKeyEnd",
@@ -529,6 +559,184 @@ export class DeployAccessStack extends cdk.Stack {
             "kms:ScheduleKeyDeletion",
           ],
           resources: ["*"],
+        }),
+      ],
+    });
+
+    // The ceiling of every role and user of the Pagewell stack: what the host,
+    // the GitHub deploy and mobile release, the snapshot policy, the flow log,
+    // the default security group custom resource and the two app users use
+    // (pagewell-stack.ts). The execution role can create or widen them only with
+    // this boundary on, and cannot remove it. This stack owns it, so a merge to
+    // main cannot change it.
+    const bucket = (name: string) =>
+      `arn:${this.partition}:s3:::pagewell-${name}-${this.account}-${this.region}`;
+    new iam.ManagedPolicy(this, "WorkloadBoundary", {
+      managedPolicyName: WORKLOAD_BOUNDARY_NAME,
+      description: "Boundary of every role and user of the Pagewell stack",
+      statements: [
+        new iam.PolicyStatement({
+          sid: "SsmAgent",
+          // AmazonSSMManagedInstanceCore without its account-wide parameter reads.
+          actions: [
+            "ec2messages:AcknowledgeMessage",
+            "ec2messages:DeleteMessage",
+            "ec2messages:FailMessage",
+            "ec2messages:GetEndpoint",
+            "ec2messages:GetMessages",
+            "ec2messages:SendReply",
+            "ssm:DescribeAssociation",
+            "ssm:DescribeDocument",
+            "ssm:GetDeployablePatchSnapshotForInstance",
+            "ssm:GetDocument",
+            "ssm:GetManifest",
+            "ssm:ListAssociations",
+            "ssm:ListInstanceAssociations",
+            "ssm:PutComplianceItems",
+            "ssm:PutConfigurePackageResult",
+            "ssm:PutInventory",
+            "ssm:UpdateAssociationStatus",
+            "ssm:UpdateInstanceAssociationStatus",
+            "ssm:UpdateInstanceInformation",
+            "ssmmessages:CreateControlChannel",
+            "ssmmessages:CreateDataChannel",
+            "ssmmessages:OpenControlChannel",
+            "ssmmessages:OpenDataChannel",
+          ],
+          resources: ["*"],
+        }),
+        new iam.PolicyStatement({
+          sid: "HostParameters",
+          actions: ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"],
+          // /pagewell/prod, its parameters and /pagewell/host/bundle-url.
+          resources: [arn("ssm", "parameter/pagewell/*")],
+        }),
+        new iam.PolicyStatement({
+          sid: "ParameterKeyThroughSsm",
+          actions: ["kms:Decrypt", "kms:DescribeKey"],
+          resources: [arn("kms", "key/*")],
+          conditions: { StringEquals: { "kms:ViaService": `ssm.${this.region}.amazonaws.com` } },
+        }),
+        new iam.PolicyStatement({
+          sid: "NoResourceScope",
+          actions: [
+            "ec2:DescribeAvailabilityZones",
+            "ec2:DescribeInstances",
+            "ec2:DescribeSnapshotAttribute",
+            "ec2:DescribeSnapshots",
+            "ec2:DescribeVolumes",
+            "ecr:GetAuthorizationToken",
+            "logs:DescribeLogGroups",
+            "logs:DescribeLogStreams",
+            "ssm:GetCommandInvocation",
+            "ssm:ListCommandInvocations",
+          ],
+          resources: ["*"],
+        }),
+        new iam.PolicyStatement({
+          sid: "Metrics",
+          actions: ["cloudwatch:PutMetricData"],
+          resources: ["*"],
+          conditions: { StringEquals: { "cloudwatch:namespace": "Pagewell" } },
+        }),
+        new iam.PolicyStatement({
+          sid: "Repository",
+          actions: [
+            "ecr:BatchCheckLayerAvailability",
+            "ecr:BatchGetImage",
+            "ecr:CompleteLayerUpload",
+            "ecr:DescribeImages",
+            "ecr:GetDownloadUrlForLayer",
+            "ecr:InitiateLayerUpload",
+            "ecr:PutImage",
+            "ecr:UploadLayerPart",
+          ],
+          resources: [arn("ecr", "repository/pagewell")],
+        }),
+        new iam.PolicyStatement({
+          sid: "DeployCommand",
+          actions: ["ssm:SendCommand"],
+          resources: [arn("ec2", "instance/*"), arn("ssm", "document/PagewellDeploy")],
+        }),
+        new iam.PolicyStatement({
+          sid: "CiSecrets",
+          actions: ["secretsmanager:GetSecretValue"],
+          resources: [CI_SECRETS.notifyWebhookUrl, CI_SECRETS.expoToken].map((name) =>
+            arn("secretsmanager", `secret:${name}-??????`),
+          ),
+        }),
+        new iam.PolicyStatement({
+          sid: "BackupsBucket",
+          actions: ["s3:GetBucketLocation", "s3:ListBucket"],
+          resources: [bucket("backups")],
+        }),
+        new iam.PolicyStatement({
+          sid: "Objects",
+          actions: ["s3:GetObject", "s3:PutObject"],
+          resources: [`${bucket("backups")}/*`, `${bucket("attachments")}/asks/*`],
+        }),
+        new iam.PolicyStatement({
+          sid: "AttachmentObjects",
+          actions: ["s3:AbortMultipartUpload", "s3:DeleteObject"],
+          resources: [`${bucket("attachments")}/asks/*`],
+        }),
+        new iam.PolicyStatement({
+          sid: "HostBundle",
+          actions: ["s3:GetObject"],
+          resources: [`${assetsBucket}/*`],
+        }),
+        new iam.PolicyStatement({
+          sid: "LogsOfTheStack",
+          // Session transcripts, the flow log and the custom resource's Lambda log.
+          actions: ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+          resources: [
+            arn("logs", `log-group:${DEPLOYED_STACK}-*`),
+            arn("logs", `log-group:/aws/lambda/${DEPLOYED_STACK}-*`),
+          ],
+        }),
+        new iam.PolicyStatement({
+          sid: "DefaultSecurityGroupRules",
+          actions: [
+            "ec2:AuthorizeSecurityGroupEgress",
+            "ec2:AuthorizeSecurityGroupIngress",
+            "ec2:RevokeSecurityGroupEgress",
+            "ec2:RevokeSecurityGroupIngress",
+          ],
+          resources: [arn("ec2", "security-group/*")],
+        }),
+        new iam.PolicyStatement({
+          sid: "DailySnapshots",
+          // AWSDataLifecycleManagerServiceRole without copy, sharing, fast restore and tiering.
+          actions: ["ec2:CreateSnapshot", "ec2:CreateSnapshots", "ec2:DeleteSnapshot"],
+          resources: [
+            arn("ec2", "instance/*"),
+            arn("ec2", "volume/*"),
+            `arn:${this.partition}:ec2:${this.region}::snapshot/*`,
+          ],
+        }),
+        new iam.PolicyStatement({
+          sid: "SnapshotTags",
+          actions: ["ec2:CreateTags"],
+          resources: [`arn:${this.partition}:ec2:${this.region}::snapshot/*`],
+        }),
+        new iam.PolicyStatement({
+          sid: "DlmManagedRules",
+          actions: [
+            "events:DeleteRule",
+            "events:DescribeRule",
+            "events:DisableRule",
+            "events:EnableRule",
+            "events:ListTargetsByRule",
+            "events:PutRule",
+            "events:PutTargets",
+            "events:RemoveTargets",
+          ],
+          resources: [arn("events", "rule/AwsDataLifecycleRule.managed-cwe.*")],
+        }),
+        new iam.PolicyStatement({
+          sid: "PageFallback",
+          actions: ["ses:SendEmail", "sms-voice:SendTextMessage", "sms-voice:SendVoiceMessage"],
+          resources: [arn("ses", "identity/*"), arn("sms-voice", "*")],
         }),
       ],
     });

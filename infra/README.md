@@ -307,6 +307,12 @@ volume). After the deploy it checks `/api/health`, `/api/health/deep` and that
   registry handler permissions of the stack's resource types, on the stack's names.
   It cannot create an access key or a login profile, disable or delete a KMS key,
   or change the two roles or their boundary `pagewell-infra-boundary`.
+- Every role and user of the `Pagewell` stack has the boundary
+  `pagewell-workload-boundary` (stack `PagewellDeployAccess`). The execution role
+  can create a role or user, or add a policy to it, only with that boundary on,
+  and it cannot remove a boundary. A merge to `main` can therefore give a role no
+  more than that boundary. When a role needs a new action, add it to the boundary
+  and deploy `PagewellDeployAccess` (root) before the merge that uses it.
 - The cdk context comes from the secret `pagewell/ci/cdk-context`, a JSON object
   with `alertEmail` and, when set, `fallbackEmailIdentity` and
   `fallbackSmsOriginationArns`. When you add a `-c` value, add it to the secret:
