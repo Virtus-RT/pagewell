@@ -74,8 +74,9 @@ export class PagewellStack extends cdk.Stack {
       availabilityZones: [props.availabilityZone],
       natGateways: 0,
       subnetConfiguration: [{ name: "public", subnetType: ec2.SubnetType.PUBLIC, cidrMask: 26 }],
-      // Restricting the unused default SG needs a Lambda custom resource; nothing uses it.
-      restrictDefaultSecurityGroup: false,
+      // Nothing uses the default SG; a CDK custom resource (one Lambda) removes its
+      // AWS-made rules, so nothing that lands in it by mistake can talk.
+      restrictDefaultSecurityGroup: true,
     });
     vpc.addFlowLog("FlowLog", {
       destination: ec2.FlowLogDestination.toCloudWatchLogs(
